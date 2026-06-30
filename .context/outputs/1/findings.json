@@ -1,0 +1,34 @@
+[
+  {
+    "id": "H-01",
+    "title": "Existing tranche holders lose settled profit to deposits made before report",
+    "severity": "High",
+    "confidence": "High",
+    "probability": "Medium",
+    "locations": [
+      "src/TrancheController.sol:482",
+      "src/TrancheController.sol:447",
+      "src/TrancheController.sol:592",
+      "src/TrancheStrategy.sol:97",
+      ".context/outputs/1/PendingExcessDilution.t.sol:8"
+    ],
+    "status": "VALID",
+    "verification": "PoC passed when mirrored to src/test/PendingExcessDilutionPoC.t.sol"
+  },
+  {
+    "id": "H-02",
+    "title": "Old governance keeps tranche hook authority after Authorizer handoff",
+    "severity": "High",
+    "confidence": "High",
+    "probability": "Medium",
+    "locations": [
+      "src/periphery/Authorizer.sol:93",
+      "src/TrancheStrategy.sol:46",
+      "src/TrancheStrategy.sol:77",
+      "src/TrancheFactory.sol:23",
+      ".context/outputs/1/GovernanceHookAuthority.t.sol:8"
+    ],
+    "status": "VALID",
+    "verification": "PoC passed when mirrored to src/test/GovernanceHookAuthorityPoC.t.sol"
+  }
+]

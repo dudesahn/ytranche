@@ -1,0 +1,34 @@
+- Detected blockchain: Ethereum/EVM Solidity
+- Detected protocol type: yield aggregator / structured ERC4626 tranche vault over Yearn V3
+- Applied audit framework: skill-research/dot-context smart-contract-audit with Solidity checks, multi-expert rounds, triager validation, and Foundry PoC verification when needed
+- Scope boundaries: production contracts under src excluding src/test and excluding project .context directory
+- In-scope core contracts: TrancheController, TrancheStrategy, LockedTrancheStrategy, Hook, VaultV3WithdrawLimit, Authorizer, Authorized, Roles, EmergencyAdmin, Keeper, TrancheFactory, interfaces as needed
+- Out-of-scope sources: lib dependencies, generated audit outputs, test mocks except for harness understanding
+- Read smart-contract-audit/SKILL.md -> required output files identified and .context/outputs/1 selected as first available run folder
+- Read solidity-checks.md -> matched protocol context to yield aggregator / ERC4626 / Yearn-style checks
+- Read multi-expert.md -> audit will keep Expert 1, Expert 2, and triager perspectives separated
+- Read triager.md -> validation must actively challenge practical exploitability and severity
+- Read finding-format.md and report-template.md -> final report will use framework finding sections where findings survive triage
+- Read README.md -> system shape, roles, settlement, hook, reserve, current test configuration understood
+- Read x-ray/x-ray.md, x-ray/entry-points.md, x-ray/invariants.md -> prior local scope map used as orientation, not as a substitute for source review
+- `forge test -vv` -> failed in sandbox because FFI could not find `vyper` for Yearn VaultV3.vy
+- `find . -path '*/bin/vyper' -type f -print` -> found repo-local `.audit/plamen-py312-venv/bin/vyper`
+- `env PATH=.audit/plamen-py312-venv/bin:$PATH forge test -vv` -> sandboxed run panicked inside Foundry macOS system-configuration trace setup
+- Escalated `env PATH=.audit/plamen-py312-venv/bin:$PATH forge test -vv` -> 104 tests passed, 0 failed, 1 skipped
+- Escalated `env PATH=.audit/plamen-py312-venv/bin:$PATH forge coverage` -> 104 tests passed, 0 failed, 1 skipped; production coverage highlights: Hook 100% lines, TrancheController 92.89% lines, TrancheStrategy 100% lines, LockedTrancheStrategy 84.21% lines, VaultV3WithdrawLimit 95.12% lines, Authorizer 100% lines
+- Investigated pendingExcess timing -> settle records pendingExcess at TrancheController.sol:511-514, liveAssets excludes pendingExcess at TrancheController.sol:592-598, report realizes pending via TrancheStrategy._harvestAndReport and TrancheController.realizeExcess at TrancheStrategy.sol:101-106 and TrancheController.sol:447-457
+- Created audit PoC `.context/outputs/1/PendingExcessDilution.t.sol` -> Foundry does not discover out-of-source tests with current foundry.toml
+- Temporarily mirrored PoC into `src/test/PendingExcessDilutionPoC.t.sol` and ran escalated `env PATH=.audit/plamen-py312-venv/bin:$PATH forge test --match-path src/test/PendingExcessDilutionPoC.t.sol -vv` -> 1 test passed, attacker deposits 1e18 into E after settle and exits with more than 1.47e18 after report/cooldown
+- Removed temporary `src/test/PendingExcessDilutionPoC.t.sol`; durable PoC remains in `.context/outputs/1/PendingExcessDilution.t.sol`
+- Investigated governance handoff authority -> Authorizer rotates GOVERNANCE_ROLE at Authorizer.sol:93-127, but TrancheStrategy.setHook checks immutable GOVERNANCE at TrancheStrategy.sol:46-80 instead of Authorizer
+- Created audit PoC `.context/outputs/1/GovernanceHookAuthority.t.sol` and temporarily mirrored it into `src/test/GovernanceHookAuthorityPoC.t.sol`
+- Ran escalated `env PATH=.audit/plamen-py312-venv/bin:$PATH forge test --match-path src/test/GovernanceHookAuthorityPoC.t.sol -vv` -> 1 test passed, old governance retains hook authority after Authorizer handoff and can set hook to EOA while new governance cannot restore
+- Removed temporary `src/test/GovernanceHookAuthorityPoC.t.sol`; durable PoC remains in `.context/outputs/1/GovernanceHookAuthority.t.sol`
+- `rg` for external calls, delegatecall, assembly, timestamp, conversions, transfers, and downcasts in production src -> no delegatecall/assembly/tx.origin/selfdestruct; reviewed forceApprove, ERC4626 conversions, Yearn maxRedeem/previewWithdraw, timestamp accrual/cooldown, uint64/uint128 storage casts
+- `rg` for isAuthorized/hasRole/role setters/GOVERNANCE/MANAGEMENT/KEEPER/EMERGENCY in production src -> confirmed most controls use Authorizer except TrancheStrategy.setHook and TrancheFactory immutable governance/config surface
+- `rg` for loops and unbounded arrays in production src -> loops over registered tranches and Yearn strategy queue; governance/keeper bounded operational surfaces, no permissionless unbounded user growth except governance-added tranches
+- Triaged Hook.post_deposit/post_withdraw arbitrary caller hypothesis -> dismissed because bucket key is msg.sender, so arbitrary callers can only consume their own bucket and cannot spoof vault/tranche msg.sender
+- Triaged reserveVault address zero/fundReserve hypothesis -> dismissed because a high-level call to zero reserve reverts the whole transaction after safeTransferFrom, so assets are not stranded
+- Triaged LockedTrancheStrategy uint128 share downcast hypothesis -> noted as extreme-supply edge, not practical for current asset scale; no report finding
+- Triaged EmergencyAdmin arbitrary target freedom -> role-gated and documented halt-only design; no unprivileged path found
+- Final escalated `env PATH=.audit/plamen-py312-venv/bin:$PATH forge test -vv` after removing temporary PoC mirrors -> 104 tests passed, 0 failed, 1 skipped
