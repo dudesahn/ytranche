@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1293" height="645" viewBox="0 0 517 258" font-family="Arial, sans-serif">
+  <defs>
+    <marker id="ah" viewBox="0 0 8 6" refX="8" refY="3"
+      markerWidth="4" markerHeight="3" orient="auto">
+      <path d="M0.5,0.5 L7,3 L0.5,5.5" fill="none" stroke="#94A3B8"
+        stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/>
+    </marker>
+    <filter id="shadow" x="-6%" y="-8%" width="112%" height="128%">
+      <feDropShadow dx="0" dy="0.5" stdDeviation="0.8"
+        flood-color="#000" flood-opacity="0.05"/>
+    </filter>
+  </defs>
+  <rect width="517" height="258" fill="#F8F9FB" rx="3"/>
+  <text x="259" y="11" text-anchor="middle" font-size="6" font-weight="700" fill="#1E293B">ytranche Architecture</text>
+  <rect x="184" y="16" width="150" height="10" rx="3" fill="#fff" stroke="#E2E5EA" stroke-width="0.4"/>
+  <rect x="189" y="18.5" width="5" height="5" rx="2.5" fill="#fff" stroke="#E2E5EA" stroke-width="0.4"/>
+  <text x="197" y="22.5" font-size="3.5" fill="#1E293B">Actor</text>
+  <rect x="229" y="18.5" width="5" height="5" rx="1.5" fill="#fff" stroke="#E2E5EA" stroke-width="0.4"/>
+  <rect x="230" y="19.5" width="0.8" height="3" rx="0.4" fill="#3B82F6"/>
+  <text x="237" y="22.5" font-size="3.5" fill="#1E293B">Protocol</text>
+  <rect x="277" y="18.5" width="5" height="5" rx="1.5" fill="#fff" stroke="#E2E5EA" stroke-width="0.4"/>
+  <rect x="278" y="19.5" width="0.8" height="3" rx="0.4" fill="#F59E0B"/>
+  <text x="285" y="22.5" font-size="3.5" fill="#1E293B">External</text>
+  <rect x="20.0" y="84.0" width="477.3" height="40.0" rx="5" fill="#EDEEF2"/>
+  <text x="494.3" y="89.0" text-anchor="end" font-size="3.5" fill="#94A3B8" font-weight="500">Access Layer</text>
+  <rect x="20.0" y="146.0" width="477.3" height="40.0" rx="5" fill="#EDEEF2"/>
+  <text x="494.3" y="151.0" text-anchor="end" font-size="3.5" fill="#94A3B8" font-weight="500">Tranche Layer</text>
+  <rect x="20.0" y="208.0" width="477.3" height="40.0" rx="5" fill="#EDEEF2"/>
+  <text x="494.3" y="213.0" text-anchor="end" font-size="3.5" fill="#94A3B8" font-weight="500">External Vaults</text>
+  <path d="M73.9,46.0 Q113.4,104.0 147.2,94.0" fill="none" stroke="#94A3B8" stroke-width="0.5" marker-end="url(#ah)"/>
+  <path d="M147.2,94.0 Q218.6,104.0 220.5,156.0" fill="none" stroke="#94A3B8" stroke-width="0.5" marker-end="url(#ah)"/>
+  <path d="M73.9,46.0 C73.9,70.0 84.2,70.0 84.2,94.0" fill="none" stroke="#94A3B8" stroke-width="0.5" marker-end="url(#ah)"/>
+  <path d="M84.2,94.0 C84.2,125.0 94.5,125.0 94.5,156.0" fill="none" stroke="#94A3B8" stroke-width="0.5" marker-end="url(#ah)"/>
+  <path d="M179.7,46.0 C179.7,70.0 264.6,70.0 264.6,94.0" fill="none" stroke="#94A3B8" stroke-width="0.5" marker-end="url(#ah)"/>
+  <path d="M179.7,46.0 C179.7,70.0 165.0,70.0 165.0,94.0" fill="none" stroke="#94A3B8" stroke-width="0.5" marker-end="url(#ah)"/>
+  <path d="M297.1,46.0 Q312.6,104.0 371.6,94.0" fill="none" stroke="#94A3B8" stroke-width="0.5" marker-end="url(#ah)"/>
+  <path d="M371.6,94.0 Q390.6,104.0 446.1,156.0" fill="none" stroke="#94A3B8" stroke-width="0.5" marker-end="url(#ah)"/>
+  <path d="M297.1,46.0 Q308.6,104.0 318.2,94.0" fill="none" stroke="#94A3B8" stroke-width="0.5" marker-end="url(#ah)"/>
+  <path d="M318.2,94.0 Q312.6,104.0 339.3,156.0" fill="none" stroke="#94A3B8" stroke-width="0.5" marker-end="url(#ah)"/>
+  <path d="M165.0,114.0 C165.0,135.0 220.5,135.0 220.5,156.0" fill="none" stroke="#94A3B8" stroke-width="0.5" marker-end="url(#ah)"/>
+  <path d="M220.5,156.0 C220.5,135.0 350.6,135.0 350.6,114.0" fill="none" stroke="#94A3B8" stroke-width="0.5" marker-end="url(#ah)"/>
+  <path d="M167.3,174.0 C160.7,188.0 151.9,188.0 145.3,176.0" fill="none" stroke="#94A3B8" stroke-width="0.5" marker-end="url(#ah)"/>
+  <path d="M404.9,174.0 C327.1,192.0 223.2,192.0 145.3,176.0" fill="none" stroke="#94A3B8" stroke-width="0.5" marker-end="url(#ah)"/>
+  <path d="M339.3,176.0 C339.3,197.0 191.2,197.0 191.2,218.0" fill="none" stroke="#94A3B8" stroke-width="0.5" marker-end="url(#ah)"/>
+  <path d="M94.5,176.0 C94.5,197.0 191.2,197.0 191.2,218.0" fill="none" stroke="#94A3B8" stroke-width="0.5" marker-end="url(#ah)"/>
+  <path d="M94.5,176.0 C94.5,197.0 68.8,197.0 68.8,218.0" fill="none" stroke="#94A3B8" stroke-width="0.5" marker-end="url(#ah)"/>
+  <g filter="url(#shadow)">
+    <rect x="45.9" y="32.0" width="56.0" height="14" rx="7" fill="#fff" stroke="#E2E5EA" stroke-width="0.5"/>
+    <text x="73.9" y="40.8" text-anchor="middle" font-size="4.8" font-weight="600" fill="#1E293B">Users</text>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="145.7" y="32.0" width="68.0" height="14" rx="7" fill="#fff" stroke="#E2E5EA" stroke-width="0.5"/>
+    <text x="179.7" y="40.8" text-anchor="middle" font-size="4.8" font-weight="600" fill="#1E293B">Governance</text>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="236.7" y="32.0" width="120.8" height="14" rx="7" fill="#fff" stroke="#E2E5EA" stroke-width="0.5"/>
+    <text x="297.1" y="40.8" text-anchor="middle" font-size="4.8" font-weight="600" fill="#1E293B">Ops Roles</text>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="121.4" y="94.0" width="87.2" height="20" rx="3" fill="#fff" stroke="#E2E5EA" stroke-width="0.5"/>
+    <rect x="124.4" y="97.0" width="1.4" height="14" rx="0.6" fill="#3B82F6"/>
+    <text x="165.0" y="103.5" text-anchor="middle" font-size="4.8" font-weight="600" fill="#1E293B">TrancheFactory</text>
+    <text x="165.0" y="108.5" text-anchor="middle" font-size="3.5" fill="#64748B">Deploys</text>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="230.6" y="94.0" width="68.0" height="20" rx="3" fill="#fff" stroke="#E2E5EA" stroke-width="0.5"/>
+    <rect x="233.6" y="97.0" width="1.4" height="14" rx="0.6" fill="#3B82F6"/>
+    <text x="264.6" y="103.5" text-anchor="middle" font-size="4.8" font-weight="600" fill="#1E293B">Authorizer</text>
+    <text x="264.6" y="108.5" text-anchor="middle" font-size="3.5" fill="#64748B">Roles</text>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="320.6" y="94.0" width="60.0" height="20" rx="3" fill="#fff" stroke="#E2E5EA" stroke-width="0.5"/>
+    <rect x="323.6" y="97.0" width="1.4" height="14" rx="0.6" fill="#3B82F6"/>
+    <text x="350.6" y="103.5" text-anchor="middle" font-size="4.8" font-weight="600" fill="#1E293B">Hook</text>
+    <text x="350.6" y="108.5" text-anchor="middle" font-size="3.5" fill="#64748B">Policy</text>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="167.3" y="156.0" width="106.4" height="20" rx="3" fill="#fff" stroke="#E2E5EA" stroke-width="0.5"/>
+    <rect x="170.3" y="159.0" width="1.4" height="14" rx="0.6" fill="#3B82F6"/>
+    <text x="220.5" y="165.5" text-anchor="middle" font-size="4.8" font-weight="600" fill="#1E293B">Tranche Strategies</text>
+    <text x="220.5" y="170.5" text-anchor="middle" font-size="3.5" fill="#64748B">Base / Locked</text>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="43.7" y="156.0" width="101.6" height="20" rx="3" fill="#fff" stroke="#E2E5EA" stroke-width="0.5"/>
+    <rect x="46.7" y="159.0" width="1.4" height="14" rx="0.6" fill="#3B82F6"/>
+    <text x="94.5" y="165.5" text-anchor="middle" font-size="4.8" font-weight="600" fill="#1E293B">TrancheController</text>
+    <text x="94.5" y="170.5" text-anchor="middle" font-size="3.5" fill="#64748B">Waterfall</text>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="404.9" y="156.0" width="82.4" height="20" rx="3" fill="#fff" stroke="#E2E5EA" stroke-width="0.5"/>
+    <rect x="407.9" y="159.0" width="1.4" height="14" rx="0.6" fill="#3B82F6"/>
+    <text x="446.1" y="165.5" text-anchor="middle" font-size="4.8" font-weight="600" fill="#1E293B">Keeper Helper</text>
+    <text x="446.1" y="170.5" text-anchor="middle" font-size="3.5" fill="#64748B">Batch report</text>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="295.7" y="156.0" width="87.2" height="20" rx="3" fill="#fff" stroke="#E2E5EA" stroke-width="0.5"/>
+    <rect x="298.7" y="159.0" width="1.4" height="14" rx="0.6" fill="#3B82F6"/>
+    <text x="339.3" y="165.5" text-anchor="middle" font-size="4.8" font-weight="600" fill="#1E293B">EmergencyAdmin</text>
+    <text x="339.3" y="170.5" text-anchor="middle" font-size="3.5" fill="#64748B">Halts</text>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="147.6" y="218.0" width="87.2" height="20" rx="3" fill="#fff" stroke="#E2E5EA" stroke-width="0.5"/>
+    <rect x="150.6" y="221.0" width="1.4" height="14" rx="0.6" fill="#F59E0B"/>
+    <text x="191.2" y="227.5" text-anchor="middle" font-size="4.8" font-weight="600" fill="#1E293B">Yearn V3 Vault</text>
+    <text x="191.2" y="232.5" text-anchor="middle" font-size="3.5" fill="#64748B">Main vault</text>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="30.0" y="218.0" width="77.6" height="20" rx="3" fill="#fff" stroke="#E2E5EA" stroke-width="0.5"/>
+    <rect x="33.0" y="221.0" width="1.4" height="14" rx="0.6" fill="#F59E0B"/>
+    <text x="68.8" y="227.5" text-anchor="middle" font-size="4.8" font-weight="600" fill="#1E293B">Reserve 4626</text>
+    <text x="68.8" y="232.5" text-anchor="middle" font-size="3.5" fill="#64748B">Optional</text>
+  </g>
+  <rect x="192.2" y="97.6" width="32.8" height="6.0" rx="1" fill="#EDEEF2"/>
+  <text x="208.6" y="102.6" font-size="4" fill="#1E293B" font-weight="500" text-anchor="middle">deposit exit</text>
+  <rect x="73.0" y="120.0" width="32.8" height="6.0" rx="1" fill="#F8F9FB"/>
+  <text x="89.4" y="125.0" font-size="4" fill="#1E293B" font-weight="500" text-anchor="middle">fund reserve</text>
+  <rect x="206.9" y="65.0" width="30.4" height="6.0" rx="1" fill="#F8F9FB"/>
+  <text x="222.1" y="70.0" font-size="4" fill="#1E293B" font-weight="500" text-anchor="middle">grant roles</text>
+  <rect x="154.7" y="65.0" width="35.2" height="6.0" rx="1" fill="#F8F9FB"/>
+  <text x="172.3" y="70.0" font-size="4" fill="#1E293B" font-weight="500" text-anchor="middle">set addresses</text>
+  <rect x="394.1" y="117.7" width="32.8" height="6.0" rx="1" fill="#EDEEF2"/>
+  <text x="410.5" y="122.7" font-size="4" fill="#1E293B" font-weight="500" text-anchor="middle">batch settle</text>
+  <rect x="309.3" y="119.9" width="28.0" height="6.0" rx="1" fill="#F8F9FB"/>
+  <text x="323.3" y="124.9" font-size="4" fill="#1E293B" font-weight="500" text-anchor="middle">halt calls</text>
+  <rect x="174.0" y="130.0" width="37.6" height="6.0" rx="1" fill="#F8F9FB"/>
+  <text x="192.8" y="135.0" font-size="4" fill="#1E293B" font-weight="500" text-anchor="middle">deploy tranche</text>
+  <rect x="271.6" y="130.0" width="28.0" height="6.0" rx="1" fill="#F8F9FB"/>
+  <text x="285.6" y="135.0" font-size="4" fill="#1E293B" font-weight="500" text-anchor="middle">check caps</text>
+  <rect x="141.1" y="187.0" width="30.4" height="6.0" rx="1" fill="#F8F9FB"/>
+  <text x="156.3" y="192.0" font-size="4" fill="#1E293B" font-weight="500" text-anchor="middle">route funds</text>
+  <rect x="261.1" y="191.0" width="28.0" height="6.0" rx="1" fill="#F8F9FB"/>
+  <text x="275.1" y="196.0" font-size="4" fill="#1E293B" font-weight="500" text-anchor="middle">settle pnl</text>
+  <rect x="251.3" y="184.0" width="28.0" height="6.0" rx="1" fill="#F8F9FB"/>
+  <text x="265.3" y="189.0" font-size="4" fill="#1E293B" font-weight="500" text-anchor="middle">pause debt</text>
+  <rect x="124.1" y="196.0" width="37.6" height="6.0" rx="1" fill="#F8F9FB"/>
+  <text x="142.9" y="201.0" font-size="4" fill="#1E293B" font-weight="500" text-anchor="middle">deposit redeem</text>
+  <rect x="65.3" y="192.0" width="32.8" height="6.0" rx="1" fill="#F8F9FB"/>
+  <text x="81.7" y="197.0" font-size="4" fill="#1E293B" font-weight="500" text-anchor="middle">draw reserve</text>
+</svg>
