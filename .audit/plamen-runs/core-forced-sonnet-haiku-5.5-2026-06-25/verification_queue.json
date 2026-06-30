@@ -1,0 +1,99 @@
+{
+  "kind": "active",
+  "row_count": 7,
+  "rows": [
+    {
+      "bug class": "The priority loss waterfall is applied only in settle(), while tranche withdrawals redeem shared vault assets without checking current waterfall coverage or unsettled losses.",
+      "exclusion reason": "",
+      "expected output file": "verify_INV-001.md",
+      "finding id": "H-01",
+      "location": "src/TrancheController.sol:413-437, src/TrancheController.sol:482-562",
+      "poc class": "structural",
+      "preferred tag": "Economic Design",
+      "primary artifact": "EDA-1, CC-09",
+      "queue #": "1",
+      "severity": "High",
+      "title": "Junior tranches can withdraw before settlement and bypass the loss waterfall"
+    },
+    {
+      "bug class": "Profitable settle() records tranche profit in pendingExcess, but tranche ERC4626 pricing uses liveAssets() and excludes that pending value until report() realizes it.",
+      "exclusion reason": "",
+      "expected output file": "verify_INV-002.md",
+      "finding id": "H-02",
+      "location": "src/TrancheController.sol:447-457, src/TrancheController.sol:497-515, src/TrancheStrategy.sol:97-106, src/periphery/Keeper.sol:19-26",
+      "poc class": "structural",
+      "preferred tag": "Share Allocation",
+      "primary artifact": "STR-1, SAF-1, ZS-1, CC-06, VS-002",
+      "queue #": "2",
+      "severity": "High",
+      "title": "Pending excess excluded from share pricing lets late or first deposits capture settled profit"
+    },
+    {
+      "bug class": "setReserveVault() requires the old reserve share balance to be zero, while withdrawReserve() and pointer update are separate operations and old ERC4626 shares can be transferred directly to the controller.",
+      "exclusion reason": "",
+      "expected output file": "verify_INV-003.md",
+      "finding id": "H-03",
+      "location": "src/TrancheController.sol:220-227, src/TrancheController.sol:280-288",
+      "poc class": "structural",
+      "preferred tag": "Migration",
+      "primary artifact": "STR-3, MIG-1, CC-08",
+      "queue #": "3",
+      "severity": "Medium",
+      "title": "Dust reserve-share transfers can repeatedly block reserve-vault migration"
+    },
+    {
+      "bug class": "The main-vault hook bypasses closed/allow-list gating when the receiver is the controller, without requiring the sender to be the controller, and controller vault-share accounting is balance-based.",
+      "exclusion reason": "",
+      "expected output file": "verify_INV-004.md",
+      "finding id": "H-04",
+      "location": "src/Hook.sol:196-208, src/Hook.sol:227-244, src/TrancheController.sol:328-346",
+      "poc class": "structural",
+      "preferred tag": "Token Flow",
+      "primary artifact": "TF-1, CC-15",
+      "queue #": "4",
+      "severity": "Medium",
+      "title": "Main-vault deposits to the controller bypass direct-deposit gating and enter accounting as profit"
+    },
+    {
+      "bug class": "unfreeze(address) clears frozen and resets accrual timing unconditionally, unlike the automatic unfreeze path that requires a profitable settlement.",
+      "exclusion reason": "",
+      "expected output file": "verify_INV-005.md",
+      "finding id": "H-05",
+      "location": "src/TrancheController.sol:256-263, src/TrancheController.sol:593",
+      "poc class": "structural",
+      "preferred tag": "Semi-Trusted Roles",
+      "primary artifact": "STR-2, CC-07",
+      "queue #": "5",
+      "severity": "Medium",
+      "title": "Management can manually unfreeze loss-hit tranches without recovery checks"
+    },
+    {
+      "bug class": "Unallocated positive PnL remains in the main vault but is not tracked as a liability or protocol surplus included in totalClaims().",
+      "exclusion reason": "",
+      "expected output file": "verify_INV-006.md",
+      "finding id": "H-06",
+      "location": "src/TrancheController.sol:245-252, src/TrancheController.sol:482-518, src/TrancheController.sol:352-357",
+      "poc class": "structural",
+      "preferred tag": "Economic Design",
+      "primary artifact": "EDA-2, CC-10, VS-003",
+      "queue #": "6",
+      "severity": "Medium",
+      "title": "Partial excess-share configurations recycle unallocated profit into recipients"
+    },
+    {
+      "bug class": "Tranche aggregate deposit caps use IVault(_tranche).totalAssets(), which maps to controller liveAssets() and excludes pendingExcess.",
+      "exclusion reason": "",
+      "expected output file": "verify_INV-007.md",
+      "finding id": "H-07",
+      "location": "src/Hook.sol:176-180, src/Hook.sol:298-302, src/TrancheController.sol:322-357",
+      "poc class": "structural",
+      "preferred tag": "Integration Hazard",
+      "primary artifact": "IHR-1, CC-14",
+      "queue #": "7",
+      "severity": "Medium",
+      "title": "Pending excess is excluded from tranche aggregate deposit caps until report"
+    }
+  ],
+  "schema_version": "plamen.verification_queue.v1",
+  "source_markdown": "verification_queue.md"
+}

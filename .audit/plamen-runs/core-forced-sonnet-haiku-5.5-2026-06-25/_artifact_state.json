@@ -1,0 +1,527 @@
+{
+  "artifacts": {
+    "analysis_economic_design_audit.md": {
+      "mtime_ns": 1782393931152074731,
+      "owner_phase": "breadth",
+      "path": "analysis_economic_design_audit.md",
+      "sha256": "3147173066f5658202e71a923147964de8d868efdb6333848a5ec9b9d651897b",
+      "size": 14060,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:26:54.639222+00:00"
+    },
+    "analysis_event_correctness.md": {
+      "mtime_ns": 1782393710145246753,
+      "owner_phase": "breadth",
+      "path": "analysis_event_correctness.md",
+      "sha256": "d02f5c6058b269a4b575005f66febca6b3efe355a73aed1e1d89ddb42756e4fd",
+      "size": 10449,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:26:54.639271+00:00"
+    },
+    "analysis_external_precondition_audit.md": {
+      "mtime_ns": 1782393969176279973,
+      "owner_phase": "breadth",
+      "path": "analysis_external_precondition_audit.md",
+      "sha256": "e31ebb27676c82140577c9e626695ae57bae3adbc184d932b1d2105373b4cd75",
+      "size": 15354,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:26:54.639314+00:00"
+    },
+    "analysis_integration_hazard_research.md": {
+      "mtime_ns": 1782393903980775827,
+      "owner_phase": "breadth",
+      "path": "analysis_integration_hazard_research.md",
+      "sha256": "d51d4b3d30cd8faf55e41eaf8be8f5e0b1eac26b1a361fd9bc8249de73893ac1",
+      "size": 6715,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:26:54.639355+00:00"
+    },
+    "analysis_migration_analysis.md": {
+      "mtime_ns": 1782393710594997423,
+      "owner_phase": "breadth",
+      "path": "analysis_migration_analysis.md",
+      "sha256": "b80322e938392cbdb30c9411039176394cf9759ee5fc3c8fb30c139ca9e42a39",
+      "size": 15066,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:26:54.639396+00:00"
+    },
+    "analysis_semi_trusted_roles.md": {
+      "mtime_ns": 1782393715001384167,
+      "owner_phase": "breadth",
+      "path": "analysis_semi_trusted_roles.md",
+      "sha256": "79b04176fbf2bbcc087c4a8e10b68dcbdd69f5ce49a1669ef3a7d1ac23ce7caf",
+      "size": 19220,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:26:54.639449+00:00"
+    },
+    "analysis_share_allocation_fairness.md": {
+      "mtime_ns": 1782393888400000253,
+      "owner_phase": "breadth",
+      "path": "analysis_share_allocation_fairness.md",
+      "sha256": "d10d8932b5a827a80dd07d0fdc2614b8a1e5610156930e266bee2ec039c42af7",
+      "size": 8163,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:26:54.639488+00:00"
+    },
+    "analysis_temporal_parameter_staleness.md": {
+      "mtime_ns": 1782393687763984046,
+      "owner_phase": "breadth",
+      "path": "analysis_temporal_parameter_staleness.md",
+      "sha256": "24bfd61aa0540d997afba5f9daa58cf0e810e54c4eeccedae0b10102eb6168a8",
+      "size": 12297,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:26:54.639527+00:00"
+    },
+    "analysis_token_flow_tracing.md": {
+      "mtime_ns": 1782393691274546246,
+      "owner_phase": "breadth",
+      "path": "analysis_token_flow_tracing.md",
+      "sha256": "2ede1c31a88fcd9a27449875dee875dd2796c195f9242310b3317f9c6816c0e0",
+      "size": 12967,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:26:54.639568+00:00"
+    },
+    "analysis_zero_state_return.md": {
+      "mtime_ns": 1782393672140075956,
+      "owner_phase": "breadth",
+      "path": "analysis_zero_state_return.md",
+      "sha256": "1ba032d924c5c3ab477a591ebb33089ddb34c299914ab25c57dc033fca6933ce",
+      "size": 6726,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:26:54.639605+00:00"
+    },
+    "attack_surface.md": {
+      "mtime_ns": 1782392971370122588,
+      "owner_phase": "recon",
+      "path": "attack_surface.md",
+      "sha256": "b2b4533e123ef2373846ca36d7f07ea8ac959f12dccdd073593e52e5672dc318",
+      "size": 16857,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:14:49.980344+00:00"
+    },
+    "blind_spot_a_findings.md": {
+      "mtime_ns": 1782394949579073153,
+      "owner_phase": "depth",
+      "path": "blind_spot_a_findings.md",
+      "sha256": "3c0b61b8f7d5d0d5526ef03d0cff26437d651ec2995775056243ab428283f686",
+      "size": 18929,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:51:45.538245+00:00"
+    },
+    "blind_spot_b_findings.md": {
+      "mtime_ns": 1782394996660328663,
+      "owner_phase": "depth",
+      "path": "blind_spot_b_findings.md",
+      "sha256": "fb3a797f59443929d7536703c091c50de5f34a55570e7c676558aa2f77f8bda2",
+      "size": 15834,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:51:45.538307+00:00"
+    },
+    "blind_spot_c_findings.md": {
+      "mtime_ns": 1782394993719274579,
+      "owner_phase": "depth",
+      "path": "blind_spot_c_findings.md",
+      "sha256": "7afb6760c07b3d41715005001fe1ef81a8bd6ffb8ae86e8bf62247bf9105fcfb",
+      "size": 16262,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:51:45.538364+00:00"
+    },
+    "build_status.md": {
+      "mtime_ns": 1782392298246567059,
+      "owner_phase": "recon",
+      "path": "build_status.md",
+      "sha256": "d9eed2da2cd061d530d694926108d71576492eabb9ccc01c86f3e68d85485e28",
+      "size": 2511,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:14:49.980648+00:00"
+    },
+    "chain_hypotheses.md": {
+      "mtime_ns": 1782396096410619718,
+      "owner_phase": "chain_agent2",
+      "path": "chain_hypotheses.md",
+      "sha256": "b3b7e17f6f71fdeb37b0689c98cfd2a10ab3f03c221a6d33a9618ba2066f539b",
+      "size": 8041,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T14:01:44.179634+00:00"
+    },
+    "composition_coverage.md": {
+      "mtime_ns": 1782396096411611184,
+      "owner_phase": "chain_agent2",
+      "path": "composition_coverage.md",
+      "sha256": "e498692a37e6eeeb46469c4317fc4ace131e740ff3dfb8aece07383f7fbf7f21",
+      "size": 4865,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T14:01:44.179683+00:00"
+    },
+    "confidence_scores.md": {
+      "mtime_ns": 1782395436267569399,
+      "owner_phase": "depth",
+      "path": "confidence_scores.md",
+      "sha256": "62e6d749e0b5bb326e097bb3a58d6b81886e751f6f18fd7fbb3bfb63451f6b12",
+      "size": 1950,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:51:45.538412+00:00"
+    },
+    "contract_inventory.md": {
+      "mtime_ns": 1782392295913419047,
+      "owner_phase": "recon",
+      "path": "contract_inventory.md",
+      "sha256": "cda6c1480a47991bb828198b06a4fe50d5c3a19321b4679fdaca8fe31dbbbb53",
+      "size": 2424,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:14:49.980695+00:00"
+    },
+    "cross_batch_consistency.md": {
+      "mtime_ns": 1782396488091622525,
+      "owner_phase": "crossbatch",
+      "path": "cross_batch_consistency.md",
+      "sha256": "1fc1bd3273394f4c35558c0dfbecc98e0f7a1d6f6bd5940e55aa2d91a801f308",
+      "size": 3940,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T14:08:10.630837+00:00"
+    },
+    "dedup_decisions.md": {
+      "mtime_ns": 1782395706240359428,
+      "owner_phase": "sc_semantic_dedup",
+      "path": "dedup_decisions.md",
+      "sha256": "29ac4e31d0ca4534221c5261d0a0ed5216ac867c5406e49038ffd6ec8fbe25cc",
+      "size": 4840,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:55:17.646667+00:00"
+    },
+    "depth_edge_case_findings.md": {
+      "mtime_ns": 1782394777385025458,
+      "owner_phase": "depth",
+      "path": "depth_edge_case_findings.md",
+      "sha256": "1d6e06eb15aec1e1a2093c88cb0d0eee08e64daf36769362a182cd23a54aa7f3",
+      "size": 26416,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:51:45.538465+00:00"
+    },
+    "depth_exit.md": {
+      "mtime_ns": 1782395505535543504,
+      "owner_phase": "depth",
+      "path": "depth_exit.md",
+      "sha256": "6211a52816d0883abebbdec4de7747d040eb915ccbc0d121da38cb882d3f9319",
+      "size": 283,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:51:45.538498+00:00"
+    },
+    "depth_external_findings.md": {
+      "mtime_ns": 1782394767013746930,
+      "owner_phase": "depth",
+      "path": "depth_external_findings.md",
+      "sha256": "f955284ffb1054a075d5415584a00a3fa339b28421006cd385ed097a8e5e4eae",
+      "size": 21894,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:51:45.538544+00:00"
+    },
+    "depth_state_trace_findings.md": {
+      "mtime_ns": 1782394747918950763,
+      "owner_phase": "depth",
+      "path": "depth_state_trace_findings.md",
+      "sha256": "44cc13f33e713894ed0366f59f3be2fc960fe8a2b6b5f767bfa982820eff5899",
+      "size": 25349,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:51:45.538592+00:00"
+    },
+    "depth_token_flow_findings.md": {
+      "mtime_ns": 1782394705829202921,
+      "owner_phase": "depth",
+      "path": "depth_token_flow_findings.md",
+      "sha256": "669b6e7bc4f13fb5f9140edc91d1862a16decaa42c28d26365fa10d3cf4f61be",
+      "size": 28875,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:51:45.538642+00:00"
+    },
+    "design_context.md": {
+      "mtime_ns": 1782392829833407421,
+      "owner_phase": "recon",
+      "path": "design_context.md",
+      "sha256": "2ba07ff826ef4937279d0e9d8a270ccdba1e6a73b620004b55e159d729d2d6ae",
+      "size": 11503,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:14:49.980737+00:00"
+    },
+    "detected_patterns.md": {
+      "mtime_ns": 1782392506509293596,
+      "owner_phase": "recon",
+      "path": "detected_patterns.md",
+      "sha256": "615247f72119c54cfc0d4ca1aeb6289a83ada9911c098d1c1634d0fb68006086",
+      "size": 8073,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:14:49.980777+00:00"
+    },
+    "emit_list.md": {
+      "mtime_ns": 1782392971371099464,
+      "owner_phase": "recon",
+      "path": "emit_list.md",
+      "sha256": "de14e495c077e75ec4e6b581426801ecbc274b613b09f5208a26054c5bb1c596",
+      "size": 9242,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:14:49.980827+00:00"
+    },
+    "enabler_results.md": {
+      "mtime_ns": 1782395943111288733,
+      "owner_phase": "chain",
+      "path": "enabler_results.md",
+      "sha256": "79d0aebb2f424dbbd1123f48ad582e9000404d9f91063d79f8f20fed79310c1b",
+      "size": 16097,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:59:15.710372+00:00"
+    },
+    "finding_mapping.md": {
+      "mtime_ns": 1782395943110806271,
+      "owner_phase": "chain",
+      "path": "finding_mapping.md",
+      "sha256": "159ea81639c718ba1d6f5902bb9e7840072909b69c5b7f6a061213bdfe3d8464",
+      "size": 6143,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:59:15.710427+00:00"
+    },
+    "findings_inventory_chunk_a.md": {
+      "mtime_ns": 1782394162757281068,
+      "owner_phase": "inventory_chunk_a",
+      "path": "findings_inventory_chunk_a.md",
+      "sha256": "40707529019163dde2ac9e73c1fc715bca0fa22058423d795fa5c38a7afcf205",
+      "size": 19640,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:29:35.892183+00:00"
+    },
+    "findings_inventory_deduped.md": {
+      "mtime_ns": 1782395706240837598,
+      "owner_phase": "sc_semantic_dedup",
+      "path": "findings_inventory_deduped.md",
+      "sha256": "b46292997fe76b01a1bbf60cc9e132c052b32387c23bc06a419f8383118bf536",
+      "size": 16978,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:55:17.646719+00:00"
+    },
+    "function_list.md": {
+      "mtime_ns": 1782392295931994240,
+      "owner_phase": "recon",
+      "path": "function_list.md",
+      "sha256": "5e32cdb2c881ad12548fc10bc68c9d270a67e13a4761594c224a4d408c6fe57d",
+      "size": 21052,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:14:49.980877+00:00"
+    },
+    "hypotheses.md": {
+      "mtime_ns": 1782395943110272724,
+      "owner_phase": "chain",
+      "path": "hypotheses.md",
+      "sha256": "8650721a9e5fec60716d4f01e0ad8ce0a2a9082fe36771a43e4d637ea4099fbf",
+      "size": 7974,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:59:15.710472+00:00"
+    },
+    "never_cut_checkpoint.md": {
+      "mtime_ns": 1782395505535308919,
+      "owner_phase": "depth",
+      "path": "never_cut_checkpoint.md",
+      "sha256": "77b6f89a9b63d825e604fc3cad5b07550bf60951bbde5ce3e4ca259a8d9b48dd",
+      "size": 193,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:51:45.538675+00:00"
+    },
+    "rag_validation.md": {
+      "mtime_ns": 1782395555565996954,
+      "owner_phase": "rag_sweep",
+      "path": "rag_validation.md",
+      "sha256": "3946b5e78ee1dc4fecef85da7480101b2524c408258f40dad64cc00ceb3a47de",
+      "size": 5998,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:52:40.337293+00:00"
+    },
+    "recon_summary.md": {
+      "mtime_ns": 1782393255971145808,
+      "owner_phase": "recon",
+      "path": "recon_summary.md",
+      "sha256": "4f9385ec0b585b83c91d2e62acb69e5e56a6087abef75590b9e2eaccaf4adce9",
+      "size": 7655,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:14:49.980912+00:00"
+    },
+    "report_coverage.md": {
+      "mtime_ns": 1782396666963181345,
+      "owner_phase": "report_index",
+      "path": "report_coverage.md",
+      "sha256": "e2c845a8a09899113ec1535b725f12a37c74c33aa4454c8b5cc088b3f137f689",
+      "size": 14091,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T14:11:08.914326+00:00"
+    },
+    "report_critical_high.md": {
+      "mtime_ns": 1782396752235872843,
+      "owner_phase": "report_body_writer_critical_high",
+      "path": "report_critical_high.md",
+      "sha256": "6fb4e102e173942144faaa9902246b7a567e72b989ee1736407d1a53f7da9088",
+      "size": 6435,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T14:12:44.648138+00:00"
+    },
+    "report_index.md": {
+      "mtime_ns": 1782396666959666727,
+      "owner_phase": "report_index",
+      "path": "report_index.md",
+      "sha256": "f639043e85e804b752fbae3317e332aca191de57049ea384f3f2d0f20551f122",
+      "size": 9236,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T14:11:08.914370+00:00"
+    },
+    "report_medium.md": {
+      "mtime_ns": 1782396833419940851,
+      "owner_phase": "report_body_writer_medium",
+      "path": "report_medium.md",
+      "sha256": "efdf7438cb1eaf2223dffdaca6331aa8ab5b46338b01f6e0fc67b06af2188853",
+      "size": 10930,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T14:14:03.001804+00:00"
+    },
+    "semantic_invariants.md": {
+      "mtime_ns": 1782394399500486798,
+      "owner_phase": "invariants",
+      "path": "semantic_invariants.md",
+      "sha256": "734af20806108713bc8f0401659b54620ee376aba5da165076c9f9162d1bb93c",
+      "size": 35768,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:33:30.508877+00:00"
+    },
+    "setter_list.md": {
+      "mtime_ns": 1782392971370664963,
+      "owner_phase": "recon",
+      "path": "setter_list.md",
+      "sha256": "9724030bec4e3a8e30b5b61cd432cf9072b9b361880a0db932ed27021be34b73",
+      "size": 10645,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:14:49.981007+00:00"
+    },
+    "spawn_manifest.md": {
+      "mtime_ns": 1782393451874298774,
+      "owner_phase": "instantiate",
+      "path": "spawn_manifest.md",
+      "sha256": "4c0c50fac59ace6e4fc7498dda5f8c7ee5a708c18e30c9be88d3ea48d98c6371",
+      "size": 4233,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:17:42.752018+00:00"
+    },
+    "state_variables.md": {
+      "mtime_ns": 1782392295922164434,
+      "owner_phase": "recon",
+      "path": "state_variables.md",
+      "sha256": "f164b8e1171c1c5010bf7de34f263d2fff8ee4932efd7a9f2834b3ddd8ae8182",
+      "size": 15506,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:14:49.981076+00:00"
+    },
+    "synthesis_full.md": {
+      "mtime_ns": 1782396096412142647,
+      "owner_phase": "chain_agent2",
+      "path": "synthesis_full.md",
+      "sha256": "68bfc7fe42cde676cb0219daf7cb10b28e77effa501c994c8f6d54bd83941171",
+      "size": 5585,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T14:01:44.179723+00:00"
+    },
+    "template_recommendations.md": {
+      "mtime_ns": 1782393153621881968,
+      "owner_phase": "recon",
+      "path": "template_recommendations.md",
+      "sha256": "ffcadc8ee12058cb1f7ef4b341eda5a7d559d22f6c9afcdbc271ef07b45c8e30",
+      "size": 21388,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T13:14:49.981135+00:00"
+    },
+    "verification_queue_crithigh.md": {
+      "mtime_ns": 1782396104779273281,
+      "owner_phase": "sc_verify_crithigh",
+      "path": "verification_queue_crithigh.md",
+      "sha256": "694520541aa59596cf3669061f10436ff85b6a077adf7b50d68e97f3695d83a1",
+      "size": 1272,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T14:03:28.974077+00:00"
+    },
+    "verification_queue_medium_a.md": {
+      "mtime_ns": 1782396104781573218,
+      "owner_phase": "sc_verify_medium_a",
+      "path": "verification_queue_medium_a.md",
+      "sha256": "1f81342875ef092efcbb53cbe3d97a053fcc89d3c0330dc3b01ce798e687c65d",
+      "size": 2435,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T14:05:49.924059+00:00"
+    },
+    "verify_H-01.md": {
+      "mtime_ns": 1782396208971541283,
+      "owner_phase": "sc_verify_crithigh",
+      "path": "verify_H-01.md",
+      "sha256": "2e86768c7f7078d8b380f995ecee5649c54d8a3191dc1d9533f6a67d0baa0499",
+      "size": 3045,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T14:03:28.974120+00:00"
+    },
+    "verify_H-02.md": {
+      "mtime_ns": 1782396208971913995,
+      "owner_phase": "sc_verify_crithigh",
+      "path": "verify_H-02.md",
+      "sha256": "bcd575e30ade99da91d6d48d4a3284649efe41aa617f68c3fc019b1bb623184c",
+      "size": 3547,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T14:03:28.974153+00:00"
+    },
+    "verify_H-03.md": {
+      "mtime_ns": 1782396349920818658,
+      "owner_phase": "sc_verify_medium_a",
+      "path": "verify_H-03.md",
+      "sha256": "d0f9e493f35c4f58c646125f6bd9ab0024fe6a287aa6275d43da545e4e8c167a",
+      "size": 2187,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T14:05:49.924098+00:00"
+    },
+    "verify_H-04.md": {
+      "mtime_ns": 1782396349921287371,
+      "owner_phase": "sc_verify_medium_a",
+      "path": "verify_H-04.md",
+      "sha256": "ed1969ac4d50c3db63a3ad6cf7e366a4722856039123b894a4f1aa5b3e692311",
+      "size": 2260,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T14:05:49.924127+00:00"
+    },
+    "verify_H-05.md": {
+      "mtime_ns": 1782396349921686374,
+      "owner_phase": "sc_verify_medium_a",
+      "path": "verify_H-05.md",
+      "sha256": "a4106bd49715053b86844d51144df8834bd3dccadd8d546e001e15793553bb10",
+      "size": 1839,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T14:05:49.924155+00:00"
+    },
+    "verify_H-06.md": {
+      "mtime_ns": 1782396349921990085,
+      "owner_phase": "sc_verify_medium_a",
+      "path": "verify_H-06.md",
+      "sha256": "754bb08fe0aee7c5c80d97698781d2f63353f6386325803599872c6b34924bef",
+      "size": 2147,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T14:05:49.924182+00:00"
+    },
+    "verify_H-07.md": {
+      "mtime_ns": 1782396349922248838,
+      "owner_phase": "sc_verify_medium_a",
+      "path": "verify_H-07.md",
+      "sha256": "1403e89429811c3ab1aab73b880f5db90628f75c343f5b4301e72f7a7a3781ad",
+      "size": 2012,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T14:05:49.924209+00:00"
+    },
+    "verify_core.md": {
+      "mtime_ns": 1782396423819294933,
+      "owner_phase": "sc_verify_aggregate",
+      "path": "verify_core.md",
+      "sha256": "067790d00e95e0a6dd6f749ef43683baefa044f6c98a2f1bb43de13f36be31ab",
+      "size": 773,
+      "status": "ACTIVE",
+      "updated_at": "2026-06-25T14:07:03.822836+00:00"
+    }
+  },
+  "version": 1
+}

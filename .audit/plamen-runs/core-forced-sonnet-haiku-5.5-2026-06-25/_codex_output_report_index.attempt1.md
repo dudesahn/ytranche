@@ -1,0 +1,1 @@
+REPORT_INDEX_COMPLETE: wrote `report_index.md` and `report_coverage.md`.

@@ -1,0 +1,280 @@
+{
+  "schema_version": "plamen.finding_records.v1",
+  "source": "findings_inventory.md",
+  "records": [
+    {
+      "inventory_id": "INV-001",
+      "source_ids": [
+        "CC-09",
+        "EDA-1"
+      ],
+      "title": "Junior tranches can withdraw before settlement and bypass the loss waterfall",
+      "severity": "High",
+      "location": "src/TrancheController.sol:413-437, src/TrancheController.sol:482-562",
+      "preferred_tag": "Economic Design",
+      "verdict": "CONFIRMED",
+      "root_cause": "The priority loss waterfall is applied only in settle(), while tranche withdrawals redeem shared vault assets without checking current waterfall coverage or unsettled losses.",
+      "description": "If Yearn vault value drops before keeper settlement, junior or equity users can withdraw from their own baseline while shared vault liquidity remains. Later settlement starts the loss waterfall from the remaining claims, so already-withdrawn junior claims no longer absorb the loss.",
+      "impact": "Junior holders can externalize reflected but unsettled losses to senior tranches. The maximum damage depends on unsettled loss size, junior withdrawable baseline, hook limits, cooldown maturity, and Yearn liquidity.",
+      "raw_block_len": 1007
+    },
+    {
+      "inventory_id": "INV-002",
+      "source_ids": [
+        "VS-002",
+        "STR-1",
+        "CC-06",
+        "ZS-1",
+        "SAF-1"
+      ],
+      "title": "Pending excess excluded from share pricing lets late or first deposits capture settled profit",
+      "severity": "High",
+      "location": "src/TrancheController.sol:447-457, src/TrancheController.sol:497-515, src/TrancheStrategy.sol:97-106, src/periphery/Keeper.sol:19-26",
+      "preferred_tag": "Share Allocation",
+      "verdict": "CONFIRMED",
+      "root_cause": "Profitable settle() records tranche profit in pendingExcess, but tranche ERC4626 pricing uses liveAssets() and excludes that pending value until report() realizes it.",
+      "description": "A keeper can call standalone settle() without immediate tranche reports. During the gap, new deposits mint against NAV that omits already-settled profit, then share pro rata in that profit after report(). If supply returns to zero before report, the next depositor can mint at first-depositor pricing and capture stale pending excess.",
+      "impact": "Value already earned by pre-settlement holders can be redistributed to post-settlement depositors or a first depositor after zero-supply reset. Damage is bounded by pending excess, deposit caps, rate limits, and available capital, but it breaks settled-profit ownership and can be economically material.",
+      "raw_block_len": 1242
+    },
+    {
+      "inventory_id": "INV-003",
+      "source_ids": [
+        "STR-3",
+        "CC-08"
+      ],
+      "title": "Dust reserve-share transfers can repeatedly block reserve-vault migration",
+      "severity": "Medium",
+      "location": "src/TrancheController.sol:220-227, src/TrancheController.sol:280-288",
+      "preferred_tag": "Migration",
+      "verdict": "PARTIAL",
+      "root_cause": "setReserveVault() requires the old reserve share balance to be zero, while withdrawReserve() and pointer update are separate operations and old ERC4626 shares can be transferred directly to the controller.",
+      "description": "Governance must sweep old reserve shares before rotating the reserve vault. If an attacker holds old reserve shares, they can transfer dust to the controller between sweep and rotation, making the zero-balance precondition fail and forcing another sweep.",
+      "impact": "Reserve migration or emergency reserve offboarding can be delayed while the attacker can source old reserve shares and front-run or otherwise interleave with non-atomic governance execution. The impact is blocked if governance batches sweep and pointer update atomically, which is why this remains partial/preconditioned.",
+      "raw_block_len": 1114
+    },
+    {
+      "inventory_id": "INV-004",
+      "source_ids": [
+        "TF-1",
+        "CC-15"
+      ],
+      "title": "Main-vault deposits to the controller bypass direct-deposit gating and enter accounting as profit",
+      "severity": "Medium",
+      "location": "src/Hook.sol:196-208, src/Hook.sol:227-244, src/TrancheController.sol:328-346",
+      "preferred_tag": "Token Flow",
+      "verdict": "CONFIRMED",
+      "root_cause": "The main-vault hook bypasses closed/allow-list gating when the receiver is the controller, without requiring the sender to be the controller, and controller vault-share accounting is balance-based.",
+      "description": "A third party can deposit into the Yearn main vault with receiver = controller. The hook allows the receiver bypass needed for legitimate controller flows, the controller receives vault shares, and later settle() treats the added backing as profit.",
+      "impact": "The actor donates value rather than stealing it, but they can consume the main-vault deposit bucket, inject untracked profit, and potentially trigger the profit branch that auto-unfreezes tranches. This can disturb accounting state and operational controls without going through tranche deposit paths.",
+      "raw_block_len": 1108
+    },
+    {
+      "inventory_id": "INV-005",
+      "source_ids": [
+        "STR-2",
+        "CC-07"
+      ],
+      "title": "Management can manually unfreeze loss-hit tranches without recovery checks",
+      "severity": "Medium",
+      "location": "src/TrancheController.sol:256-263, src/TrancheController.sol:593",
+      "preferred_tag": "Semi-Trusted Roles",
+      "verdict": "CONFIRMED",
+      "root_cause": "unfreeze(address) clears frozen and resets accrual timing unconditionally, unlike the automatic unfreeze path that requires a profitable settlement.",
+      "description": "After a loss freezes an affected tranche, management can restart target accrual before the main vault has recovered. The unfrozen tranche then accrues new claim value from a reduced baseline without a solvency check.",
+      "impact": "Premature unfreeze can create unfunded target accrual that is later funded from shared assets or pushed through the next settlement waterfall. Risk is bounded by trusted management authority, target rate, elapsed time, withdrawal caps, and vault liquidity.",
+      "raw_block_len": 955
+    },
+    {
+      "inventory_id": "INV-006",
+      "source_ids": [
+        "CC-10",
+        "VS-003",
+        "EDA-2"
+      ],
+      "title": "Partial excess-share configurations recycle unallocated profit into recipients",
+      "severity": "Medium",
+      "location": "src/TrancheController.sol:245-252, src/TrancheController.sol:482-518, src/TrancheController.sol:352-357",
+      "preferred_tag": "Economic Design",
+      "verdict": "CONFIRMED",
+      "root_cause": "Unallocated positive PnL remains in the main vault but is not tracked as a liability or protocol surplus included in totalClaims().",
+      "description": "When aggregate excessShareBps is below 100%, only the configured fraction is moved to pendingExcess; the remainder stays in vault assets. Because allocated pending excess is included in future claims but unallocated surplus is not, repeated settlements reclassify the remainder as fresh PnL and allocate another fraction.",
+      "impact": "Configurations intended to leave some profit unassigned can eventually allocate nearly all of it to configured recipients over repeated settlements. Keeper timing can accelerate the drift, so economic intent diverges from configured aggregate shares.",
+      "raw_block_len": 1085
+    },
+    {
+      "inventory_id": "INV-007",
+      "source_ids": [
+        "CC-14",
+        "IHR-1"
+      ],
+      "title": "Pending excess is excluded from tranche aggregate deposit caps until report",
+      "severity": "Medium",
+      "location": "src/Hook.sol:176-180, src/Hook.sol:298-302, src/TrancheController.sol:322-357",
+      "preferred_tag": "Integration Hazard",
+      "verdict": "CONFIRMED",
+      "root_cause": "Tranche aggregate deposit caps use IVault(_tranche).totalAssets(), which maps to controller liveAssets() and excludes pendingExcess.",
+      "description": "After profitable settlement, a tranche can have claim value in pendingExcess while depositCap() still calculates headroom against live assets only. Users can deposit into apparent headroom before report; after report realizes pending excess, assets can exceed the configured aggregate cap.",
+      "impact": "Tranche size and exposure can exceed management's aggregate cap by up to the unrealized pending excess. This weakens risk controls and is most relevant when settlement and report are not atomic or reports are delayed.",
+      "raw_block_len": 987
+    },
+    {
+      "inventory_id": "INV-008",
+      "source_ids": [
+        "CC-13",
+        "TPS-2"
+      ],
+      "title": "Changing the global rate-limit window reinterprets active hook buckets",
+      "severity": "Low",
+      "location": "src/Hook.sol:125-129, src/Hook.sol:267-285",
+      "preferred_tag": "Temporal Staleness",
+      "verdict": "PARTIAL",
+      "root_cause": "Buckets store windowStart and used, but the window length is a single mutable global value that is applied retroactively to active buckets.",
+      "description": "Shortening rateLimitWindow can make an exhausted bucket refill earlier than intended under the old window. Lengthening it can keep a partially used bucket constrained longer than expected.",
+      "impact": "Active deposit and withdrawal capacity can change abruptly after management updates, affecting both tranche and main-vault buckets. The impact is throughput-policy confusion and operational risk, not a direct bypass of on-chain bucket enforcement.",
+      "raw_block_len": 878
+    },
+    {
+      "inventory_id": "INV-009",
+      "source_ids": [
+        "CC-03"
+      ],
+      "title": "Cooldown withdrawals mutate cooldown records without update or cancel events",
+      "severity": "Low",
+      "location": "src/LockedTrancheStrategy.sol:196-210",
+      "preferred_tag": "Event Correctness",
+      "verdict": "CONFIRMED",
+      "root_cause": "_postWithdrawHook() deletes or decrements cooldowns[_owner] after withdrawals, but only cooldown start and explicit cancel paths are evented.",
+      "description": "Full cooldown consumption deletes the record and partial consumption reduces cooled shares. Neither mutation emits an event indicating remaining cooled shares or cooldown completion.",
+      "impact": "Event-derived cooldown trackers can overstate available cooled shares or show a cooldown as active after it was consumed. On-chain checks still enforce cooldown state, so the impact is stale UX and lifecycle accounting.",
+      "raw_block_len": 847
+    },
+    {
+      "inventory_id": "INV-010",
+      "source_ids": [
+        "TPS-1",
+        "CC-12"
+      ],
+      "title": "Existing cooldowns keep stale duration and window policy after management changes",
+      "severity": "Low",
+      "location": "src/LockedTrancheStrategy.sol:107-118, src/LockedTrancheStrategy.sol:156-169",
+      "preferred_tag": "Temporal Staleness",
+      "verdict": "PARTIAL",
+      "root_cause": "startCooldown() stores absolute cooldownEnd and windowEnd timestamps, and completion checks those stored values instead of current policy.",
+      "description": "Management changes to cooldownDuration or withdrawalWindow affect only new cooldowns. Existing cooldowns can remain shorter, longer, wider, or narrower than the current policy depending on the direction of the change.",
+      "impact": "Incident-response tightening may not apply to pending exits, and user relief from shortened cooldowns may require cancel/restart. The impact is bounded by trusted management, the 30-day maximum cooldown, and user ability to cancel, so this is a policy-staleness issue rather than direct fund loss.",
+      "raw_block_len": 1001
+    },
+    {
+      "inventory_id": "INV-011",
+      "source_ids": [
+        "EVT-1",
+        "CC-05"
+      ],
+      "title": "Factory future-deployment authority and config changes are silent",
+      "severity": "Low",
+      "location": "src/TrancheFactory.sol:89-95",
+      "preferred_tag": "Event Correctness",
+      "verdict": "CONFIRMED",
+      "root_cause": "setAddresses() updates future deployment management, fee recipient, and keeper values without emitting an event.",
+      "description": "Factory deployment events do not include all strategy authority/configuration values, and later changes to those values are not emitted. Registry consumers cannot observe changes to future deployment parameters through events.",
+      "impact": "Indexers and deployment monitors can miss authority/config changes for future tranches. The setter is privileged, so impact is monitoring and governance transparency rather than an untrusted exploit.",
+      "raw_block_len": 829
+    },
+    {
+      "inventory_id": "INV-012",
+      "source_ids": [
+        "CC-04"
+      ],
+      "title": "Hook rolling bucket consumption is not emitted",
+      "severity": "Low",
+      "location": "src/Hook.sol:222-259, src/Hook.sol:276-285",
+      "preferred_tag": "Event Correctness",
+      "verdict": "CONFIRMED",
+      "root_cause": "Hook setters emit configuration changes, but _consume() silently resets bucket windows and updates used.",
+      "description": "Deposit and withdrawal post hooks mutate rolling buckets keyed by msg.sender. Bucket availability drives depositCap(), withdrawCap(), and Yearn hook limits, but consumption and resets are not evented.",
+      "impact": "Rate-limit watchers cannot reconstruct active headroom from events, which can lead to stale displayed limits or missed capacity changes. On-chain enforcement remains intact.",
+      "raw_block_len": 757
+    },
+    {
+      "inventory_id": "INV-013",
+      "source_ids": [
+        "EVT-2",
+        "CC-01"
+      ],
+      "title": "Profitable settlement clears frozen flags without an unfreeze event",
+      "severity": "Low",
+      "location": "src/TrancheController.sol:497-515",
+      "preferred_tag": "Event Correctness",
+      "verdict": "CONFIRMED",
+      "root_cause": "The profit branch in settle() clears tranche.frozen directly, while only the manual unfreeze() path emits TrancheFrozenSet(false).",
+      "description": "A prior loss can emit TrancheFrozenSet(tranche, true), but a later profitable settlement can auto-unfreeze the same tranche without a corresponding false event. The same profit branch also records per-tranche pendingExcess allocation without a per-tranche event, forcing event consumers to replay tranche configuration to derive allocation detail.",
+      "impact": "Indexers, frontends, and accounting watchers can keep displaying or acting on stale frozen state even though target accrual has resumed on-chain, and cannot derive per-tranche pendingExcess allocations from logs alone. The issue is operational and monitoring-focused rather than direct fund loss.",
+      "raw_block_len": 1072
+    },
+    {
+      "inventory_id": "INV-014",
+      "source_ids": [
+        "CC-02"
+      ],
+      "title": "Reserve draw during loss settlement is silent while Settled(pnl) reports pre-draw PnL",
+      "severity": "Low",
+      "location": "src/TrancheController.sol:523-529, src/TrancheController.sol:574-585, src/TrancheController.sol:562",
+      "preferred_tag": "Event Correctness",
+      "verdict": "CONFIRMED",
+      "root_cause": "settle() emits the original main-vault PnL, while _drawReserveToMain() has no event for requested reserve draw, shares redeemed, or assets received.",
+      "description": "Negative settlement can be partially or fully covered by reserve assets, reducing tranche losses, but the reserve movement is not visible in protocol events. Observers see Settled(pnl) using pre-reserve PnL and may see smaller TrancheLoss events without an explicit reserve attribution.",
+      "impact": "Off-chain accounting cannot reconcile reserve depletion and residual tranche losses from protocol events alone. This can misclassify reserve-supported losses as unexplained drift or make reserve monitoring incomplete.",
+      "raw_block_len": 1027
+    },
+    {
+      "inventory_id": "INV-015",
+      "source_ids": [
+        "EPA-1",
+        "EPA-2",
+        "CC-11"
+      ],
+      "title": "Reserve and Yearn external preconditions remain deployment constraints without confirmed local exploit",
+      "severity": "Informational",
+      "location": "src/TrancheController.sol:220-227, src/TrancheController.sol:574-585, src/Hook.sol:183-189",
+      "preferred_tag": "External Preconditions",
+      "verdict": "INFO",
+      "root_cause": "The protocol intentionally relies on standard-token, synchronous same-asset ERC4626 reserve, and Yearn V3 semantics that are only partially enforceable locally.",
+      "description": "The external-precondition review found that reserve under-delivery is measured by balance delta and remaining loss still flows through the waterfall, while Yearn withdrawal shortfalls are passed through TokenizedStrategy max-loss handling. No concrete local exploit was confirmed, but compatibility assumptions remain material.",
+      "impact": "Residual impact is deployment and integration risk: paused, async, fee-bearing, or behaviorally divergent reserves can reduce or block reserve support, and deployed Yearn semantic drift can affect quotes or liveness. The reviewed local code did not show these assumptions causing silent theft or an accounting bypass by themselves.",
+      "raw_block_len": 1402
+    },
+    {
+      "inventory_id": "INV-18",
+      "source_ids": [
+        "EVT-1",
+        "EVT-2",
+        "EVT-3"
+      ],
+      "title": "EmergencyAdmin privileged forwards have no local action events",
+      "severity": "Low",
+      "location": "src/periphery/EmergencyAdmin.sol:34",
+      "preferred_tag": "CODE-TRACE",
+      "verdict": "",
+      "root_cause": "",
+      "description": "incident response and alerting systems must monitor every possible target contract and infer that the yTranche EmergencyAdmin initiated the action. This increases the chance of missed or delayed emergency-operation alerts, especially for emergencyWithdraw where target event semantics were not verified in local source.",
+      "impact": "",
+      "raw_block_len": 625
+    },
+    {
+      "inventory_id": "INV-21",
+      "source_ids": [
+        "VS-005"
+      ],
+      "title": "Cooldown and hook bucket state mutations are not event-complete",
+      "severity": "Low",
+      "location": "src/LockedTrancheStrategy.sol:169",
+      "preferred_tag": "- Cooldown start and explicit cancel emit events at src/LockedTrancheStrategy.sol:169 and src/LockedTrancheStrategy.sol:176.",
+      "verdict": "",
+      "root_cause": "",
+      "description": "On-chain enforcement is intact, but event-derived frontends and monitors cannot reconstruct remaining cooled shares or rolling rate-limit headroom from protocol events alone. They must poll storage/views, or they can overstate cooldown availability and remaining bucket capacity.",
+      "impact": "",
+      "raw_block_len": 690
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+H-07: CONTESTED | [CODE-TRACE] | `trancheCoverage()` models seniority but the live withdrawal path uses only per-tranche rate limits plus aggregate main-vault deliverability, so faster junior exits can plausibly consume shared liquidity before settlement enforces the waterfall.
+H-12: CONTESTED | [CODE-TRACE] | The loss path calls `_drawReserveToMain()` to redeem reserve shares and redeposit into the main vault, but controller events cover only `ReserveFunded`, `ReserveSwept`, and aggregate `Settled(pnl)`, leaving the automatic reserve draw itself unlogged.

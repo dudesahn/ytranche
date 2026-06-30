@@ -1,0 +1,15 @@
+src/TrancheController.sol
+src/TrancheStrategy.sol
+src/LockedTrancheStrategy.sol
+src/Hook.sol
+src/libraries/VaultV3WithdrawLimit.sol
+src/periphery/Authorized.sol
+src/periphery/Authorizer.sol
+src/periphery/EmergencyAdmin.sol
+src/periphery/Keeper.sol
+src/periphery/Roles.sol
+src/TrancheFactory.sol
+src/interfaces/IHook.sol
+src/interfaces/IReserveVault.sol
+src/interfaces/ITrancheController.sol
+src/interfaces/ITrancheStrategy.sol

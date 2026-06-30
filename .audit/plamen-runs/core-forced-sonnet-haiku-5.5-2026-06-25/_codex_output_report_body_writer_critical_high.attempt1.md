@@ -1,0 +1,1 @@
+Done: wrote `.scratchpad/report_critical_high.md` with both manifest findings and verified the required IDs, locations, block tags, and file size.

@@ -1,0 +1,1 @@
+`verify_core.md` is already complete and matches the queue; no aggregation update was needed.

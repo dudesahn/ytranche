@@ -1,0 +1,220 @@
+{
+  "schema_version": "plamen.report_records.v1",
+  "source": "report_index.md",
+  "active": [
+    {
+      "report_id": "H-01",
+      "finding_id": "H-1",
+      "severity": "High",
+      "title": "Verification",
+      "location": "`src/TrancheStrategy.sol:46-82`; `src/TrancheFactory.sol:50-76`; `src/periphery/Authorizer.sol:52-127`",
+      "evidence": "[CODE-TRACE]",
+      "verdict": "CONFIRMED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": false
+    },
+    {
+      "report_id": "M-01",
+      "finding_id": "H-5",
+      "severity": "Medium",
+      "title": "Verification",
+      "location": "`src/TrancheStrategy.sol:97-106`; `src/TrancheController.sol:318-357`; `src/TrancheController.sol:482-563`",
+      "evidence": "[CODE-TRACE]",
+      "verdict": "CONFIRMED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": true
+    },
+    {
+      "report_id": "M-02",
+      "finding_id": "H-6",
+      "severity": "Medium",
+      "title": "Verification",
+      "location": "`src/TrancheController.sol:447-457`; `src/TrancheController.sol:497-518`; `src/TrancheStrategy.sol:97-106`; `src/Hook.sol:176-180`; `src/Hook.sol:298-302`",
+      "evidence": "[CODE-TRACE]",
+      "verdict": "CONFIRMED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": true
+    },
+    {
+      "report_id": "M-03",
+      "finding_id": "H-7",
+      "severity": "Medium",
+      "title": "Verification",
+      "location": "`src/TrancheController.sol:413-437`; `src/Hook.sol:183-190`; `src/TrancheStrategy.sol:148-158`; `src/TrancheController.sol:482-563`",
+      "evidence": "[CODE-TRACE]",
+      "verdict": "CONFIRMED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": true
+    },
+    {
+      "report_id": "M-04",
+      "finding_id": "H-2",
+      "severity": "Medium",
+      "title": "Verification",
+      "location": "`src/periphery/Keeper.sol:19-28`; `lib/tokenized-strategy/src/TokenizedStrategy.sol:1402-1406`; `lib/tokenized-strategy/src/TokenizedStrategy.sol:1852-1855`; `src/TrancheFactory.sol:97-101`",
+      "evidence": "[CODE-TRACE]",
+      "verdict": "CONFIRMED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": true
+    },
+    {
+      "report_id": "M-05",
+      "finding_id": "H-3",
+      "severity": "Medium",
+      "title": "Verification",
+      "location": "`src/TrancheFactory.sol:26-28`; `src/TrancheFactory.sol:89-101`; `src/periphery/Authorizer.sol:52-72`",
+      "evidence": "[CODE-TRACE]",
+      "verdict": "CONFIRMED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": true
+    },
+    {
+      "report_id": "M-06",
+      "finding_id": "H-4",
+      "severity": "Medium",
+      "title": "Verification",
+      "location": "`src/TrancheFactory.sol:97-101`; `lib/tokenized-strategy/src/TokenizedStrategy.sol:1837-1843`; `lib/tokenized-strategy/src/TokenizedStrategy.sol:1864-1869`; `src/periphery/EmergencyAdmin.sol:34-58`",
+      "evidence": "[CODE-TRACE]",
+      "verdict": "CONFIRMED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": true
+    },
+    {
+      "report_id": "M-07",
+      "finding_id": "H-8",
+      "severity": "Medium",
+      "title": "Verification",
+      "location": "`src/Hook.sol:183-190`; `src/TrancheController.sol:333-336`; `src/TrancheController.sol:428-436`; `lib/tokenized-strategy/src/TokenizedStrategy.sol:580-620`",
+      "evidence": "[CODE-TRACE]",
+      "verdict": "CONFIRMED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": true
+    },
+    {
+      "report_id": "M-08",
+      "finding_id": "H-9",
+      "severity": "Medium",
+      "title": "Verification",
+      "location": "`src/TrancheController.sol:280-288`; `src/TrancheController.sol:338-345`",
+      "evidence": "[CODE-TRACE]",
+      "verdict": "CONFIRMED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": true
+    },
+    {
+      "report_id": "M-09",
+      "finding_id": "H-10",
+      "severity": "Medium",
+      "title": "Verification",
+      "location": "`src/LockedTrancheStrategy.sol:156-176`; `src/LockedTrancheStrategy.sol:196-210`; `src/TrancheStrategy.sol:118-124`",
+      "evidence": "[CODE-TRACE]",
+      "verdict": "CONFIRMED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": true
+    },
+    {
+      "report_id": "L-01",
+      "finding_id": "H-11",
+      "severity": "Low",
+      "title": "Profit-path auto-unfreeze omits the matching tranche-unfrozen event",
+      "location": "`src/TrancheController.sol:255-263`; `src/TrancheController.sol:497-515`",
+      "evidence": "CODE-TRACE",
+      "verdict": "CONFIRMED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": true
+    },
+    {
+      "report_id": "L-02",
+      "finding_id": "H-12",
+      "severity": "Low",
+      "title": "Main-vault direct-deposit gating bypasses open and allowed when receiver is the controller",
+      "location": "`src/Hook.sol:196-208`; `src/Hook.sol:227-244`",
+      "evidence": "CODE-TRACE",
+      "verdict": "CONFIRMED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": true
+    },
+    {
+      "report_id": "L-03",
+      "finding_id": "H-13",
+      "severity": "Low",
+      "title": "startCooldown(uint256) can truncate extreme share amounts into uint128 cooldown state",
+      "location": "`src/LockedTrancheStrategy.sol:156-169`; `src/LockedTrancheStrategy.sol:209`",
+      "evidence": "CODE-TRACE",
+      "verdict": "CONFIRMED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": true
+    }
+  ],
+  "excluded": [
+    {
+      "finding_id": "H-14",
+      "severity": "High",
+      "title": "Keeper/report authority drift can prolong the post-settle pendingExcess stale-NAV/cap window",
+      "reason": "APPENDIX_ONLY: chain candidate was not assigned an individual verifier file in this light run; constituent mechanisms are retained in M-04 and M-02, and the unverified combined chain is deferred for human review.",
+      "verdict": "APPENDIX_ONLY: chain candidate was not assigned an individual verifier file in this light run; constituent mechanisms are retained in M-04 and M-02, and the unverified combined chain is deferred for human review."
+    },
+    {
+      "finding_id": "H-15",
+      "severity": "High",
+      "title": "Pre-settlement vault profit outside tranche NAV becomes post-settlement pendingExcess across adjacent stale windows",
+      "reason": "APPENDIX_ONLY: chain candidate was not assigned an individual verifier file in this light run; constituent mechanisms are retained in M-01 and M-02 without semantic loss.",
+      "verdict": "APPENDIX_ONLY: chain candidate was not assigned an individual verifier file in this light run; constituent mechanisms are retained in M-01 and M-02 without semantic loss."
+    },
+    {
+      "finding_id": "H-16",
+      "severity": "Medium",
+      "title": "Receiver-controller direct deposits can feed stale pre-settlement profit and post-settle pending-excess states",
+      "reason": "APPENDIX_ONLY: chain candidate was not assigned an individual verifier file in this light run; donation-funded source path is retained in L-02 and related stale-profit contexts are retained in M-01 and M-02.",
+      "verdict": "APPENDIX_ONLY: chain candidate was not assigned an individual verifier file in this light run; donation-funded source path is retained in L-02 and related stale-profit contexts are retained in M-01 and M-02."
+    },
+    {
+      "finding_id": "Hook bucket direct-call check",
+      "severity": "Informational",
+      "title": "Direct hook calls consume caller-owned buckets only",
+      "reason": "DROP_DESIGN_CONFIRMATION: finding_mapping.md records this as refuted/safe, confirming expected bucket-keying behavior rather than a vulnerability.",
+      "verdict": "DROP_DESIGN_CONFIRMATION: finding_mapping.md records this as refuted/safe, confirming expected bucket-keying behavior rather than a vulnerability."
+    },
+    {
+      "finding_id": "TF-SAFE-001",
+      "severity": "Informational",
+      "title": "Hook bucket keying is safe for direct calls",
+      "reason": "DROP_DESIGN_CONFIRMATION: finding_mapping.md records this as safe/covered with no reportable security impact.",
+      "verdict": "DROP_DESIGN_CONFIRMATION: finding_mapping.md records this as safe/covered with no reportable security impact."
+    },
+    {
+      "finding_id": "TF-SAFE-002",
+      "severity": "Informational",
+      "title": "Reserve draw flag resets atomically on revert",
+      "reason": "DROP_DESIGN_CONFIRMATION: finding_mapping.md records this as safe/covered with no reportable security impact.",
+      "verdict": "DROP_DESIGN_CONFIRMATION: finding_mapping.md records this as safe/covered with no reportable security impact."
+    }
+  ],
+  "consolidation_map": []
+}

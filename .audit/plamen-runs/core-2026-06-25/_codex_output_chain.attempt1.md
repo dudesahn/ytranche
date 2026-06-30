@@ -1,0 +1,1 @@
+DONE: 17 hypotheses, 24 enabler paths enumerated

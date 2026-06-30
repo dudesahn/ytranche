@@ -1,0 +1,1 @@
+wrote `/Users/dudesahn/Documents/GitHub/codex/review/ytranche/.scratchpad/spawn_manifest.md` with 8 queued breadth AGENT rows, required niche-agent entries, and cap-checked skill bindings.

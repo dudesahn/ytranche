@@ -1,0 +1,1 @@
+findings_inventory_chunk_a.md written and validated.

@@ -1,0 +1,49 @@
+{
+  "shard": "report_critical_high",
+  "findings": [
+    {
+      "report_id": "H-01",
+      "finding_id": "H-01",
+      "severity": "High",
+      "title": "Verification",
+      "location": "src/TrancheController.sol:413-437; src/TrancheController.sol:482-562",
+      "evidence_tag": "[CODE-TRACE]",
+      "verify_file": "verify_H-01.md",
+      "verify_files": [
+        "verify_H-01.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-01.md",
+          "exists": true,
+          "evidence_missing": true
+        }
+      ],
+      "description": "",
+      "recommendation": "",
+      "report_blocked": true
+    },
+    {
+      "report_id": "H-02",
+      "finding_id": "H-02",
+      "severity": "High",
+      "title": "Verification",
+      "location": "src/TrancheController.sol:447-457; src/TrancheController.sol:497-515; src/TrancheStrategy.sol:97-106; src/periphery/Keeper.sol:19-26",
+      "evidence_tag": "[CODE-TRACE]",
+      "verify_file": "verify_H-02.md",
+      "verify_files": [
+        "verify_H-02.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-02.md",
+          "exists": true,
+          "evidence_missing": true
+        }
+      ],
+      "description": "",
+      "recommendation": "",
+      "report_blocked": true
+    }
+  ]
+}

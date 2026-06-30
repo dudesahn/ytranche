@@ -1,0 +1,62 @@
+{
+  "phase": "crossbatch",
+  "required_count": 7,
+  "findings": [
+    {
+      "finding_id": "H-01",
+      "verify_file": "verify_H-01.md",
+      "verdict": "CONFIRMED",
+      "severity": "High",
+      "evidence_tag": "[CODE-TRACE]",
+      "title": "Junior tranches can withdraw before settlement and bypass the loss waterfall"
+    },
+    {
+      "finding_id": "H-02",
+      "verify_file": "verify_H-02.md",
+      "verdict": "CONFIRMED",
+      "severity": "High",
+      "evidence_tag": "[CODE-TRACE]",
+      "title": "Pending excess excluded from share pricing lets late or first deposits capture settled profit"
+    },
+    {
+      "finding_id": "H-03",
+      "verify_file": "verify_H-03.md",
+      "verdict": "CONTESTED",
+      "severity": "Medium",
+      "evidence_tag": "[CODE-TRACE]",
+      "title": "Dust reserve-share transfers can repeatedly block reserve-vault migration"
+    },
+    {
+      "finding_id": "H-04",
+      "verify_file": "verify_H-04.md",
+      "verdict": "CONFIRMED",
+      "severity": "Medium",
+      "evidence_tag": "[CODE-TRACE]",
+      "title": "Main-vault deposits to the controller bypass direct-deposit gating and enter accounting as profit"
+    },
+    {
+      "finding_id": "H-05",
+      "verify_file": "verify_H-05.md",
+      "verdict": "CONFIRMED",
+      "severity": "Medium",
+      "evidence_tag": "[CODE-TRACE]",
+      "title": "Management can manually unfreeze loss-hit tranches without recovery checks"
+    },
+    {
+      "finding_id": "H-06",
+      "verify_file": "verify_H-06.md",
+      "verdict": "CONFIRMED",
+      "severity": "Medium",
+      "evidence_tag": "[CODE-TRACE]",
+      "title": "Partial excess-share configurations recycle unallocated profit into recipients"
+    },
+    {
+      "finding_id": "H-07",
+      "verify_file": "verify_H-07.md",
+      "verdict": "CONFIRMED",
+      "severity": "Medium",
+      "evidence_tag": "[CODE-TRACE]",
+      "title": "Pending excess is excluded from tranche aggregate deposit caps until report"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "kind": "active",
+  "row_count": 2,
+  "rows": [
+    {
+      "bug class": "The priority loss waterfall is applied only in settle(), while tranche withdrawals redeem shared vault assets without checking current waterfall coverage or unsettled losses.",
+      "exclusion reason": "",
+      "expected output file": "verify_INV-001.md",
+      "finding id": "H-01",
+      "location": "src/TrancheController.sol:413-437, src/TrancheController.sol:482-562",
+      "poc class": "structural",
+      "preferred tag": "Economic Design",
+      "primary artifact": "EDA-1, CC-09",
+      "queue #": "1",
+      "severity": "High",
+      "title": "Junior tranches can withdraw before settlement and bypass the loss waterfall"
+    },
+    {
+      "bug class": "Profitable settle() records tranche profit in pendingExcess, but tranche ERC4626 pricing uses liveAssets() and excludes that pending value until report() realizes it.",
+      "exclusion reason": "",
+      "expected output file": "verify_INV-002.md",
+      "finding id": "H-02",
+      "location": "src/TrancheController.sol:447-457, src/TrancheController.sol:497-515, src/TrancheStrategy.sol:97-106, src/periphery/Keeper.sol:19-26",
+      "poc class": "structural",
+      "preferred tag": "Share Allocation",
+      "primary artifact": "STR-1, SAF-1, ZS-1, CC-06, VS-002",
+      "queue #": "2",
+      "severity": "High",
+      "title": "Pending excess excluded from share pricing lets late or first deposits capture settled profit"
+    }
+  ],
+  "schema_version": "plamen.verification_queue.v1",
+  "source_markdown": "verification_queue_crithigh.md"
+}

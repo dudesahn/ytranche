@@ -1,0 +1,60 @@
+{
+  "kind": "excluded",
+  "row_count": 4,
+  "rows": [
+    {
+      "bug class": "Withdrawal logic treats cooldown records as stale after windowEnd, but _preTransferHook() only checks whether cooldown.shares is nonzero and ignores expiry.",
+      "exclusion reason": "Excluded from active SC verification in core mode (Low/Info verify shards run only in Thorough mode)",
+      "expected output file": "verify_INV-015.md",
+      "finding id": "H-08",
+      "location": "src/LockedTrancheStrategy.sol:137-145, src/LockedTrancheStrategy.sol:213-231",
+      "poc class": "structural",
+      "preferred tag": "cooldown",
+      "primary artifact": "ZS-2, CC-18",
+      "queue #": "14",
+      "severity": "Low",
+      "title": "Expired cooldown records stop being withdrawable but continue to lock transfers"
+    },
+    {
+      "bug class": "Shared tranche deposit limits key off Yearn totalAssets() for the main vault rather than controller-owned assets or controller-issued shares.",
+      "exclusion reason": "Excluded from active SC verification in core mode (Low/Info verify shards run only in Thorough mode)",
+      "expected output file": "verify_INV-018.md",
+      "finding id": "H-09",
+      "location": "src/Hook.sol:176-180, src/Hook.sol:298-302",
+      "poc class": "structural",
+      "preferred tag": "integration",
+      "primary artifact": "EX-3, CC-13",
+      "queue #": "15",
+      "severity": "Low",
+      "title": "Open Yearn direct deposits can exhaust tranche ingress limits without increasing controller exposure"
+    },
+    {
+      "bug class": "setAddresses() mutates factory defaults for future strategy deployments without emitting any event describing the old and new values.",
+      "exclusion reason": "Excluded from active SC verification in core mode (Low/Info verify shards run only in Thorough mode)",
+      "expected output file": "verify_INV-016.md",
+      "finding id": "H-16",
+      "location": "src/TrancheFactory.sol:89-95",
+      "poc class": "structural",
+      "preferred tag": "observability",
+      "primary artifact": "EV-5, CC-05",
+      "queue #": "16",
+      "severity": "Low",
+      "title": "Factory default-operator changes for future tranche deployments are silent"
+    },
+    {
+      "bug class": "Matured cooldowns store share counts and surface eligibility in asset terms via convertToAssets, even though final redemption still depends on hook caps, Yearn deliverability, and realized redeem proceeds.",
+      "exclusion reason": "Excluded from active SC verification in core mode (Low/Info verify shards run only in Thorough mode)",
+      "expected output file": "verify_INV-017.md",
+      "finding id": "H-17",
+      "location": "src/LockedTrancheStrategy.sol:130-145, src/LockedTrancheStrategy.sol:156-167",
+      "poc class": "structural",
+      "preferred tag": "cooldown",
+      "primary artifact": "RT-3, CC-15",
+      "queue #": "17",
+      "severity": "Low",
+      "title": "Locked cooldown buckets expose nominal asset value that is not guaranteed cash deliverability"
+    }
+  ],
+  "schema_version": "plamen.verification_queue.v1",
+  "source_markdown": "verification_queue_evidence_excluded.md"
+}

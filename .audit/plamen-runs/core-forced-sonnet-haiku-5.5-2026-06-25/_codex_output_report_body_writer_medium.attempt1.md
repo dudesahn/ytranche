@@ -1,0 +1,1 @@
+Wrote `.scratchpad/report_medium.md` with all six manifest findings and verified the expected IDs/blocking tags are present.

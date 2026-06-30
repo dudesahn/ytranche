@@ -1,0 +1,71 @@
+{
+  "shard": "report_low_info",
+  "findings": [
+    {
+      "report_id": "L-01",
+      "finding_id": "H-11",
+      "severity": "Low",
+      "title": "Profit-path auto-unfreeze omits the matching tranche-unfrozen event",
+      "location": "`src/TrancheController.sol:255-263`; `src/TrancheController.sol:497-515`",
+      "evidence_tag": "CODE-TRACE",
+      "verify_file": "verify_H-11.md",
+      "verify_files": [
+        "verify_H-11.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-11.md",
+          "exists": false,
+          "evidence_missing": true
+        }
+      ],
+      "description": "",
+      "recommendation": "",
+      "report_blocked": true
+    },
+    {
+      "report_id": "L-02",
+      "finding_id": "H-12",
+      "severity": "Low",
+      "title": "Main-vault direct-deposit gating bypasses open and allowed when receiver is the controller",
+      "location": "`src/Hook.sol:196-208`; `src/Hook.sol:227-244`",
+      "evidence_tag": "CODE-TRACE",
+      "verify_file": "verify_H-12.md",
+      "verify_files": [
+        "verify_H-12.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-12.md",
+          "exists": false,
+          "evidence_missing": true
+        }
+      ],
+      "description": "",
+      "recommendation": "",
+      "report_blocked": true
+    },
+    {
+      "report_id": "L-03",
+      "finding_id": "H-13",
+      "severity": "Low",
+      "title": "startCooldown(uint256) can truncate extreme share amounts into uint128 cooldown state",
+      "location": "`src/LockedTrancheStrategy.sol:156-169`; `src/LockedTrancheStrategy.sol:209`",
+      "evidence_tag": "CODE-TRACE",
+      "verify_file": "verify_H-13.md",
+      "verify_files": [
+        "verify_H-13.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-13.md",
+          "exists": false,
+          "evidence_missing": true
+        }
+      ],
+      "description": "",
+      "recommendation": "",
+      "report_blocked": true
+    }
+  ]
+}

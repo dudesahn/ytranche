@@ -1,0 +1,21 @@
+{
+  "kind": "active",
+  "row_count": 1,
+  "rows": [
+    {
+      "bug class": "Tranches store an immutable GOVERNANCE address for setHook() authorization instead of consulting the shared Authorizer governance role that supports handoff.",
+      "exclusion reason": "",
+      "expected output file": "verify_INV-001.md",
+      "finding id": "H-1",
+      "location": "src/TrancheStrategy.sol:46-47, src/TrancheStrategy.sol:60-80, src/TrancheFactory.sol:23-25, src/TrancheFactory.sol:50-76, src/periphery/Authorizer.sol:52-78, src/periphery/Authorizer.sol:93-127",
+      "poc class": "structural",
+      "preferred tag": "access-control",
+      "primary artifact": "MG-1, CC-09",
+      "queue #": "1",
+      "severity": "High",
+      "title": "Governance handoff does not migrate tranche hook authority"
+    }
+  ],
+  "schema_version": "plamen.verification_queue.v1",
+  "source_markdown": "verification_queue_crithigh.md"
+}

@@ -1,0 +1,1 @@
+Wrote `.scratchpad/report_critical_high.md` with the manifest-assigned `H-01` finding and verified it is substantial and contains only that report section.

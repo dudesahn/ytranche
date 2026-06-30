@@ -1,0 +1,1 @@
+Completed `findings_inventory_chunk_a.md`; checks passed: 12 master rows, 12 detail blocks, 12 `Impact` lines, 17 source IDs covered.

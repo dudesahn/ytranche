@@ -1,0 +1,212 @@
+{
+  "schema_version": "plamen.report_records.v1",
+  "source": "report_index.md",
+  "active": [
+    {
+      "report_id": "H-01",
+      "finding_id": "H-01",
+      "severity": "High",
+      "title": "Impact Premise",
+      "location": "src/TrancheController.sol:188-203, src/TrancheController.sol:447-455, lib/tokenized-strategy-periphery/lib/yearn-vaults-v3/lib/tokenized-strategy/flattened/FlatTokenizedStrategy.sol:2175-2183 (+2 more)",
+      "evidence": "[CODE-TRACE]",
+      "verdict": "CONTESTED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": true
+    },
+    {
+      "report_id": "H-02",
+      "finding_id": "H-07",
+      "severity": "High",
+      "title": "Claim",
+      "location": "src/TrancheController.sol:363-380, src/TrancheController.sol:413-436, src/Hook.sol:183-189",
+      "evidence": "[CODE-TRACE]",
+      "verdict": "CONTESTED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": false
+    },
+    {
+      "report_id": "H-03",
+      "finding_id": "H-03",
+      "severity": "High",
+      "title": "Impact Premise",
+      "location": "src/periphery/Authorizer.sol:91-127, src/TrancheStrategy.sol:60-80, src/TrancheFactory.sol:50-85",
+      "evidence": "[CODE-TRACE]",
+      "verdict": "CONTESTED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": true
+    },
+    {
+      "report_id": "H-04",
+      "finding_id": "H-04",
+      "severity": "High",
+      "title": "Impact Premise",
+      "location": "src/TrancheStrategy.sol:109-113, src/LockedTrancheStrategy.sol:107-118, lib/tokenized-strategy-periphery/lib/yearn-vaults-v3/lib/tokenized-strategy/src/TokenizedStrategy.sol:1502-1579",
+      "evidence": "[CODE-TRACE]",
+      "verdict": "CONTESTED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": true
+    },
+    {
+      "report_id": "H-05",
+      "finding_id": "H-12",
+      "severity": "High",
+      "title": "Claim",
+      "location": "src/TrancheController.sol:523-529, src/TrancheController.sol:574-585 (+1 more)",
+      "evidence": "[CODE-TRACE]",
+      "verdict": "CONTESTED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": false
+    },
+    {
+      "report_id": "M-01",
+      "finding_id": "H-02",
+      "severity": "Medium",
+      "title": "Claim",
+      "location": "src/TrancheController.sol:188-213, src/TrancheController.sol:244-252, src/TrancheController.sol:482-518",
+      "evidence": "[CODE-TRACE]",
+      "verdict": "CONTESTED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": false
+    },
+    {
+      "report_id": "M-02",
+      "finding_id": "H-05",
+      "severity": "Medium",
+      "title": "Claim",
+      "location": "src/TrancheController.sol:216-229, src/TrancheController.sol:338-341, src/TrancheController.sol:523-529 (+2 more)",
+      "evidence": "[CODE-TRACE]",
+      "verdict": "CONTESTED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": false
+    },
+    {
+      "report_id": "M-03",
+      "finding_id": "H-06",
+      "severity": "Medium",
+      "title": "Claim",
+      "location": "src/periphery/Keeper.sol:19-28, src/TrancheStrategy.sol:101-106, lib/tokenized-strategy-periphery/src/Bases/Hooks/BaseHooks.sol:93-97, lib/tokenized-strategy-periphery/src/Bases/HealthCheck/BaseHealthCheck.sol:138-168",
+      "evidence": "[CODE-TRACE]",
+      "verdict": "CONTESTED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": false
+    },
+    {
+      "report_id": "M-04",
+      "finding_id": "H-15",
+      "severity": "Medium",
+      "title": "Claim",
+      "location": "src/TrancheController.sol:328-380, src/Hook.sol:183-190",
+      "evidence": "[CODE-TRACE]",
+      "verdict": "CONTESTED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": false
+    },
+    {
+      "report_id": "M-05",
+      "finding_id": "H-11",
+      "severity": "Medium",
+      "title": "Claim",
+      "location": "src/TrancheFactory.sol:26-28, src/TrancheFactory.sol:89-100",
+      "evidence": "[CODE-TRACE]",
+      "verdict": "CONTESTED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": false
+    },
+    {
+      "report_id": "M-06",
+      "finding_id": "H-13",
+      "severity": "Medium",
+      "title": "Claim",
+      "location": "src/periphery/EmergencyAdmin.sol:34-58",
+      "evidence": "[CODE-TRACE]",
+      "verdict": "CONTESTED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": false
+    },
+    {
+      "report_id": "M-07",
+      "finding_id": "H-14",
+      "severity": "Medium",
+      "title": "Claim",
+      "location": "src/TrancheController.sol:181-213",
+      "evidence": "[CODE-TRACE]",
+      "verdict": "CONTESTED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": false
+    },
+    {
+      "report_id": "L-01",
+      "finding_id": "H-08",
+      "severity": "Low",
+      "title": "Expired cooldown records stop being withdrawable but continue to lock transfers",
+      "location": "src/LockedTrancheStrategy.sol:137-145, src/LockedTrancheStrategy.sol:213-231",
+      "evidence": "CODE-TRACE",
+      "verdict": "CONFIRMED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": true
+    },
+    {
+      "report_id": "L-02",
+      "finding_id": "H-09",
+      "severity": "Low",
+      "title": "Open Yearn direct deposits can exhaust tranche ingress limits without increasing controller exposure",
+      "location": "src/Hook.sol:176-180, src/Hook.sol:298-302",
+      "evidence": "CODE-TRACE",
+      "verdict": "CONFIRMED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": true
+    }
+  ],
+  "excluded": [
+    {
+      "finding_id": "H-10",
+      "severity": "Low",
+      "title": "Cooldown records store share and time fields through narrowing casts without upper-bound enforcement",
+      "reason": "APPENDIX_ONLY: low-severity bounds-enforcement hardening item from the blind-spot lane; bounded inputs do not show a separate verifier-backed loss path beyond defensive parameter validation.",
+      "verdict": "APPENDIX_ONLY: low-severity bounds-enforcement hardening item from the blind-spot lane; bounded inputs do not show a separate verifier-backed loss path beyond defensive parameter validation."
+    },
+    {
+      "finding_id": "H-16",
+      "severity": "Low",
+      "title": "Factory changes to future deployment defaults are silent in logs",
+      "reason": "APPENDIX_ONLY: true observability issue for future deployments, but it is traceability-only and lower priority than the client-body findings already covering live accounting, authority, and reserve semantics.",
+      "verdict": "APPENDIX_ONLY: true observability issue for future deployments, but it is traceability-only and lower priority than the client-body findings already covering live accounting, authority, and reserve semantics."
+    },
+    {
+      "finding_id": "H-17",
+      "severity": "Low",
+      "title": "Cooldown readiness surfaces nominal asset value that still depends on hook and Yearn deliverability",
+      "reason": "APPENDIX_ONLY: true UX/integration warning, but it is weaker client-body material than H-15 and H-08 and does not add a distinct live exploit mechanism.",
+      "verdict": "APPENDIX_ONLY: true UX/integration warning, but it is weaker client-body material than H-15 and H-08 and does not add a distinct live exploit mechanism."
+    }
+  ],
+  "consolidation_map": []
+}

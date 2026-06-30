@@ -1,0 +1,1 @@
+Phase instantiate complete: wrote `.scratchpad/spawn_manifest.md` with 8 queued breadth agents and gate check YES.

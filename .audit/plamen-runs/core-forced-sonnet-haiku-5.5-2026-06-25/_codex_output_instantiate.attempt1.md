@@ -1,0 +1,1 @@
+Instantiate phase complete: wrote `.scratchpad/spawn_manifest.md` with 7 AGENT rows, 7 expected breadth outputs, and gate check YES.

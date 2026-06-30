@@ -1,0 +1,1 @@
+DONE: 15 variables, 7 gaps, 15 conditional, 2 sync_gaps, 1 accumulation, 7 clusters written to semantic_invariants.md

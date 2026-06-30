@@ -1,0 +1,1 @@
+Wrote corrected `spawn_manifest.md`; 10 AGENT rows map to 10 unique first-pass `analysis_*.md` outputs.

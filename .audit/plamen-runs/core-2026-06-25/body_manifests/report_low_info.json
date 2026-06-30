@@ -1,0 +1,49 @@
+{
+  "shard": "report_low_info",
+  "findings": [
+    {
+      "report_id": "L-01",
+      "finding_id": "H-08",
+      "severity": "Low",
+      "title": "Expired cooldown records stop being withdrawable but continue to lock transfers",
+      "location": "src/LockedTrancheStrategy.sol:137-145, src/LockedTrancheStrategy.sol:213-231",
+      "evidence_tag": "CODE-TRACE",
+      "verify_file": "verify_H-08.md",
+      "verify_files": [
+        "verify_H-08.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-08.md",
+          "exists": false,
+          "evidence_missing": true
+        }
+      ],
+      "description": "",
+      "recommendation": "",
+      "report_blocked": true
+    },
+    {
+      "report_id": "L-02",
+      "finding_id": "H-09",
+      "severity": "Low",
+      "title": "Open Yearn direct deposits can exhaust tranche ingress limits without increasing controller exposure",
+      "location": "src/Hook.sol:176-180, src/Hook.sol:298-302",
+      "evidence_tag": "CODE-TRACE",
+      "verify_file": "verify_H-09.md",
+      "verify_files": [
+        "verify_H-09.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-09.md",
+          "exists": false,
+          "evidence_missing": true
+        }
+      ],
+      "description": "",
+      "recommendation": "",
+      "report_blocked": true
+    }
+  ]
+}

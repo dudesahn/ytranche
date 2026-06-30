@@ -1,0 +1,6 @@
+# Verification Queue Manifest
+| Queue # | Finding ID | Expected Output File | Severity | Title | Bug Class | Preferred Tag | Location | Primary Artifact | PoC Class |
+|---------|------------|----------------------|----------|-------|-----------|---------------|----------|------------------|-----------|
+| 1 | H-01 | verify_H-01.md | High | Junior tranches can withdraw before settlement and bypass the loss waterfall | The priority loss waterfall is applied only in settle(), while tranche withdrawals redeem shared vault assets without checking current waterfall coverage or unsettled losses. | Economic Design | src/TrancheController.sol:413-437, src/TrancheController.sol:482-562 | EDA-1, CC-09 | structural |
+| 2 | H-02 | verify_H-02.md | High | Pending excess excluded from share pricing lets late or first deposits capture settled profit | Profitable settle() records tranche profit in pendingExcess, but tranche ERC4626 pricing uses liveAssets() and excludes that pending value until report() realizes it. | Share Allocation | src/TrancheController.sol:447-457, src/TrancheController.sol:497-515, src/TrancheStrategy.sol:97-106, src/periphery/Keeper.sol:19-26 | STR-1, SAF-1, ZS-1, CC-06, VS-002 | structural |
+Total: 2 findings | Expected verify_<ID>.md files: 2

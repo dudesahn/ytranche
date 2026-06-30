@@ -1,0 +1,110 @@
+{
+  "phase": "crossbatch",
+  "required_count": 13,
+  "findings": [
+    {
+      "finding_id": "H-01",
+      "verify_file": "verify_H-01.md",
+      "verdict": "CONTESTED",
+      "severity": "High",
+      "evidence_tag": "[CODE-TRACE]",
+      "title": "Empty tranches can accumulate realized assets and hand them to the first depositor"
+    },
+    {
+      "finding_id": "H-02",
+      "verify_file": "verify_H-02.md",
+      "verdict": "CONTESTED",
+      "severity": "Medium",
+      "evidence_tag": "[CODE-TRACE]",
+      "title": "Excess-share updates and tranche insertion can retroactively reassign already-earned but unsettled profit"
+    },
+    {
+      "finding_id": "H-03",
+      "verify_file": "verify_H-03.md",
+      "verdict": "CONTESTED",
+      "severity": "High",
+      "evidence_tag": "[CODE-TRACE]",
+      "title": "Governance handoff leaves live tranche hook rotation under the old governor"
+    },
+    {
+      "finding_id": "H-04",
+      "verify_file": "verify_H-04.md",
+      "verdict": "CONTESTED",
+      "severity": "High",
+      "evidence_tag": "[CODE-TRACE]",
+      "title": "Tranche-local Yearn management stays outside central Authorizer control"
+    },
+    {
+      "finding_id": "H-05",
+      "verify_file": "verify_H-05.md",
+      "verdict": "CONTESTED",
+      "severity": "Medium",
+      "evidence_tag": "[CODE-TRACE]",
+      "title": "Reserve accounting assumes synchronous ERC4626 redeemability that governance cannot enforce"
+    },
+    {
+      "finding_id": "H-06",
+      "verify_file": "verify_H-06.md",
+      "verdict": "CONTESTED",
+      "severity": "Medium",
+      "evidence_tag": "[CODE-TRACE]",
+      "title": "Keeper settleAndReport can roll back settlement on one tranche report failure"
+    },
+    {
+      "finding_id": "H-07",
+      "verify_file": "verify_H-07.md",
+      "verdict": "CONTESTED",
+      "severity": "High",
+      "evidence_tag": "[CODE-TRACE]",
+      "title": "Pre-settlement redemptions bypass tranche seniority and let faster junior exits outrun coverage"
+    },
+    {
+      "finding_id": "H-11",
+      "verify_file": "verify_H-11.md",
+      "verdict": "CONTESTED",
+      "severity": "Medium",
+      "evidence_tag": "[CODE-TRACE]",
+      "title": "Factory performance fee recipient configuration is dead and new tranches default fees to the factory"
+    },
+    {
+      "finding_id": "H-12",
+      "verify_file": "verify_H-12.md",
+      "verdict": "CONTESTED",
+      "severity": "High",
+      "evidence_tag": "[CODE-TRACE]",
+      "title": "Automatic reserve consumption during loss settlement is not emitted"
+    },
+    {
+      "finding_id": "H-13",
+      "verify_file": "verify_H-13.md",
+      "verdict": "CONTESTED",
+      "severity": "Medium",
+      "evidence_tag": "[CODE-TRACE]",
+      "title": "Emergency wrapper executes critical actions without canonical protocol logs"
+    },
+    {
+      "finding_id": "H-14",
+      "verify_file": "verify_H-14.md",
+      "verdict": "CONTESTED",
+      "severity": "Medium",
+      "evidence_tag": "[CODE-TRACE]",
+      "title": "Silent priority rewiring when inserting a tranche breaks log-only reconstruction of waterfall seniority"
+    },
+    {
+      "finding_id": "H-15",
+      "verify_file": "verify_H-15.md",
+      "verdict": "CONTESTED",
+      "severity": "Medium",
+      "evidence_tag": "[CODE-TRACE]",
+      "title": "Controller solvency views expose main-vault NAV as if it were current executable liquidity"
+    },
+    {
+      "finding_id": "INV-24",
+      "verify_file": "verify_INV-24.md",
+      "verdict": "CONTESTED",
+      "severity": "Medium",
+      "evidence_tag": "[CODE-TRACE]",
+      "title": "Excess-share changes and tranche insertion can retroactively redirect unsettled profit"
+    }
+  ]
+}

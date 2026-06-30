@@ -1,0 +1,1 @@
+H-1: CONFIRMED | [CODE-TRACE] | Immutable tranche `GOVERNANCE` controls `setHook()` and is not updated by `Authorizer` governance handoff, leaving retired governance with hook authority.

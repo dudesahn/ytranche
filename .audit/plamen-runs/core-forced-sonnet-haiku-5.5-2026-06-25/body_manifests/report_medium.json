@@ -1,0 +1,137 @@
+{
+  "shard": "report_medium",
+  "findings": [
+    {
+      "report_id": "M-01",
+      "finding_id": "H-03",
+      "severity": "Medium",
+      "title": "Verification",
+      "location": "src/TrancheController.sol:220-227; src/TrancheController.sol:280-288",
+      "evidence_tag": "[CODE-TRACE]",
+      "verify_file": "verify_H-03.md",
+      "verify_files": [
+        "verify_H-03.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-03.md",
+          "exists": true,
+          "evidence_missing": true
+        }
+      ],
+      "description": "",
+      "recommendation": "",
+      "report_blocked": true
+    },
+    {
+      "report_id": "M-02",
+      "finding_id": "H-04",
+      "severity": "Medium",
+      "title": "Verification",
+      "location": "src/Hook.sol:196-208; src/Hook.sol:227-244; src/TrancheController.sol:328-346",
+      "evidence_tag": "[CODE-TRACE]",
+      "verify_file": "verify_H-04.md",
+      "verify_files": [
+        "verify_H-04.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-04.md",
+          "exists": true,
+          "evidence_missing": true
+        }
+      ],
+      "description": "",
+      "recommendation": "",
+      "report_blocked": true
+    },
+    {
+      "report_id": "M-03",
+      "finding_id": "H-05",
+      "severity": "Medium",
+      "title": "Verification",
+      "location": "src/TrancheController.sol:256-263; src/TrancheController.sol:592-603",
+      "evidence_tag": "[CODE-TRACE]",
+      "verify_file": "verify_H-05.md",
+      "verify_files": [
+        "verify_H-05.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-05.md",
+          "exists": true,
+          "evidence_missing": true
+        }
+      ],
+      "description": "",
+      "recommendation": "",
+      "report_blocked": true
+    },
+    {
+      "report_id": "M-04",
+      "finding_id": "H-06",
+      "severity": "Medium",
+      "title": "Verification",
+      "location": "src/TrancheController.sol:245-252; src/TrancheController.sol:482-518; src/TrancheController.sol:352-357",
+      "evidence_tag": "[CODE-TRACE]",
+      "verify_file": "verify_H-06.md",
+      "verify_files": [
+        "verify_H-06.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-06.md",
+          "exists": true,
+          "evidence_missing": true
+        }
+      ],
+      "description": "",
+      "recommendation": "",
+      "report_blocked": true
+    },
+    {
+      "report_id": "M-05",
+      "finding_id": "H-07",
+      "severity": "Medium",
+      "title": "Verification",
+      "location": "src/Hook.sol:176-180; src/Hook.sol:298-302; src/TrancheController.sol:322-357",
+      "evidence_tag": "[CODE-TRACE]",
+      "verify_file": "verify_H-07.md",
+      "verify_files": [
+        "verify_H-07.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-07.md",
+          "exists": true,
+          "evidence_missing": true
+        }
+      ],
+      "description": "",
+      "recommendation": "",
+      "report_blocked": true
+    },
+    {
+      "report_id": "M-06",
+      "finding_id": "H-08",
+      "severity": "Medium",
+      "title": "Immutable tranche hook authority survives Authorizer governance handoff",
+      "location": "src/TrancheStrategy.sol:46-80; src/TrancheFactory.sol:23-85; src/periphery/Authorizer.sol:75-127; src/periphery/Authorized.sol:27-36",
+      "evidence_tag": "CODE-TRACE",
+      "verify_file": "verify_H-08.md",
+      "verify_files": [
+        "verify_H-08.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-08.md",
+          "exists": false,
+          "evidence_missing": true
+        }
+      ],
+      "description": "",
+      "recommendation": "",
+      "report_blocked": true
+    }
+  ]
+}

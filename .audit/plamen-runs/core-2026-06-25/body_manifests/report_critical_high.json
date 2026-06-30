@@ -1,0 +1,115 @@
+{
+  "shard": "report_critical_high",
+  "findings": [
+    {
+      "report_id": "H-01",
+      "finding_id": "H-01",
+      "severity": "High",
+      "title": "Impact Premise",
+      "location": "src/TrancheController.sol:188-203, src/TrancheController.sol:447-455, lib/tokenized-strategy-periphery/lib/yearn-vaults-v3/lib/tokenized-strategy/flattened/FlatTokenizedStrategy.sol:2175-2183 (+2 more)",
+      "evidence_tag": "[CODE-TRACE]",
+      "verify_file": "verify_H-01.md",
+      "verify_files": [
+        "verify_H-01.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-01.md",
+          "exists": true,
+          "evidence_missing": true
+        }
+      ],
+      "description": "",
+      "recommendation": "",
+      "report_blocked": true
+    },
+    {
+      "report_id": "H-02",
+      "finding_id": "H-07",
+      "severity": "High",
+      "title": "Claim",
+      "location": "src/TrancheController.sol:363-380, src/TrancheController.sol:413-436, src/Hook.sol:183-189",
+      "evidence_tag": "[CODE-TRACE]",
+      "verify_file": "verify_H-07.md",
+      "verify_files": [
+        "verify_H-07.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-07.md",
+          "exists": true,
+          "evidence_missing": false
+        }
+      ],
+      "description": "1. `trancheCoverage()` computes a waterfall-style coverage view by iterating `tranchesByPriority`, consuming `remainingBacking`, and returning each tranche's `claim` and `covered` amount in seniority order at [src/TrancheController.sol:363](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:363) through [src/TrancheController.sol:380](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:380).\n2. The actual withdrawal gate in the hook does not use that coverage view. It limits withdrawals only by the tranche's rolling rate bucket and the controller's aggregate main-vault deliverability at [src/Hook.sol:183](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/Hook.sol:183) through [src/Hook.sol:189](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/Hook.sol:189).\n3. `withdrawFromTranche()` then accrues the tranche, caps the request only to that tranche's own `baselineAssets`, debits the tranche baseline, and redeems from the shared main vault without checking tranche seniority, tranche coverage, or reserve-backed ordering at [src/TrancheController.sol:413](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:413) through [src/TrancheController.sol:436](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:436).\n4. The hook comment explicitly characterizes reserve as a settlement-time backstop rather than a redemption source, which means the pre-settlement exit path is intentionally detached from the reserve-backed waterfall that `trancheCoverage()` reports.",
+      "recommendation": "",
+      "report_blocked": false
+    },
+    {
+      "report_id": "H-03",
+      "finding_id": "H-03",
+      "severity": "High",
+      "title": "Impact Premise",
+      "location": "src/periphery/Authorizer.sol:91-127, src/TrancheStrategy.sol:60-80, src/TrancheFactory.sol:50-85",
+      "evidence_tag": "[CODE-TRACE]",
+      "verify_file": "verify_H-03.md",
+      "verify_files": [
+        "verify_H-03.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-03.md",
+          "exists": true,
+          "evidence_missing": true
+        }
+      ],
+      "description": "",
+      "recommendation": "",
+      "report_blocked": true
+    },
+    {
+      "report_id": "H-04",
+      "finding_id": "H-04",
+      "severity": "High",
+      "title": "Impact Premise",
+      "location": "src/TrancheStrategy.sol:109-113, src/LockedTrancheStrategy.sol:107-118, lib/tokenized-strategy-periphery/lib/yearn-vaults-v3/lib/tokenized-strategy/src/TokenizedStrategy.sol:1502-1579",
+      "evidence_tag": "[CODE-TRACE]",
+      "verify_file": "verify_H-04.md",
+      "verify_files": [
+        "verify_H-04.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-04.md",
+          "exists": true,
+          "evidence_missing": true
+        }
+      ],
+      "description": "",
+      "recommendation": "",
+      "report_blocked": true
+    },
+    {
+      "report_id": "H-05",
+      "finding_id": "H-12",
+      "severity": "High",
+      "title": "Claim",
+      "location": "src/TrancheController.sol:523-529, src/TrancheController.sol:574-585 (+1 more)",
+      "evidence_tag": "[CODE-TRACE]",
+      "verify_file": "verify_H-12.md",
+      "verify_files": [
+        "verify_H-12.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-12.md",
+          "exists": true,
+          "evidence_missing": false
+        }
+      ],
+      "description": "1. On the loss path, `settle()` computes `fromReserve = _min(loss, reserveAssets())` and, when positive, calls `_drawReserveToMain(fromReserve)` before allocating remaining loss to tranches at [src/TrancheController.sol:523](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:523) through [src/TrancheController.sol:529](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:529).\n2. `_drawReserveToMain()` redeems reserve-vault shares, measures assets received, and deposits those assets into the main vault at [src/TrancheController.sol:574](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:574) through [src/TrancheController.sol:585](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:585).\n3. The controller's declared and emitted events include `ReserveFunded`, `ReserveSwept`, and the aggregate `Settled(int256 pnl)`, but there is no event for automatic reserve draw/redemption/redeposit at [src/TrancheController.sol:42](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:42) through [src/TrancheController.sol:53](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:53) and [src/TrancheController.sol:556](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:556) through [src/TrancheController.sol:562](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:562).\n4. The result is a direct observability gap: the economically material reserve support step occurs on-chain, but first-party controller logs do not state how much reserve was consumed or how much loss remained after the draw.",
+      "recommendation": "",
+      "report_blocked": false
+    }
+  ]
+}

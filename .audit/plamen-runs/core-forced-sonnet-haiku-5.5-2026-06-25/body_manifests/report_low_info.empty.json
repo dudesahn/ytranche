@@ -1,0 +1,7 @@
+{
+  "auth": "PLAMEN-DRIVER-AUTHENTIC-EMPTY-TIER",
+  "phase": "report_body_writer_low_info",
+  "shard": "report_low_info",
+  "assigned_count": 0,
+  "output": "report_low_info.md"
+}

@@ -1,0 +1,47 @@
+{
+  "kind": "active",
+  "row_count": 3,
+  "rows": [
+    {
+      "bug class": "Profit allocation and realization do not require nonzero tranche supply, while the inherited ERC4626 first-deposit path mints at 1:1 whenever totalSupply == 0 regardless of pre-existing assets.",
+      "exclusion reason": "",
+      "expected output file": "verify_INV-002.md",
+      "finding id": "H-01",
+      "location": "src/TrancheController.sol:188-203, src/TrancheController.sol:447-455, lib/tokenized-strategy-periphery/lib/yearn-vaults-v3/lib/tokenized-strategy/flattened/FlatTokenizedStrategy.sol:2175-2183 (+2 more)",
+      "poc class": "structural",
+      "preferred tag": "zero-state",
+      "primary artifact": "ZS-1, CC-17",
+      "queue #": "1",
+      "severity": "High",
+      "title": "Empty tranches can accumulate realized assets and hand them to the first depositor"
+    },
+    {
+      "bug class": "Governance transfer updates Authorizer roles, but each tranche stores an immutable GOVERNANCE address that independently controls setHook() and is never rotated as part of the handoff.",
+      "exclusion reason": "",
+      "expected output file": "verify_INV-003.md",
+      "finding id": "H-03",
+      "location": "src/periphery/Authorizer.sol:91-127, src/TrancheStrategy.sol:60-80, src/TrancheFactory.sol:50-85",
+      "poc class": "structural",
+      "preferred tag": "access-control",
+      "primary artifact": "AC-1, CC-06",
+      "queue #": "2",
+      "severity": "High",
+      "title": "Governance handoff leaves live tranche hook rotation under the old governor"
+    },
+    {
+      "bug class": "Yearn onlyManagement governs many tranche-critical mutators independently of the protocol Authorizer, creating a second admin plane that can drift from central governance.",
+      "exclusion reason": "",
+      "expected output file": "verify_INV-006.md",
+      "finding id": "H-04",
+      "location": "src/TrancheStrategy.sol:109-113, src/LockedTrancheStrategy.sol:107-118, lib/tokenized-strategy-periphery/lib/yearn-vaults-v3/lib/tokenized-strategy/src/TokenizedStrategy.sol:1502-1579",
+      "poc class": "structural",
+      "preferred tag": "access-control",
+      "primary artifact": "AC-2, CC-07",
+      "queue #": "3",
+      "severity": "High",
+      "title": "Tranche-local Yearn management stays outside central Authorizer control"
+    }
+  ],
+  "schema_version": "plamen.verification_queue.v1",
+  "source_markdown": "verification_queue_crithigh.md"
+}

@@ -1,0 +1,190 @@
+{
+  "schema_version": "plamen.report_records.v1",
+  "source": "report_index.md",
+  "active": [
+    {
+      "report_id": "H-01",
+      "finding_id": "H-01",
+      "severity": "High",
+      "title": "Verification",
+      "location": "src/TrancheController.sol:413-437; src/TrancheController.sol:482-562",
+      "evidence": "[CODE-TRACE]",
+      "verdict": "CONFIRMED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": true
+    },
+    {
+      "report_id": "H-02",
+      "finding_id": "H-02",
+      "severity": "High",
+      "title": "Verification",
+      "location": "src/TrancheController.sol:447-457; src/TrancheController.sol:497-515; src/TrancheStrategy.sol:97-106; src/periphery/Keeper.sol:19-26",
+      "evidence": "[CODE-TRACE]",
+      "verdict": "CONFIRMED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": true
+    },
+    {
+      "report_id": "M-01",
+      "finding_id": "H-03",
+      "severity": "Medium",
+      "title": "Verification",
+      "location": "src/TrancheController.sol:220-227; src/TrancheController.sol:280-288",
+      "evidence": "[CODE-TRACE]",
+      "verdict": "CONTESTED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": true
+    },
+    {
+      "report_id": "M-02",
+      "finding_id": "H-04",
+      "severity": "Medium",
+      "title": "Verification",
+      "location": "src/Hook.sol:196-208; src/Hook.sol:227-244; src/TrancheController.sol:328-346",
+      "evidence": "[CODE-TRACE]",
+      "verdict": "CONFIRMED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": true
+    },
+    {
+      "report_id": "M-03",
+      "finding_id": "H-05",
+      "severity": "Medium",
+      "title": "Verification",
+      "location": "src/TrancheController.sol:256-263; src/TrancheController.sol:592-603",
+      "evidence": "[CODE-TRACE]",
+      "verdict": "CONFIRMED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": true
+    },
+    {
+      "report_id": "M-04",
+      "finding_id": "H-06",
+      "severity": "Medium",
+      "title": "Verification",
+      "location": "src/TrancheController.sol:245-252; src/TrancheController.sol:482-518; src/TrancheController.sol:352-357",
+      "evidence": "[CODE-TRACE]",
+      "verdict": "CONFIRMED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": true
+    },
+    {
+      "report_id": "M-05",
+      "finding_id": "H-07",
+      "severity": "Medium",
+      "title": "Verification",
+      "location": "src/Hook.sol:176-180; src/Hook.sol:298-302; src/TrancheController.sol:322-357",
+      "evidence": "[CODE-TRACE]",
+      "verdict": "CONFIRMED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": true
+    },
+    {
+      "report_id": "M-06",
+      "finding_id": "H-08",
+      "severity": "Medium",
+      "title": "Immutable tranche hook authority survives Authorizer governance handoff",
+      "location": "src/TrancheStrategy.sol:46-80; src/TrancheFactory.sol:23-85; src/periphery/Authorizer.sol:75-127; src/periphery/Authorized.sol:27-36",
+      "evidence": "CODE-TRACE",
+      "verdict": "CONFIRMED",
+      "unresolved": false,
+      "severity_adjustments": [],
+      "absorbed_finding_ids": [],
+      "report_blocked": true
+    }
+  ],
+  "excluded": [
+    {
+      "finding_id": "H-09",
+      "severity": "Low",
+      "title": "Changing the global rate-limit window reinterprets active hook buckets",
+      "reason": "APPENDIX_ONLY: partial operational capacity/policy-staleness issue; no direct bypass of current on-chain bucket enforcement.",
+      "verdict": "APPENDIX_ONLY: partial operational capacity/policy-staleness issue; no direct bypass of current on-chain bucket enforcement."
+    },
+    {
+      "finding_id": "H-10",
+      "severity": "Low",
+      "title": "Cooldown withdrawals mutate cooldown records without update or cancel events",
+      "reason": "APPENDIX_ONLY: confirmed event-derived UX/monitoring stale-state issue; on-chain cooldown enforcement remains intact.",
+      "verdict": "APPENDIX_ONLY: confirmed event-derived UX/monitoring stale-state issue; on-chain cooldown enforcement remains intact."
+    },
+    {
+      "finding_id": "H-11",
+      "severity": "Low",
+      "title": "Existing cooldowns keep stale duration and window policy after management changes",
+      "reason": "APPENDIX_ONLY: partial policy-staleness issue bounded by trusted management, max cooldown, and cancel/restart ability.",
+      "verdict": "APPENDIX_ONLY: partial policy-staleness issue bounded by trusted management, max cooldown, and cancel/restart ability."
+    },
+    {
+      "finding_id": "H-12",
+      "severity": "Low",
+      "title": "Factory future-deployment authority and config changes are silent",
+      "reason": "APPENDIX_ONLY: privileged future-deployment observability issue; no direct user fund-loss or privilege-escalation path.",
+      "verdict": "APPENDIX_ONLY: privileged future-deployment observability issue; no direct user fund-loss or privilege-escalation path."
+    },
+    {
+      "finding_id": "H-13",
+      "severity": "Low",
+      "title": "Hook rolling bucket consumption is not emitted",
+      "reason": "APPENDIX_ONLY: confirmed rate-limit monitoring/UX stale-state issue; on-chain bucket enforcement remains intact.",
+      "verdict": "APPENDIX_ONLY: confirmed rate-limit monitoring/UX stale-state issue; on-chain bucket enforcement remains intact."
+    },
+    {
+      "finding_id": "H-14",
+      "severity": "Low",
+      "title": "Profitable settlement clears frozen flags without an unfreeze event",
+      "reason": "APPENDIX_ONLY: operational observability gap for auto-unfreeze and pending-excess allocation; no direct exploit path independent of settlement accounting findings.",
+      "verdict": "APPENDIX_ONLY: operational observability gap for auto-unfreeze and pending-excess allocation; no direct exploit path independent of settlement accounting findings."
+    },
+    {
+      "finding_id": "H-15",
+      "severity": "Low",
+      "title": "Reserve draw during loss settlement is silent while Settled(pnl) reports pre-draw PnL",
+      "reason": "APPENDIX_ONLY: accounting/monitoring attribution issue; settlement loss handling remains locally enforced.",
+      "verdict": "APPENDIX_ONLY: accounting/monitoring attribution issue; settlement loss handling remains locally enforced."
+    },
+    {
+      "finding_id": "H-16",
+      "severity": "Low",
+      "title": "Yearn withdraw-limit mirror can overstate zero-loss withdraw path",
+      "reason": "APPENDIX_ONLY: dependency-version-sensitive semantic consistency risk; no confirmed local exploit path in verifier aggregate.",
+      "verdict": "APPENDIX_ONLY: dependency-version-sensitive semantic consistency risk; no confirmed local exploit path in verifier aggregate."
+    },
+    {
+      "finding_id": "H-17",
+      "severity": "Low",
+      "title": "EmergencyAdmin privileged forwards have no local action events",
+      "reason": "APPENDIX_ONLY: incident-response observability issue requiring target-log monitoring; emergency calls are privileged.",
+      "verdict": "APPENDIX_ONLY: incident-response observability issue requiring target-log monitoring; emergency calls are privileged."
+    },
+    {
+      "finding_id": "H-18",
+      "severity": "Informational",
+      "title": "Reserve and Yearn external preconditions remain deployment constraints without confirmed local exploit",
+      "reason": "APPENDIX_ONLY: integration-assumption note; local code review did not confirm silent theft or accounting bypass by itself.",
+      "verdict": "APPENDIX_ONLY: integration-assumption note; local code review did not confirm silent theft or accounting bypass by itself."
+    },
+    {
+      "finding_id": "INV-021",
+      "severity": "Low",
+      "title": "Cooldown and hook bucket state mutations are not event-complete",
+      "reason": "APPENDIX_ONLY: split across H-10 and H-13 so both cooldown lifecycle and hook bucket terminal mechanisms are retained.",
+      "verdict": "APPENDIX_ONLY: split across H-10 and H-13 so both cooldown lifecycle and hook bucket terminal mechanisms are retained."
+    }
+  ],
+  "consolidation_map": []
+}

@@ -1,0 +1,153 @@
+07:34:55 [INFO] [pre-pass] {'contract_inventory.md': 'WRITTEN', 'state_variables.md': 'WRITTEN', 'function_list.md': 'WRITTEN', 'build_status.md': 'WRITTEN', 'design_context.md': 'STUB', 'attack_surface.md': 'STUB', 'detected_patterns.md': 'STUB', 'setter_list.md': 'STUB', 'emit_list.md': 'STUB', 'template_recommendations.md': 'STUB', 'recon_summary.md': 'STUB', 'meta_buffer.md': 'STUB', 'opengrep_scan': 'SKIPPED:opengrep not found'}
+07:34:55 [WARNING] [startup] quarantined project-root AUDIT_REPORT.md because `report_assemble` has not completed: /Users/dudesahn/Documents/GitHub/codex/review/ytranche/.scratchpad/_overflow/startup_report_guard/AUDIT_REPORT.md
+07:34:55 [INFO] [recon] artifact-recovery rejected existing artifacts before validators: ['artifact ownership state missing/stale: attack_surface.md: no owner record; build_status.md: no owner record; contract_inventory.md: no owner record; design_context.md: no owner record; detected_patterns.md: no owner record; emit_list.md: no owner record; function_list.md: no owner record; recon_summary.md: no owner record'] -- rerunning
+07:34:55 [INFO] [recon] artifact-recovery rejected existing artifacts before validators: ['artifact ownership state missing/stale: attack_surface.md: no owner record; build_status.md: no owner record; contract_inventory.md: no owner record; design_context.md: no owner record; detected_patterns.md: no owner record; emit_list.md: no owner record; function_list.md: no owner record; recon_summary.md: no owner record'] -- rerunning
+07:34:55 [INFO] [recon] spawning codex exec (model=gpt-5.4, timeout=21600s, attempt=1)
+07:39:55 [INFO] [recon] 5:00 | waiting
+07:40:37 [INFO] [recon] 5:41 | +caller_map.md, static_analysis.md, event_definitions.md, state_write_map.md +5 more
+07:42:13 [INFO] [recon] 7:18 | +constraint_variables.md
+07:46:02 [INFO] [recon] subprocess exited rc=0 after 667s
+07:46:02 [INFO] [recon] materialized SC Slither flat files: call_graph.md, function_summary.md, state_write_map.md, inheritance_tree.md, access_control_map.md, detector_findings.md
+07:46:02 [INFO] [recon] complete
+07:46:02 [INFO] [recon] gate: recon_summary.md (5.5KB), design_context.md (11.9KB), attack_surface.md (16.0KB), state_variables.md (4.9KB), function_list.md (19.4KB), contract_inventory.md (5.8KB), template_recommendations.md (14.3KB), detected_patterns.md (7.9KB), setter_list.md (11.4KB), emit_list.md (6.0KB), build_status.md (1.8KB)
+07:46:02 [INFO] [instantiate] spawning codex exec (model=gpt-5.4, timeout=21600s, attempt=1)
+07:48:04 [INFO] [instantiate] subprocess exited rc=0 after 122s
+07:48:04 [INFO] [instantiate] complete
+07:48:04 [INFO] [instantiate] gate: spawn_manifest.md (4.3KB)
+07:48:04 [INFO] [breadth] manifest-aware quorum: 3 -> 8 (from spawn_manifest.md)
+07:48:04 [INFO] [breadth] spawning codex exec (model=gpt-5.4, timeout=21600s, attempt=1)
+07:51:40 [INFO] [breadth] 3:35 | +analysis_access_control_roles.md
+07:51:55 [INFO] [breadth] 3:50 | +analysis_token_flow_accounting.md
+07:52:01 [INFO] [breadth] 3:56 | +analysis_receipt_token_surfaces.md
+07:52:10 [INFO] [breadth] 4:05 | +analysis_zero_state_transitions.md
+07:52:13 [INFO] [breadth] 4:08 | +analysis_temporal_allocation_state.md
+07:52:28 [INFO] [breadth] 4:23 | +analysis_event_observability.md
+07:54:38 [INFO] [breadth] 6:33 | +analysis_economic_vault_accounting.md
+07:54:47 [INFO] [breadth] 6:42 | +analysis_external_yearn_preconditions.md
+07:56:57 [INFO] [breadth] manifest complete: all 8 manifest breadth outputs are present and >= 100 bytes; waiting for subprocess to go idle before cutover
+07:57:42 [INFO] [breadth] subprocess exited rc=0 after 578s
+07:57:42 [INFO] [breadth] complete
+07:57:42 [INFO] [breadth] gate: analysis_*.md: 8 files
+07:57:42 [INFO] [rescan] not in core mode -- skipping
+07:57:42 [INFO] [inventory_prepare] wrote inventory shard plan/manifests
+07:57:42 [INFO] [inventory_chunk_a] spawning codex exec (model=gpt-5.4, timeout=21600s, attempt=1)
+08:00:36 [INFO] [inventory_chunk_a] subprocess exited rc=0 after 173s
+08:00:36 [INFO] [inventory_chunk_a] complete
+08:00:36 [INFO] [inventory_chunk_a] gate: findings_inventory_chunk_a.md (25.5KB)
+08:00:36 [INFO] [inventory_chunk_b] N/A (0 assigned analysis files) -- writing placeholder and skipping
+08:00:36 [INFO] [inventory_chunk_c] N/A (0 assigned analysis files) -- writing placeholder and skipping
+08:00:36 [INFO] [inventory] mechanically merged 36 chunk findings into 18 inventory findings
+08:00:37 [INFO] [invariants] spawning codex exec (model=gpt-5.4, timeout=21600s, attempt=1)
+08:05:08 [INFO] [invariants] subprocess exited rc=0 after 272s
+08:05:08 [INFO] [invariants] complete
+08:05:08 [INFO] [invariants] gate: semantic_invariants.md (33.3KB)
+08:05:09 [INFO] [depth] spawning codex exec (model=gpt-5.5, timeout=21600s, attempt=1)
+08:10:09 [INFO] [depth] 5:00 | waiting
+08:15:09 [INFO] [depth] 10:00 | waiting
+08:15:31 [INFO] [depth] 10:22 | +confidence_scores.md
+08:15:52 [INFO] [depth] 10:43 | +blind_spot_c_findings.md
+08:15:58 [INFO] [depth] 10:49 | +blind_spot_a_findings.md
+08:16:16 [INFO] [depth] 11:07 | +validation_sweep_findings.md
+08:16:53 [INFO] [depth] 11:43 | +blind_spot_b_findings.md
+08:17:02 [INFO] [depth] 11:52 | +niche_semantic_gap_findings.md
+08:18:05 [INFO] [depth] 12:56 | +depth_exit.md, never_cut_checkpoint.md, checkpoint_postdepth.md, adaptive_loop_log.md
+08:18:30 [INFO] [depth] subprocess exited rc=0 after 802s
+08:18:30 [INFO] [depth] auto-synthesized lifecycle artifacts: never_cut_checkpoint.md, depth_exit.md
+08:18:30 [INFO] [depth] complete
+08:18:30 [INFO] [depth] gate: depth_*_findings.md: 4 files
+08:18:30 [INFO] [attention_repair] not in core mode -- skipping
+08:18:31 [INFO] [rag_sweep] spawning codex exec (model=gpt-5.4, timeout=21600s, attempt=1)
+08:19:11 [INFO] [rag_sweep] subprocess exited rc=0 after 40s
+08:19:11 [INFO] [rag_sweep] complete
+08:19:11 [INFO] [rag_sweep] gate: rag_validation.md (2.6KB)
+08:19:11 [INFO] [sc_semantic_dedup] promoted 5 depth finding(s) into findings_inventory.md before dedup
+08:19:11 [INFO] [sc_semantic_dedup] 21 dedup candidate pair(s) written
+08:19:11 [INFO] [sc_semantic_dedup] wrote deterministic passthrough before bounded semantic-dedup subprocess: ['dedup_decisions.md', 'findings_inventory_deduped.md']
+08:19:11 [INFO] [sc_semantic_dedup] artifact-recovery rejected existing artifacts before validators: ['artifact ownership state missing/stale: dedup_decisions.md: no owner record; findings_inventory_deduped.md: no owner record'] -- rerunning
+08:19:11 [INFO] [sc_semantic_dedup] artifact-recovery rejected existing artifacts before validators: ['artifact ownership state missing/stale: dedup_decisions.md: no owner record; findings_inventory_deduped.md: no owner record'] -- rerunning
+08:19:12 [INFO] [sc_semantic_dedup] spawning codex exec (model=gpt-5.4, timeout=21600s, attempt=1)
+08:22:53 [INFO] [sc_semantic_dedup] subprocess exited rc=0 after 222s
+08:22:53 [INFO] [sc_semantic_dedup] swapped deduped inventory into findings_inventory.md (original backed up to findings_inventory_pre_dedup.md)
+08:22:53 [INFO] [sc_semantic_dedup] complete
+08:22:53 [INFO] [sc_semantic_dedup] gate: dedup_decisions.md (6.5KB), findings_inventory_deduped.md (22.4KB)
+08:22:53 [INFO] [chain] wrote deterministic handoff scaffold before Chain Agent 1 subprocess: ['hypotheses.md', 'finding_mapping.md', 'enabler_results.md']
+08:22:53 [INFO] [chain] artifact-recovery rejected existing artifacts before validators: ['artifact ownership state missing/stale: enabler_results.md: no owner record; finding_mapping.md: no owner record; hypotheses.md: no owner record'] -- rerunning
+08:22:53 [INFO] [chain] artifact-recovery rejected existing artifacts before validators: ['artifact ownership state missing/stale: enabler_results.md: no owner record; finding_mapping.md: no owner record; hypotheses.md: no owner record'] -- rerunning
+08:22:53 [INFO] [chain] spawning codex exec (model=gpt-5.4, timeout=21600s, attempt=1)
+08:27:04 [INFO] [chain] subprocess exited rc=0 after 250s
+08:27:04 [INFO] [chain] complete
+08:27:04 [INFO] [chain] gate: hypotheses.md (6.2KB), finding_mapping.md (5.5KB), enabler_results.md (12.9KB)
+08:27:04 [INFO] [chain_agent2] spawning codex exec (model=gpt-5.4, timeout=21600s, attempt=1)
+08:30:03 [INFO] [chain_agent2] subprocess exited rc=0 after 180s
+08:30:04 [INFO] [chain_agent2] complete
+08:30:04 [INFO] [chain_agent2] gate: chain_hypotheses.md (7.6KB), composition_coverage.md (2.9KB), synthesis_full.md (3.6KB)
+08:30:04 [INFO] [sc_verify_queue] promoted 1 depth finding(s) into findings_inventory.md before queue generation
+08:30:05 [INFO] [sc_verify_queue] hypothesis dedup removed 5 redundant constituent row(s)
+08:30:05 [INFO] [sc_verify_queue] moved 4 Low/Info row(s) to evidence-excluded for core mode
+08:30:05 [INFO] [sc_verify_queue] mechanically routed 22 inventory finding(s) into 13 active queue row(s) across 16 shard manifest(s), shard rows=13
+08:30:05 [INFO] [sc_verify_crithigh] spawning codex exec (model=gpt-5.4, timeout=21600s, attempt=1)
+08:32:06 [INFO] [sc_verify_crithigh] 2:00 | +verify_H-01.md, verify_H-04.md, verify_H-03.md
+08:32:12 [INFO] [sc_verify_crithigh] subprocess exited rc=0 after 127s
+08:32:12 [INFO] [sc_verify_crithigh] complete
+08:32:12 [INFO] [sc_verify_high_b] spawning codex exec (model=gpt-5.4, timeout=21600s, attempt=1)
+08:33:43 [INFO] [sc_verify_high_b] 1:30 | +verify_H-07.md, verify_H-12.md
+08:33:53 [INFO] [sc_verify_high_b] subprocess exited rc=0 after 101s
+08:33:53 [INFO] [sc_verify_high_b] complete
+08:33:53 [INFO] [sc_verify_high_c] N/A (0 assigned findings) -- skipping
+08:33:53 [INFO] [sc_verify_high_d] N/A (0 assigned findings) -- skipping
+08:33:53 [INFO] [sc_verify_high_e] N/A (0 assigned findings) -- skipping
+08:33:53 [INFO] [sc_verify_high_f] N/A (0 assigned findings) -- skipping
+08:33:53 [INFO] [sc_verify_high_g] N/A (0 assigned findings) -- skipping
+08:33:53 [INFO] [sc_verify_high_h] N/A (0 assigned findings) -- skipping
+08:33:53 [INFO] [sc_verify_high_i] N/A (0 assigned findings) -- skipping
+08:33:53 [INFO] [sc_verify_high_j] N/A (0 assigned findings) -- skipping
+08:33:53 [INFO] [sc_verify_medium_a] spawning codex exec (model=gpt-5.4, timeout=21600s, attempt=1)
+08:37:19 [INFO] [sc_verify_medium_a] 3:25 | +verify_H-15.md, verify_H-05.md, verify_H-11.md, verify_H-14.md +4 more
+08:37:32 [INFO] [sc_verify_medium_a] subprocess exited rc=0 after 219s
+08:37:32 [INFO] [sc_verify_medium_a] complete
+08:37:32 [INFO] [sc_verify_medium_b] N/A (0 assigned findings) -- skipping
+08:37:32 [INFO] [sc_verify_medium_c] N/A (0 assigned findings) -- skipping
+08:37:32 [INFO] [sc_verify_medium_d] N/A (0 assigned findings) -- skipping
+08:37:32 [INFO] [sc_verify_low_a] not in core mode -- skipping
+08:37:32 [INFO] [sc_verify_low_b] not in core mode -- skipping
+08:37:32 [INFO] [sc_verify_aggregate] artifact-recovery rejected existing artifacts before validators: ['artifact ownership state missing/stale: verify_core.md: no owner record'] -- rerunning
+08:37:32 [INFO] [sc_verify_aggregate] artifact-recovery rejected existing artifacts before validators: ['artifact ownership state missing/stale: verify_core.md: no owner record'] -- rerunning
+08:37:32 [INFO] [sc_verify_aggregate] spawning codex exec (model=gpt-5.4-mini, timeout=21600s, attempt=1)
+08:38:01 [INFO] [sc_verify_aggregate] subprocess exited rc=0 after 29s
+08:38:01 [INFO] [verify_aggregate] verify_core.md generated mechanically
+08:38:01 [INFO] [sc_verify_aggregate] complete
+08:38:01 [INFO] [sc_verify_aggregate] gate: verify_core.md (1016B)
+08:38:01 [INFO] [skeptic] not in core mode -- skipping
+08:38:01 [INFO] [crossbatch] manifest prepared with 13 verifier ID(s)
+08:38:01 [INFO] [crossbatch] spawning codex exec (model=gpt-5.4, timeout=21600s, attempt=1)
+08:39:19 [INFO] [crossbatch] subprocess exited rc=0 after 78s
+08:39:19 [INFO] [crossbatch] complete
+08:39:19 [INFO] [crossbatch] gate: cross_batch_consistency.md (2.7KB)
+08:39:19 [INFO] [report_index] wrote severity_binding.md (13 finding(s))
+08:39:19 [INFO] [report_index] spawning codex exec (model=gpt-5.4, timeout=21600s, attempt=1)
+08:44:16 [INFO] [report_index] subprocess exited rc=0 after 297s
+08:44:16 [INFO] [report_index] SC manifests built for 3 shard(s), phases expanded
+08:44:16 [INFO] [report_index] complete
+08:44:16 [INFO] [report_index] gate: report_index.md (8.8KB), report_coverage.md (8.0KB)
+08:44:16 [INFO] [report_body_writer_critical_high] spawning codex exec (model=gpt-5.4, timeout=21600s, attempt=1)
+08:46:24 [INFO] [report_body_writer_critical_high] subprocess exited rc=0 after 128s
+08:46:24 [INFO] [report_body_writer_critical_high] complete
+08:46:24 [INFO] [report_body_writer_critical_high] gate: report_critical_high.md (12.0KB)
+08:46:24 [INFO] [report_body_writer_medium] spawning codex exec (model=gpt-5.4, timeout=21600s, attempt=1)
+08:48:53 [INFO] [report_body_writer_medium] subprocess exited rc=0 after 149s
+08:48:53 [INFO] [report_body_writer_medium] complete
+08:48:53 [INFO] [report_body_writer_medium] gate: report_medium.md (16.4KB)
+08:48:54 [INFO] [report_body_writer_low_info] spawning codex exec (model=gpt-5.4, timeout=21600s, attempt=1)
+08:50:00 [INFO] [report_body_writer_low_info] subprocess exited rc=0 after 67s
+08:50:01 [INFO] [report_body_writer_low_info] complete
+08:50:01 [INFO] [report_body_writer_low_info] gate: report_low_info.md (4.9KB)
+08:50:01 [INFO] [report_critical_high] body-writer output validated, marking phase complete
+08:50:01 [INFO] [report_critical_high_merge] no shard files — base file untouched
+08:50:01 [INFO] [report_medium] body-writer output validated, marking phase complete
+08:50:01 [INFO] [report_medium_merge] no shard files — base file untouched
+08:50:01 [INFO] [report_low_info] body-writer output validated, marking phase complete
+08:50:01 [INFO] [report_low_info_merge] no shard files — base file untouched
+08:50:01 [INFO] [report_assemble] python-assembled AUDIT_REPORT.md (38,442 bytes, 14 finding sections, no LLM round-trip)
+08:50:01 [INFO] Report written to /Users/dudesahn/Documents/GitHub/codex/review/ytranche/AUDIT_REPORT.md
+08:50:01 [INFO] Timestamped snapshot: /Users/dudesahn/Documents/GitHub/codex/review/ytranche/AUDIT_REPORT-20260625-0850.md
+08:50:01 [INFO] Pipeline complete -- no degraded phases

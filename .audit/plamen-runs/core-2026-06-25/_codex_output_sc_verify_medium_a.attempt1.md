@@ -1,0 +1,8 @@
+H-02: CONTESTED | [CODE-TRACE] | `settle()` allocates all accumulated profit under the tranche order and excess-share map that exists at settlement time, while governance can change both beforehand without a checkpoint.
+H-05: CONTESTED | [CODE-TRACE] | Reserve solvency views count `convertToAssets(balanceOf)` immediately, but reserve onboarding enforces only same-asset compatibility and settlement can realize only live redeemability.
+H-06: CONTESTED | [CODE-TRACE] | `Keeper.settleAndReport()` batches `settle()` and all tranche `report()` calls in one transaction, so one inherited report revert unwinds the entire settlement.
+H-11: CONTESTED | [CODE-TRACE] | The factory stores `performanceFeeRecipient` but never applies it during deployment, leaving new tranches initialized with the factory as fee recipient.
+H-13: CONTESTED | [CODE-TRACE] | `EmergencyAdmin` forwards critical pause/shutdown/debt/emergency-withdraw actions without emitting any wrapper-level event.
+H-14: CONTESTED | [CODE-TRACE] | Mid-list tranche insertion mutates incumbent priority order in storage but emits only a registration event for the newcomer, so logs alone cannot reconstruct seniority changes.
+H-15: CONTESTED | [CODE-TRACE] | Controller solvency views use nominal Yearn share valuation, while actual exits are bounded by `maxRedeem` and realized redemption proceeds.
+INV-24: CONTESTED | [CODE-TRACE] | The inventory-level duplicate of H-02 is supported by the same settlement-time allocation logic and lack of pre-change checkpointing.

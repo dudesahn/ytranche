@@ -1,0 +1,159 @@
+{
+  "shard": "report_medium",
+  "findings": [
+    {
+      "report_id": "M-01",
+      "finding_id": "H-02",
+      "severity": "Medium",
+      "title": "Claim",
+      "location": "src/TrancheController.sol:188-213, src/TrancheController.sol:244-252, src/TrancheController.sol:482-518",
+      "evidence_tag": "[CODE-TRACE]",
+      "verify_file": "verify_H-02.md",
+      "verify_files": [
+        "verify_H-02.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-02.md",
+          "exists": true,
+          "evidence_missing": false
+        }
+      ],
+      "description": "1. `registerTrancheAt()` immediately inserts a new tranche into `tranchesByPriority`, sets its `excessShareBps`, and emits only the registration event; it does not force any settlement of already accrued profit first at [src/TrancheController.sol:181](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:181) through [src/TrancheController.sol:213](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:213).\n2. `setTrancheTargetBps()` explicitly accrues before mutating the target rate, but `setTrancheExcessShareBps()` performs no analogous checkpoint and simply overwrites the tranche's excess share at [src/TrancheController.sol:232](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:232) through [src/TrancheController.sol:252](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:252).\n3. `settle()` measures all accumulated PnL in one shot as `vaultAssets() - totalClaim` and, on profit, allocates that entire `excess` over the tranche list and `excessShareBps` values that exist at settlement time via the loop over `tranchesByPriority` at [src/TrancheController.sol:482](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:482) through [src/TrancheController.sol:518](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:518).\n4. Because the controller does not snapshot \"pre-change\" excess rights before those governance mutations, unsettled profit earned before the change is still distributed under the post-change configuration.",
+      "recommendation": "",
+      "report_blocked": false
+    },
+    {
+      "report_id": "M-02",
+      "finding_id": "H-05",
+      "severity": "Medium",
+      "title": "Claim",
+      "location": "src/TrancheController.sol:216-229, src/TrancheController.sol:338-341, src/TrancheController.sol:523-529 (+2 more)",
+      "evidence_tag": "[CODE-TRACE]",
+      "verify_file": "verify_H-05.md",
+      "verify_files": [
+        "verify_H-05.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-05.md",
+          "exists": true,
+          "evidence_missing": false
+        }
+      ],
+      "description": "1. `setReserveVault()` admits any nonzero ERC4626 reserve vault whose `asset()` matches the system asset and whose predecessor is empty; it does not validate liquidity, synchronous redemption, or loss-free exits at [src/TrancheController.sol:216](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:216) through [src/TrancheController.sol:229](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:229).\n2. Reserve-facing accounting then values controller-held reserve shares as `convertToAssets(balanceOf(controller))` in `reserveAssets()` and feeds that directly into `backingAssets()` and `trancheCoverage()` at [src/TrancheController.sol:338](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:338) through [src/TrancheController.sol:380](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:380).\n3. On the actual loss path, `settle()` first assumes the reserve can cover `fromReserve = min(loss, reserveAssets())`, then `_drawReserveToMain()` can redeem only `min(maxRedeem(controller), previewWithdraw(amount))` shares and credits only the measured `received` assets at [src/TrancheController.sol:523](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:523) through [src/TrancheController.sol:529](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:529) and [src/TrancheController.sol:574](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:574) through [src/TrancheController.sol:585](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:585).\n4. The result is an explicit accounting-to-execution gap: reserve views consume nominal ERC4626 asset conversions, while settlement consumes only live redeemability plus downstream main-vault deposit liveness.",
+      "recommendation": "",
+      "report_blocked": false
+    },
+    {
+      "report_id": "M-03",
+      "finding_id": "H-06",
+      "severity": "Medium",
+      "title": "Claim",
+      "location": "src/periphery/Keeper.sol:19-28, src/TrancheStrategy.sol:101-106, lib/tokenized-strategy-periphery/src/Bases/Hooks/BaseHooks.sol:93-97, lib/tokenized-strategy-periphery/src/Bases/HealthCheck/BaseHealthCheck.sol:138-168",
+      "evidence_tag": "[CODE-TRACE]",
+      "verify_file": "verify_H-06.md",
+      "verify_files": [
+        "verify_H-06.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-06.md",
+          "exists": true,
+          "evidence_missing": false
+        }
+      ],
+      "description": "1. `Keeper.settleAndReport()` calls `CONTROLLER.settle()` and then iterates every tranche, calling `report()` inside the same external transaction, with no `try/catch` or partial-commit boundary at [src/periphery/Keeper.sol:19](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/periphery/Keeper.sol:19) through [src/periphery/Keeper.sol:28](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/periphery/Keeper.sol:28).\n2. A tranche `report()` enters the inherited Yearn wrapper path in `BaseHooks.report()`, which delegates into the strategy report implementation and then continues post-report handling at [lib/tokenized-strategy-periphery/src/Bases/Hooks/BaseHooks.sol:93](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/lib/tokenized-strategy-periphery/src/Bases/Hooks/BaseHooks.sol:93) through [lib/tokenized-strategy-periphery/src/Bases/Hooks/BaseHooks.sol:97](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/lib/tokenized-strategy-periphery/src/Bases/Hooks/BaseHooks.sol:97).\n3. The local tranche strategy's report hook first realizes controller `pendingExcess` into baseline and returns the tranche's live assets from `_harvestAndReport()` at [src/TrancheStrategy.sol:101](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheStrategy.sol:101) through [src/TrancheStrategy.sol:106](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheStrategy.sol:106).\n4. The inherited health-check layer then enforces `_newTotalAssets` against configured bounds and can revert with `healthCheck` if the post-settlement asset value falls outside limits at [lib/tokenized-strategy-periphery/src/Bases/HealthCheck/BaseHealthCheck.sol:138](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/lib/tokenized-strategy-periphery/src/Bases/HealthCheck/BaseHealthCheck.sol:138) through [lib/tokenized-strategy-periphery/src/Bases/HealthCheck/BaseHealthCheck.sol:168](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/lib/tokenized-strategy-periphery/src/Bases/HealthCheck/BaseHealthCheck.sol:168).\n5. Under standard EVM transaction atomicity, any revert in one later tranche `report()` unwinds the earlier `CONTROLLER.settle()` call and all prior tranche reports from the same helper invocation.",
+      "recommendation": "",
+      "report_blocked": false
+    },
+    {
+      "report_id": "M-04",
+      "finding_id": "H-15",
+      "severity": "Medium",
+      "title": "Claim",
+      "location": "src/TrancheController.sol:328-380, src/Hook.sol:183-190",
+      "evidence_tag": "[CODE-TRACE]",
+      "verify_file": "verify_H-15.md",
+      "verify_files": [
+        "verify_H-15.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-15.md",
+          "exists": true,
+          "evidence_missing": false
+        }
+      ],
+      "description": "1. `vaultAssets()` values the controller's main-vault position as `convertToAssets(balanceOf(controller))`, and `backingAssets()` plus `trancheCoverage()` consume that valuation view at [src/TrancheController.sol:328](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:328) through [src/TrancheController.sol:380](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:380).\n2. The separate liquidity surface `vaultMaxWithdraw()` uses `convertToAssets(maxRedeem(controller))`, which is explicitly narrower than nominal share valuation whenever redeemability is constrained at [src/TrancheController.sol:333](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:333) through [src/TrancheController.sol:336](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:336).\n3. The hook exposes tranche withdrawal capacity in terms of that narrower controller deliverability, not `vaultAssets()`, at [src/Hook.sol:183](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/Hook.sol:183) through [src/Hook.sol:190](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/Hook.sol:183).\n4. The live withdrawal path is stricter still: `withdrawFromTranche()` redeems only `min(maxRedeem, previewWithdraw(amount))` shares and transfers only the measured `received` assets back to the tranche at [src/TrancheController.sol:413](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:413) through [src/TrancheController.sol:436](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:436).",
+      "recommendation": "",
+      "report_blocked": false
+    },
+    {
+      "report_id": "M-05",
+      "finding_id": "H-11",
+      "severity": "Medium",
+      "title": "Claim",
+      "location": "src/TrancheFactory.sol:26-28, src/TrancheFactory.sol:89-100",
+      "evidence_tag": "[CODE-TRACE]",
+      "verify_file": "verify_H-11.md",
+      "verify_files": [
+        "verify_H-11.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-11.md",
+          "exists": true,
+          "evidence_missing": false
+        }
+      ],
+      "description": "1. `TrancheFactory` stores `performanceFeeRecipient` in state and allows management to update it through `setAddresses()` at [src/TrancheFactory.sol:26](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheFactory.sol:26) through [src/TrancheFactory.sol:28](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheFactory.sol:28) and [src/TrancheFactory.sol:89](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheFactory.sol:89) through [src/TrancheFactory.sol:95](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheFactory.sol:95).\n2. New tranches are deployed by the factory itself via `new TrancheStrategy(...)` and `new LockedTrancheStrategy(...)`, so the factory is the deployer for the underlying Yearn strategy initialization at [src/TrancheFactory.sol:50](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheFactory.sol:50) through [src/TrancheFactory.sol:87](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheFactory.sol:87).\n3. Yearn `BaseStrategy` initializes the strategy with `msg.sender` as management, keeper, and performance-fee recipient at [lib/tokenized-strategy-periphery/lib/yearn-vaults-v3/lib/tokenized-strategy/src/BaseStrategy.sol:138](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/lib/tokenized-strategy-periphery/lib/yearn-vaults-v3/lib/tokenized-strategy/src/BaseStrategy.sol:138) through [lib/tokenized-strategy-periphery/lib/yearn-vaults-v3/lib/tokenized-strategy/src/BaseStrategy.sol:149](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/lib/tokenized-strategy-periphery/lib/yearn-vaults-v3/lib/tokenized-strategy/src/BaseStrategy.sol:149) and records that recipient in strategy storage at [lib/tokenized-strategy-periphery/lib/yearn-vaults-v3/lib/tokenized-strategy/src/TokenizedStrategy.sol:453](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/lib/tokenized-strategy-periphery/lib/yearn-vaults-v3/lib/tokenized-strategy/src/TokenizedStrategy.sol:453) through [lib/tokenized-strategy-periphery/lib/yearn-vaults-v3/lib/tokenized-strategy/src/TokenizedStrategy.sol:470](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/lib/tokenized-strategy-periphery/lib/yearn-vaults-v3/lib/tokenized-strategy/src/TokenizedStrategy.sol:470).\n4. `_configureStrategy()` rewires only keeper, emergency admin, and pending management; it never calls `setPerformanceFeeRecipient(...)`, even though that setter exists and is management-gated at [src/TrancheFactory.sol:97](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheFactory.sol:97) through [src/TrancheFactory.sol:100](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheFactory.sol:100) and [lib/tokenized-strategy-periphery/lib/yearn-vaults-v3/lib/tokenized-strategy/src/TokenizedStrategy.sol:1572](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/lib/tokenized-strategy-periphery/lib/yearn-vaults-v3/lib/tokenized-strategy/src/TokenizedStrategy.sol:1572) through [lib/tokenized-strategy-periphery/lib/yearn-vaults-v3/lib/tokenized-strategy/src/TokenizedStrategy.sol:1579](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/lib/tokenized-strategy-periphery/lib/yearn-vaults-v3/lib/tokenized-strategy/src/TokenizedStrategy.sol:1579).",
+      "recommendation": "",
+      "report_blocked": false
+    },
+    {
+      "report_id": "M-06",
+      "finding_id": "H-13",
+      "severity": "Medium",
+      "title": "Claim",
+      "location": "src/periphery/EmergencyAdmin.sol:34-58",
+      "evidence_tag": "[CODE-TRACE]",
+      "verify_file": "verify_H-13.md",
+      "verify_files": [
+        "verify_H-13.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-13.md",
+          "exists": true,
+          "evidence_missing": false
+        }
+      ],
+      "description": "1. `EmergencyAdmin` exposes `pauseVault`, `shutdownVault`, `shutdownStrategy`, `emergencyWithdraw`, and `zeroMaxDebtForStrategy` as authorized emergency/management entrypoints at [src/periphery/EmergencyAdmin.sol:34](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/periphery/EmergencyAdmin.sol:34) through [src/periphery/EmergencyAdmin.sol:58](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/periphery/EmergencyAdmin.sol:58).\n2. Each function forwards a critical action to an arbitrary `_target`, `_vault`, or `_strategy` address supplied in the call, so the wrapper is an active protocol control plane rather than a passive library.\n3. The contract declares no events and none of those functions emit any wrapper-level log before or after forwarding the action.\n4. Any downstream Yearn logs, if present, are heterogeneous target-specific side effects rather than a canonical protocol event surface describing emergency-operator intent.",
+      "recommendation": "",
+      "report_blocked": false
+    },
+    {
+      "report_id": "M-07",
+      "finding_id": "H-14",
+      "severity": "Medium",
+      "title": "Claim",
+      "location": "src/TrancheController.sol:181-213",
+      "evidence_tag": "[CODE-TRACE]",
+      "verify_file": "verify_H-14.md",
+      "verify_files": [
+        "verify_H-14.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-14.md",
+          "exists": true,
+          "evidence_missing": false
+        }
+      ],
+      "description": "1. `_registerTrancheAt()` inserts the new tranche at `_index` by pushing the array tail and shifting every incumbent at or after `_index` one slot more junior at [src/TrancheController.sol:205](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:205) through [src/TrancheController.sol:211](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:211).\n2. That mutation changes the stored waterfall order in `tranchesByPriority`, which the controller later uses for coverage reads and settlement distribution.\n3. After those incumbent mutations, the function emits only `TrancheRegistered(_tranche, _index, ratePerSecondWad, _excessShareBps)` for the new tranche at [src/TrancheController.sol:213](/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol:213).\n4. No event describes which existing tranche addresses moved, what their old indices were, or what the new complete priority ordering became.",
+      "recommendation": "",
+      "report_blocked": false
+    }
+  ]
+}

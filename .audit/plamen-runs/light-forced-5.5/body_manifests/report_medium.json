@@ -1,0 +1,203 @@
+{
+  "shard": "report_medium",
+  "findings": [
+    {
+      "report_id": "M-01",
+      "finding_id": "H-5",
+      "severity": "Medium",
+      "title": "Verification",
+      "location": "`src/TrancheStrategy.sol:97-106`; `src/TrancheController.sol:318-357`; `src/TrancheController.sol:482-563`",
+      "evidence_tag": "[CODE-TRACE]",
+      "verify_file": "verify_H-5.md",
+      "verify_files": [
+        "verify_H-5.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-5.md",
+          "exists": true,
+          "evidence_missing": true
+        }
+      ],
+      "description": "",
+      "recommendation": "",
+      "report_blocked": true
+    },
+    {
+      "report_id": "M-02",
+      "finding_id": "H-6",
+      "severity": "Medium",
+      "title": "Verification",
+      "location": "`src/TrancheController.sol:447-457`; `src/TrancheController.sol:497-518`; `src/TrancheStrategy.sol:97-106`; `src/Hook.sol:176-180`; `src/Hook.sol:298-302`",
+      "evidence_tag": "[CODE-TRACE]",
+      "verify_file": "verify_H-6.md",
+      "verify_files": [
+        "verify_H-6.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-6.md",
+          "exists": true,
+          "evidence_missing": true
+        }
+      ],
+      "description": "",
+      "recommendation": "",
+      "report_blocked": true
+    },
+    {
+      "report_id": "M-03",
+      "finding_id": "H-7",
+      "severity": "Medium",
+      "title": "Verification",
+      "location": "`src/TrancheController.sol:413-437`; `src/Hook.sol:183-190`; `src/TrancheStrategy.sol:148-158`; `src/TrancheController.sol:482-563`",
+      "evidence_tag": "[CODE-TRACE]",
+      "verify_file": "verify_H-7.md",
+      "verify_files": [
+        "verify_H-7.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-7.md",
+          "exists": true,
+          "evidence_missing": true
+        }
+      ],
+      "description": "",
+      "recommendation": "",
+      "report_blocked": true
+    },
+    {
+      "report_id": "M-04",
+      "finding_id": "H-2",
+      "severity": "Medium",
+      "title": "Verification",
+      "location": "`src/periphery/Keeper.sol:19-28`; `lib/tokenized-strategy/src/TokenizedStrategy.sol:1402-1406`; `lib/tokenized-strategy/src/TokenizedStrategy.sol:1852-1855`; `src/TrancheFactory.sol:97-101`",
+      "evidence_tag": "[CODE-TRACE]",
+      "verify_file": "verify_H-2.md",
+      "verify_files": [
+        "verify_H-2.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-2.md",
+          "exists": true,
+          "evidence_missing": true
+        }
+      ],
+      "description": "",
+      "recommendation": "",
+      "report_blocked": true
+    },
+    {
+      "report_id": "M-05",
+      "finding_id": "H-3",
+      "severity": "Medium",
+      "title": "Verification",
+      "location": "`src/TrancheFactory.sol:26-28`; `src/TrancheFactory.sol:89-101`; `src/periphery/Authorizer.sol:52-72`",
+      "evidence_tag": "[CODE-TRACE]",
+      "verify_file": "verify_H-3.md",
+      "verify_files": [
+        "verify_H-3.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-3.md",
+          "exists": true,
+          "evidence_missing": true
+        }
+      ],
+      "description": "",
+      "recommendation": "",
+      "report_blocked": true
+    },
+    {
+      "report_id": "M-06",
+      "finding_id": "H-4",
+      "severity": "Medium",
+      "title": "Verification",
+      "location": "`src/TrancheFactory.sol:97-101`; `lib/tokenized-strategy/src/TokenizedStrategy.sol:1837-1843`; `lib/tokenized-strategy/src/TokenizedStrategy.sol:1864-1869`; `src/periphery/EmergencyAdmin.sol:34-58`",
+      "evidence_tag": "[CODE-TRACE]",
+      "verify_file": "verify_H-4.md",
+      "verify_files": [
+        "verify_H-4.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-4.md",
+          "exists": true,
+          "evidence_missing": true
+        }
+      ],
+      "description": "",
+      "recommendation": "",
+      "report_blocked": true
+    },
+    {
+      "report_id": "M-07",
+      "finding_id": "H-8",
+      "severity": "Medium",
+      "title": "Verification",
+      "location": "`src/Hook.sol:183-190`; `src/TrancheController.sol:333-336`; `src/TrancheController.sol:428-436`; `lib/tokenized-strategy/src/TokenizedStrategy.sol:580-620`",
+      "evidence_tag": "[CODE-TRACE]",
+      "verify_file": "verify_H-8.md",
+      "verify_files": [
+        "verify_H-8.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-8.md",
+          "exists": true,
+          "evidence_missing": true
+        }
+      ],
+      "description": "",
+      "recommendation": "",
+      "report_blocked": true
+    },
+    {
+      "report_id": "M-08",
+      "finding_id": "H-9",
+      "severity": "Medium",
+      "title": "Verification",
+      "location": "`src/TrancheController.sol:280-288`; `src/TrancheController.sol:338-345`",
+      "evidence_tag": "[CODE-TRACE]",
+      "verify_file": "verify_H-9.md",
+      "verify_files": [
+        "verify_H-9.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-9.md",
+          "exists": true,
+          "evidence_missing": true
+        }
+      ],
+      "description": "",
+      "recommendation": "",
+      "report_blocked": true
+    },
+    {
+      "report_id": "M-09",
+      "finding_id": "H-10",
+      "severity": "Medium",
+      "title": "Verification",
+      "location": "`src/LockedTrancheStrategy.sol:156-176`; `src/LockedTrancheStrategy.sol:196-210`; `src/TrancheStrategy.sol:118-124`",
+      "evidence_tag": "[CODE-TRACE]",
+      "verify_file": "verify_H-10.md",
+      "verify_files": [
+        "verify_H-10.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-10.md",
+          "exists": true,
+          "evidence_missing": true
+        }
+      ],
+      "description": "",
+      "recommendation": "",
+      "report_blocked": true
+    }
+  ]
+}

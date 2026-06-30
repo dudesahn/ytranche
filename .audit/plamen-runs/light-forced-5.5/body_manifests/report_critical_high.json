@@ -1,0 +1,27 @@
+{
+  "shard": "report_critical_high",
+  "findings": [
+    {
+      "report_id": "H-01",
+      "finding_id": "H-1",
+      "severity": "High",
+      "title": "Verification",
+      "location": "`src/TrancheStrategy.sol:46-82`; `src/TrancheFactory.sol:50-76`; `src/periphery/Authorizer.sol:52-127`",
+      "evidence_tag": "[CODE-TRACE]",
+      "verify_file": "verify_H-1.md",
+      "verify_files": [
+        "verify_H-1.md"
+      ],
+      "verify_statuses": [
+        {
+          "file": "verify_H-1.md",
+          "exists": true,
+          "evidence_missing": false
+        }
+      ],
+      "description": "1. `TrancheStrategy` stores `GOVERNANCE` as an immutable address and assigns it once in the constructor:\n   - `src/TrancheStrategy.sol:46-47`: `address public immutable GOVERNANCE`.\n   - `src/TrancheStrategy.sol:60-66`: constructor receives `_governance`, requires it nonzero, and stores it in `GOVERNANCE`.\n2. Hook rotation in each tranche checks only that immutable address:\n   - `src/TrancheStrategy.sol:76-80`: `setHook(address _newHook)` requires `msg.sender == GOVERNANCE` and then writes `hook = IHook(_newHook)`.\n   - There is no call to `Authorizer.governance()`, `Authorizer.isAuthorized(...)`, or any role check in this path.\n3. `TrancheFactory` also stores its deployment governance as an immutable:\n   - `src/TrancheFactory.sol:23-25`: `GOVERNANCE` is immutable.\n   - `src/TrancheFactory.sol:50-76`: new atomic and locked tranches are constructed with the factory's immutable `GOVERNANCE`.\n4. `Authorizer` has a separate live governance role that can move:\n   - `src/periphery/Authorizer.sol:52-78`: constructor grants `GOVERNANCE_ROLE` and `isAuthorized` treats the role holder as superuser.\n   - `src/periphery/Authorizer.sol:93-127`: `grantRole(GOVERNANCE_ROLE, account)` performs a two-step handoff, revoking the prior live holder and making `account` the single governance holder.\n5. Because deployed tranches do not reference `Authorizer`, the handoff in step 4 does not update the immutable address used in steps 1-2.",
+      "recommendation": "",
+      "report_blocked": false
+    }
+  ]
+}
