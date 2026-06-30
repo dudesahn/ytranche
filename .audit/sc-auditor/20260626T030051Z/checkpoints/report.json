@@ -1,0 +1,18 @@
+{
+  "phase": "report",
+  "status": "complete",
+  "timestamp": "2026-06-26T03:01:08Z",
+  "run_id": "20260626T030051Z",
+  "report_path": ".audit/sc-auditor/20260626T030051Z/REPORT.md",
+  "bundle_path": ".audit/sc-auditor/20260626T030051Z",
+  "artifacts": [
+    "REPORT.md",
+    "summary.json",
+    "findings-verified.json",
+    "findings-discarded.json",
+    "all-findings-with-da.json",
+    "checkpoints/",
+    "raw/",
+    "pocs/"
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "hotspot_id": "HS-SC-003",
+  "da_attack": {
+    "da_phase": "attack",
+    "da_verdict": "sustained",
+    "da_total_score": 0,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": 0,
+        "evidence": "startCooldown checks _shares > 0, cooldownDuration > 0, and _shares <= TokenizedStrategy.balanceOf(msg.sender), but it does not check _shares <= type(uint128).max before storing uint128(_shares).",
+        "code_references": [
+          "src/LockedTrancheStrategy.sol:156",
+          "src/LockedTrancheStrategy.sol:157",
+          "src/LockedTrancheStrategy.sol:158",
+          "src/LockedTrancheStrategy.sol:160",
+          "src/LockedTrancheStrategy.sol:161",
+          "src/LockedTrancheStrategy.sol:166",
+          "src/LockedTrancheStrategy.sol:167"
+        ]
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "The hotspot is a numeric truncation in startCooldown and later view/transfer-hook enforcement. BaseHooks calls _preTransferHook before delegatecalling transfer, but no reentrancy guard or mutex affects the uint256-to-uint128 narrowing.",
+        "code_references": [
+          "src/LockedTrancheStrategy.sol:166",
+          "src/LockedTrancheStrategy.sol:167",
+          "src/LockedTrancheStrategy.sol:214",
+          "src/LockedTrancheStrategy.sol:231",
+          "lib/tokenized-strategy-periphery/src/Bases/Hooks/BaseHooks.sol:87",
+          "lib/tokenized-strategy-periphery/src/Bases/Hooks/BaseHooks.sol:88",
+          "lib/tokenized-strategy-periphery/src/Bases/Hooks/BaseHooks.sol:89"
+        ]
+      },
+      {
+        "dimension": "access_control",
+        "score": 0,
+        "evidence": "startCooldown is external with no role modifier; ERC4626 deposit and ERC20 transfer are user-facing flows. The attack path only requires the caller to own enough strategy shares and operate while cooldownDuration is enabled.",
+        "code_references": [
+          "src/LockedTrancheStrategy.sol:156",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:518",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:552",
+          "lib/tokenized-strategy-periphery/src/Bases/Hooks/BaseHooks.sol:87"
+        ]
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The contract comments and interface describe startCooldown(shares) as recording the requested shares for the caller; no documentation says requests above uint128 are intentionally truncated or only partly enforced.",
+        "code_references": [
+          "src/LockedTrancheStrategy.sol:20",
+          "src/LockedTrancheStrategy.sol:21",
+          "src/LockedTrancheStrategy.sol:153",
+          "src/LockedTrancheStrategy.sol:154",
+          "src/interfaces/ITrancheStrategy.sol:26"
+        ]
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": -1,
+        "evidence": "The path requires the caller to hold more than type(uint128).max strategy shares. TokenizedStrategy uses uint256 balances and no uint128 supply cap, so this is not code-impossible, but it is a very high-balance edge case with no direct asset extraction shown.",
+        "code_references": [
+          "lib/tokenized-strategy/src/libraries/TokenizedStrategyLib.sol:20",
+          "lib/tokenized-strategy/src/libraries/TokenizedStrategyLib.sol:22",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:2163",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:2170",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:2172"
+        ]
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "Foundry PoC deposited type(uint128).max + 2 shares, called startCooldown with that amount, observed getCooldownStatus returning 1 share, transferred the high bits, and observed availableWithdrawLimit enforcing only 1 cooled share after maturity.",
+        "code_references": [
+          ".sc-auditor-work/pocs/hs_sc_003/HS_SC_003_Truncation.t.sol:93",
+          ".sc-auditor-work/pocs/hs_sc_003/HS_SC_003_Truncation.t.sol:103",
+          ".sc-auditor-work/pocs/hs_sc_003/HS_SC_003_Truncation.t.sol:108",
+          ".sc-auditor-work/pocs/hs_sc_003/HS_SC_003_Truncation.t.sol:110",
+          ".sc-auditor-work/pocs/hs_sc_003/HS_SC_003_Truncation.t.sol:118"
+        ]
+      }
+    ],
+    "da_reasoning": "No single guard makes the truncation impossible, and the dry run confirms the stored/enforced cooldown amount is only the low 128 bits. Practical severity is reduced because the path requires more than type(uint128).max shares and does not demonstrate direct asset theft."
+  },
+  "da_verdict": "sustained"
+}

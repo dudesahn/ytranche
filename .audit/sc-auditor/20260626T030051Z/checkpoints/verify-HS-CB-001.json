@@ -1,0 +1,158 @@
+{
+  "skeptic_verdict": "confirmed",
+  "da_verify": {
+    "da_phase": "verify",
+    "da_verdict": "sustained",
+    "da_total_score": 2,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": 1,
+        "evidence": "The only early exits are conditional: paused vault returns 0 and owner full-balance assets <= totalIdle returns maxAssets. Under the finding precondition where the owner's full balance exceeds idle liquidity, the library enters the supplied queue and fail-closes on activation == 0 or on direct strategy view calls. Hook.available_withdraw_limit wraps this in _min but has no try/catch or request-size guard before the library call.",
+        "code_references": [
+          "src/Hook.sol:216",
+          "src/Hook.sol:218",
+          "src/libraries/VaultV3WithdrawLimit.sol:22",
+          "src/libraries/VaultV3WithdrawLimit.sol:24",
+          "src/libraries/VaultV3WithdrawLimit.sol:25",
+          "src/libraries/VaultV3WithdrawLimit.sol:26",
+          "src/libraries/VaultV3WithdrawLimit.sol:30",
+          "src/libraries/VaultV3WithdrawLimit.sol:35",
+          "src/libraries/VaultV3WithdrawLimit.sol:36",
+          "src/libraries/VaultV3WithdrawLimit.sol:73",
+          "src/libraries/VaultV3WithdrawLimit.sol:74",
+          "src/libraries/VaultV3WithdrawLimit.sol:83",
+          "src/libraries/VaultV3WithdrawLimit.sol:84"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "The verified path is view-only: Hook.available_withdraw_limit is external view and VaultV3WithdrawLimit.maxWithdraw is internal view. No local storage write or reentrant state transition is involved, so reentrancy controls neither mitigate nor worsen the revert-based liveness path.",
+        "code_references": [
+          "src/Hook.sol:211",
+          "src/Hook.sol:213",
+          "src/Hook.sol:214",
+          "src/libraries/VaultV3WithdrawLimit.sol:17",
+          "src/libraries/VaultV3WithdrawLimit.sol:19",
+          "src/libraries/VaultV3WithdrawLimit.sol:20"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "access_control",
+        "score": 0,
+        "evidence": "The hook surface is external view and has no modifier or msg.sender check. The interface and contract comments identify it as the Yearn main-vault withdraw_hook surface, and the function accepts the owner, maxLoss, and strategy queue as parameters without validating caller identity.",
+        "code_references": [
+          "src/Hook.sol:15",
+          "src/Hook.sol:16",
+          "src/Hook.sol:17",
+          "src/Hook.sol:211",
+          "src/Hook.sol:212",
+          "src/Hook.sol:218",
+          "src/interfaces/IHook.sol:6",
+          "src/interfaces/IHook.sol:7",
+          "src/interfaces/IHook.sol:26"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The code documents that withdrawals are never allow-list gated and that holders can always exit, while the library documents that it mirrors the vault queue. It does not document fail-closing idle-covered withdrawals because a full-balance queue simulation reaches an unrelated inactive or reverting strategy; this is an undocumented risky tradeoff rather than safe-by-design behavior.",
+        "code_references": [
+          "src/Hook.sol:73",
+          "src/Hook.sol:76",
+          "src/Hook.sol:183",
+          "src/Hook.sol:184",
+          "src/Hook.sol:185",
+          "src/Hook.sol:186",
+          "src/Hook.sol:189",
+          "src/libraries/VaultV3WithdrawLimit.sol:8",
+          "src/libraries/VaultV3WithdrawLimit.sol:9",
+          "src/libraries/VaultV3WithdrawLimit.sol:10",
+          "src/libraries/VaultV3WithdrawLimit.sol:11",
+          "src/libraries/VaultV3WithdrawLimit.sol:12"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": 0,
+        "evidence": "The path has no direct profit, but once a bad queued strategy exists it is cheap to trigger: the caller only needs the view or withdrawal path to evaluate available_withdraw_limit for an owner whose full balance exceeds idle. The code does not impose a capital-intensive manipulation step inside Hook or the library, and failed strategy view calls bubble naturally.",
+        "code_references": [
+          "src/Hook.sol:211",
+          "src/Hook.sol:216",
+          "src/Hook.sol:218",
+          "src/libraries/VaultV3WithdrawLimit.sol:24",
+          "src/libraries/VaultV3WithdrawLimit.sol:25",
+          "src/libraries/VaultV3WithdrawLimit.sol:30",
+          "src/libraries/VaultV3WithdrawLimit.sol:36",
+          "src/libraries/VaultV3WithdrawLimit.sol:74",
+          "src/libraries/VaultV3WithdrawLimit.sol:83",
+          "src/libraries/VaultV3WithdrawLimit.sol:84"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "Concrete source-level dry run: let _vault.convertToAssets(_vault.balanceOf(owner)) be 100 and _vault.totalIdle() be 50 while the desired withdrawal is only 1. Because maxWithdraw receives no requested-assets parameter, it uses the owner's full 100 assets, does not take the <= idle early return, enters the queue, and reverts on an inactive strategy at activation == 0 or bubbles a reverting strategy maxRedeem/balanceOf/convertToAssets call. The Hook _min wrapper cannot make this request-size aware because the library call is an argument to _min.",
+        "code_references": [
+          "src/Hook.sol:216",
+          "src/Hook.sol:217",
+          "src/Hook.sol:218",
+          "src/libraries/VaultV3WithdrawLimit.sol:17",
+          "src/libraries/VaultV3WithdrawLimit.sol:24",
+          "src/libraries/VaultV3WithdrawLimit.sol:25",
+          "src/libraries/VaultV3WithdrawLimit.sol:26",
+          "src/libraries/VaultV3WithdrawLimit.sol:30",
+          "src/libraries/VaultV3WithdrawLimit.sol:35",
+          "src/libraries/VaultV3WithdrawLimit.sol:36",
+          "src/libraries/VaultV3WithdrawLimit.sol:73",
+          "src/libraries/VaultV3WithdrawLimit.sol:74",
+          "src/libraries/VaultV3WithdrawLimit.sol:83",
+          "src/libraries/VaultV3WithdrawLimit.sol:84"
+        ],
+        "attack_da_disagreement": null
+      }
+    ],
+    "da_reasoning": "Fresh VERIFY-DA found no full mitigation for the stated state where owner full-balance assets exceed idle and the selected queue contains a bad entry. The code's guards are conditional early exits or the fail-closed checks themselves, so the ATTACK sustained verdict holds."
+  },
+  "da_chain_summary": {
+    "attack_da_verdict": "sustained",
+    "verify_da_verdict": "sustained",
+    "conflict": false,
+    "resolution": "VERIFY agrees with ATTACK-DA: the finding remains sustained because no guard prevents the full-owner queue simulation from reverting under the stated preconditions."
+  },
+  "refutation_attempts": [
+    {
+      "claim": "Rate-limit headroom could short-circuit the queue simulation before a bad strategy is touched.",
+      "evidence": "Hook.available_withdraw_limit passes both _rateLimitAvailable(...) and VaultV3WithdrawLimit.maxWithdraw(...) as arguments to _min, with no branch around the library call.",
+      "result": "refuted"
+    },
+    {
+      "claim": "The paused-vault and maxAssets <= totalIdle early exits negate the liveness path.",
+      "evidence": "Those exits only apply when the vault is paused or the owner's full share balance is no more than idle. The finding's concrete state has an active vault and owner full-balance assets greater than totalIdle, so the queue loop is reached.",
+      "result": "refuted"
+    },
+    {
+      "claim": "Inactive or reverting strategy entries are skipped softly.",
+      "evidence": "The library requires params.activation != 0 and directly calls strategy maxRedeem, balanceOf, and convertToAssets without try/catch or staticcall fallback.",
+      "result": "refuted"
+    },
+    {
+      "claim": "The dry-run state only affects full withdrawals, not small idle-covered withdrawals.",
+      "evidence": "VaultV3WithdrawLimit.maxWithdraw has no requested-assets parameter; it sizes against _vault.convertToAssets(_vault.balanceOf(_owner)), so a small withdrawal request cannot limit the hook simulation to idle liquidity.",
+      "result": "refuted"
+    }
+  ],
+  "contrastive_precedent": {
+    "confirmed_match": null,
+    "disputed_match": null,
+    "differentiator": "search_findings was not available in this worker context. Local contrast: unlike a safe queue simulator, this implementation fail-closes on inactive entries and direct strategy view reverts before returning accumulated idle liquidity."
+  },
+  "confidence": 0.86,
+  "summary": "Confirmed. The skeptic pass tried the main negations (rate-limit short-circuit, paused/idle early exits, soft skipping, and request-size sensitivity) and each fails against the current src implementation."
+}

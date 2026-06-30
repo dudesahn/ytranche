@@ -1,0 +1,509 @@
+[
+  {
+    "title": "ETH transferred without address checks",
+    "severity": "HIGH",
+    "confidence": "Likely",
+    "source": "aderyn",
+    "category": "other",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_lines": {
+      "start": 271,
+      "end": 413
+    },
+    "description": "Consider introducing checks for `msg.sender` to ensure the recipient of the money is as intended.",
+    "detector_id": "eth-send-unchecked-address",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "aderyn",
+        "detector_id": "eth-send-unchecked-address"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "Reentrancy: State change after external call",
+    "severity": "HIGH",
+    "confidence": "Likely",
+    "source": "aderyn",
+    "category": "reentrancy",
+    "affected_files": [
+      "src/Hook.sol",
+      "src/TrancheController.sol",
+      "src/test/utils/Setup.sol"
+    ],
+    "affected_lines": {
+      "start": 77,
+      "end": 225
+    },
+    "description": "Changing state after an external call can lead to re-entrancy attacks.Use the checks-effects-interactions pattern to avoid this issue.",
+    "detector_id": "reentrancy-state-change",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "aderyn",
+        "detector_id": "reentrancy-state-change"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "Contract Name Reused in Different Files",
+    "severity": "HIGH",
+    "confidence": "Likely",
+    "source": "aderyn",
+    "category": "other",
+    "affected_files": [
+      "src/periphery/Roles.sol"
+    ],
+    "affected_lines": {
+      "start": 13,
+      "end": 13
+    },
+    "description": "When compiling contracts with certain development frameworks (for example: Truffle), having contracts with the same name across different files can lead to one being overwritten.",
+    "detector_id": "reused-contract-name",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "aderyn",
+        "detector_id": "reused-contract-name"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "Storage Array Edited with Memory",
+    "severity": "HIGH",
+    "confidence": "Likely",
+    "source": "aderyn",
+    "category": "other",
+    "affected_files": [
+      "src/Hook.sol"
+    ],
+    "affected_lines": {
+      "start": 189,
+      "end": 300
+    },
+    "description": "Storage reference is passed to a function with a memory parameter. This will not update the storage variable as expected. Consider using storage parameters instead.",
+    "detector_id": "storage-array-memory-edit",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "aderyn",
+        "detector_id": "storage-array-memory-edit"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "Unsafe Casting of integers",
+    "severity": "HIGH",
+    "confidence": "Likely",
+    "source": "aderyn",
+    "category": "other",
+    "affected_files": [
+      "src/LockedTrancheStrategy.sol"
+    ],
+    "affected_lines": {
+      "start": 167,
+      "end": 167
+    },
+    "description": "Downcasting int/uints in Solidity can be unsafe due to the potential for data loss and unintended behavior.When downcasting a larger integer type to a smaller one (e.g., uint256 to uint128), the value may exceed the range of the target type,leading to truncation and loss of significant digits. Use OpenZeppelin's SafeCast library to safely downcast integers.",
+    "detector_id": "unsafe-casting",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "aderyn",
+        "detector_id": "unsafe-casting"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "Centralization Risk",
+    "severity": "LOW",
+    "confidence": "Possible",
+    "source": "aderyn",
+    "category": "access_control",
+    "affected_files": [
+      "src/periphery/Authorizer.sol"
+    ],
+    "affected_lines": {
+      "start": 48,
+      "end": 48
+    },
+    "description": "Contracts have owners with privileged rights to perform admin tasks and need to be trusted to not perform malicious updates or drain funds.",
+    "detector_id": "centralization-risk",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "aderyn",
+        "detector_id": "centralization-risk"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "Costly operations inside loop",
+    "severity": "LOW",
+    "confidence": "Possible",
+    "source": "aderyn",
+    "category": "other",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_lines": {
+      "start": 208,
+      "end": 534
+    },
+    "description": "Invoking `SSTORE` operations in loops may waste gas. Use a local variable to hold the loop computation result.",
+    "detector_id": "costly-loop",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "aderyn",
+        "detector_id": "costly-loop"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "Large Numeric Literal",
+    "severity": "LOW",
+    "confidence": "Possible",
+    "source": "aderyn",
+    "category": "other",
+    "affected_files": [
+      "src/TrancheController.sol",
+      "src/libraries/VaultV3WithdrawLimit.sol",
+      "src/test/Fork.t.sol",
+      "src/test/Hook.t.sol",
+      "src/test/Illustration.t.sol",
+      "src/test/Invariants.t.sol",
+      "src/test/utils/Setup.sol"
+    ],
+    "affected_lines": {
+      "start": 15,
+      "end": 334
+    },
+    "description": "Large literal values multiples of 10000 can be replaced with scientific notation.Use `e` notation, for example: `1e18`, instead of its full numeric value.",
+    "detector_id": "large-numeric-literal",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "aderyn",
+        "detector_id": "large-numeric-literal"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "Loop Contains `require`/`revert`",
+    "severity": "LOW",
+    "confidence": "Possible",
+    "source": "aderyn",
+    "category": "other",
+    "affected_files": [
+      "src/libraries/VaultV3WithdrawLimit.sol"
+    ],
+    "affected_lines": {
+      "start": 30,
+      "end": 30
+    },
+    "description": "Avoid `require` / `revert` statements in a loop because a single bad item can cause the whole transaction to fail. It's better to forgive on fail and return failed elements post processing of the loop",
+    "detector_id": "require-revert-in-loop",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "aderyn",
+        "detector_id": "require-revert-in-loop"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "State Change Without Event",
+    "severity": "LOW",
+    "confidence": "Possible",
+    "source": "aderyn",
+    "category": "other",
+    "affected_files": [
+      "src/Hook.sol",
+      "src/TrancheController.sol",
+      "src/TrancheFactory.sol",
+      "src/test/Keeper.t.sol",
+      "src/test/TrancheFactory.t.sol",
+      "src/test/mocks/MockFactory.sol",
+      "src/test/mocks/MockReserveVault.sol",
+      "src/test/mocks/MockStrategy.sol",
+      "src/test/utils/Setup.sol"
+    ],
+    "affected_lines": {
+      "start": 11,
+      "end": 413
+    },
+    "description": "There are state variable changes in this function but no event is emitted. Consider emitting an event to enable offchain indexers to track the changes.",
+    "detector_id": "state-change-without-event",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "aderyn",
+        "detector_id": "state-change-without-event"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "Address State Variable Set Without Checks",
+    "severity": "LOW",
+    "confidence": "Possible",
+    "source": "aderyn",
+    "category": "other",
+    "affected_files": [
+      "src/TrancheFactory.sol",
+      "src/test/mocks/MockFactory.sol"
+    ],
+    "affected_lines": {
+      "start": 13,
+      "end": 94
+    },
+    "description": "Check for `address(0)` when assigning values to address state variables.",
+    "detector_id": "state-no-address-check",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "aderyn",
+        "detector_id": "state-no-address-check"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "Unchecked Return",
+    "severity": "LOW",
+    "confidence": "Possible",
+    "source": "aderyn",
+    "category": "callback_liveness",
+    "affected_files": [
+      "src/TrancheController.sol",
+      "src/TrancheStrategy.sol",
+      "src/periphery/Keeper.sol",
+      "src/test/Cooldown.t.sol",
+      "src/test/EmergencyAdmin.t.sol",
+      "src/test/Fork.t.sol",
+      "src/test/Hook.t.sol",
+      "src/test/Illustration.t.sol",
+      "src/test/Invariants.t.sol",
+      "src/test/Keeper.t.sol",
+      "src/test/Registry.t.sol",
+      "src/test/Spark.t.sol",
+      "src/test/Tranche.t.sol",
+      "src/test/utils/Setup.sol"
+    ],
+    "affected_lines": {
+      "start": 11,
+      "end": 583
+    },
+    "description": "Function returns a value but it is ignored. Consider checking the return value.",
+    "detector_id": "unchecked-return",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "aderyn",
+        "detector_id": "unchecked-return"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "Uninitialized Local Variable",
+    "severity": "LOW",
+    "confidence": "Possible",
+    "source": "aderyn",
+    "category": "other",
+    "affected_files": [
+      "src/libraries/VaultV3WithdrawLimit.sol",
+      "src/test/Hook.t.sol"
+    ],
+    "affected_lines": {
+      "start": 30,
+      "end": 294
+    },
+    "description": "Initialize all the variables. If a variable is meant to be initialized to zero, explicitly set it to zero to improve code readability.",
+    "detector_id": "uninitialized-local-variable",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "aderyn",
+        "detector_id": "uninitialized-local-variable"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "Unspecific Solidity Pragma",
+    "severity": "LOW",
+    "confidence": "Possible",
+    "source": "aderyn",
+    "category": "other",
+    "affected_files": [
+      "src/Hook.sol",
+      "src/LockedTrancheStrategy.sol",
+      "src/TrancheController.sol",
+      "src/TrancheFactory.sol",
+      "src/TrancheStrategy.sol",
+      "src/interfaces/IHook.sol",
+      "src/interfaces/IReserveVault.sol",
+      "src/interfaces/ITrancheController.sol",
+      "src/interfaces/ITrancheStrategy.sol",
+      "src/periphery/Authorized.sol",
+      "src/periphery/Authorizer.sol",
+      "src/periphery/EmergencyAdmin.sol",
+      "src/periphery/Keeper.sol",
+      "src/periphery/Roles.sol",
+      "src/periphery/interfaces/IAuthorizer.sol",
+      "src/test/Authorizer.t.sol",
+      "src/test/Cooldown.t.sol",
+      "src/test/EmergencyAdmin.t.sol",
+      "src/test/Fork.t.sol",
+      "src/test/Hook.t.sol",
+      "src/test/Illustration.t.sol",
+      "src/test/Invariants.t.sol",
+      "src/test/Keeper.t.sol",
+      "src/test/Registry.t.sol",
+      "src/test/Spark.t.sol",
+      "src/test/Tranche.t.sol",
+      "src/test/TrancheFactory.t.sol",
+      "src/test/mocks/MockERC20.sol",
+      "src/test/mocks/MockFactory.sol",
+      "src/test/mocks/MockReserveVault.sol",
+      "src/test/mocks/MockStrategy.sol",
+      "src/test/utils/Setup.sol"
+    ],
+    "affected_lines": {
+      "start": 2,
+      "end": 2
+    },
+    "description": "Consider using a specific version of Solidity in your contracts instead of a wide version. For example, instead of `pragma solidity ^0.8.0;`, use `pragma solidity 0.8.0;`",
+    "detector_id": "unspecific-solidity-pragma",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "aderyn",
+        "detector_id": "unspecific-solidity-pragma"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "Unused Import",
+    "severity": "LOW",
+    "confidence": "Possible",
+    "source": "aderyn",
+    "category": "other",
+    "affected_files": [
+      "src/LockedTrancheStrategy.sol"
+    ],
+    "affected_lines": {
+      "start": 4,
+      "end": 4
+    },
+    "description": "Redundant import statement. Consider removing it.",
+    "detector_id": "unused-import",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "aderyn",
+        "detector_id": "unused-import"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "Public Function Not Used Internally",
+    "severity": "LOW",
+    "confidence": "Possible",
+    "source": "aderyn",
+    "category": "other",
+    "affected_files": [
+      "src/TrancheController.sol",
+      "src/periphery/Authorizer.sol",
+      "src/test/Authorizer.t.sol",
+      "src/test/Cooldown.t.sol",
+      "src/test/EmergencyAdmin.t.sol",
+      "src/test/Fork.t.sol",
+      "src/test/Hook.t.sol",
+      "src/test/Illustration.t.sol",
+      "src/test/Invariants.t.sol",
+      "src/test/Keeper.t.sol",
+      "src/test/Registry.t.sol",
+      "src/test/Spark.t.sol",
+      "src/test/Tranche.t.sol",
+      "src/test/TrancheFactory.t.sol"
+    ],
+    "affected_lines": {
+      "start": 10,
+      "end": 352
+    },
+    "description": "If a function is marked public but is not used internally, consider marking it as `external`.",
+    "detector_id": "unused-public-function",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "aderyn",
+        "detector_id": "unused-public-function"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  }
+]

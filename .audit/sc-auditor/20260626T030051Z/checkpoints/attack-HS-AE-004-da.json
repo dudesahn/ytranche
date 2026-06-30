@@ -1,0 +1,89 @@
+{
+  "hotspot_id": "HS-AE-004",
+  "da_attack": {
+    "da_phase": "attack",
+    "da_verdict": "sustained",
+    "da_total_score": -1,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": -1,
+        "evidence": "No single guard kills the path. TrancheStrategy forwards the TokenizedStrategy-supplied amount unchanged, and TrancheController credits that amount to baselineAssets before routing it to the main vault. The shared main-vault ingress cap can still reject the full controller deposit if it is tight, so this is a partial mitigation for system-wide ingress, but it does not stop bypassing the per-tranche cap when main-vault headroom exists.",
+        "code_references": [
+          "src/TrancheStrategy.sol:89",
+          "src/TrancheStrategy.sol:90",
+          "src/TrancheController.sol:391",
+          "src/TrancheController.sol:397",
+          "src/TrancheController.sol:401",
+          "src/Hook.sol:176",
+          "src/Hook.sol:180",
+          "src/Hook.sol:298",
+          "src/Hook.sol:301"
+        ]
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "TokenizedStrategy.deposit is nonReentrant, and simulated totals latch while entered or in the same accrual block, but the demonstrated path is a non-reentrant direct ERC20 transfer followed by a normal deposit. The mutex does not prevent pre-existing loose assets from being swept.",
+        "code_references": [
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:301",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:304",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:518",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:524",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:892",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:893"
+        ]
+      },
+      {
+        "dimension": "access_control",
+        "score": -1,
+        "evidence": "The deposit leg is gated by BaseHealthCheck open/allowed status, so a closed tranche blocks non-allowed callers. This only partially mitigates the issue because direct ERC20 transfers to the strategy cannot be permissioned, and any allowed depositor can trigger the sweep via a normal deposit.",
+        "code_references": [
+          "lib/tokenized-strategy-periphery/src/Bases/HealthCheck/BaseHealthCheck.sol:189",
+          "lib/tokenized-strategy-periphery/src/Bases/HealthCheck/BaseHealthCheck.sol:190",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:531",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:534"
+        ]
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The upstream TokenizedStrategy behavior of deploying the full loose balance and later accounting for airdropped assets is documented in comments, but the ytranche Hook/Controller comments describe tranche deposits as bounded by tranche and main-vault caps. The specific per-tranche cap bypass and controller/strategy baseline split are not documented as an accepted tradeoff.",
+        "code_references": [
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:1110",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:1113",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:1415",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:1418",
+          "src/Hook.sol:173",
+          "src/Hook.sol:180"
+        ]
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": -1,
+        "evidence": "The attacker must supply the loose assets; this is not a free extraction path. However, a first or sole tranche share holder can make the loose transfer become share-backed NAV after a small metered deposit, recovering the capital through shares while exceeding the configured per-tranche deposit cap.",
+        "code_references": [
+          ".sc-auditor-work/pocs/hs_ae_004/HS_AE_004.t.sol:103",
+          ".sc-auditor-work/pocs/hs_ae_004/HS_AE_004.t.sol:122",
+          ".sc-auditor-work/pocs/hs_ae_004/HS_AE_004.t.sol:138",
+          ".sc-auditor-work/pocs/hs_ae_004/HS_AE_004.t.sol:144"
+        ]
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "Foundry PoC passed: with a 1e18 tranche deposit limit, a 9e18 direct loose transfer plus a 1e18 deposit credited 10e18 to controller liveAssets while TokenizedStrategy lastTotalAssets increased only by 1e18 in the deposit block; on the next block totalAssets and convertToAssets reflected value above the cap.",
+        "code_references": [
+          ".sc-auditor-work/pocs/hs_ae_004/HS_AE_004.t.sol:107",
+          ".sc-auditor-work/pocs/hs_ae_004/HS_AE_004.t.sol:112",
+          ".sc-auditor-work/pocs/hs_ae_004/HS_AE_004.t.sol:127",
+          ".sc-auditor-work/pocs/hs_ae_004/HS_AE_004.t.sol:128",
+          ".sc-auditor-work/pocs/hs_ae_004/HS_AE_004.t.sol:138",
+          ".sc-auditor-work/pocs/hs_ae_004/HS_AE_004.t.sol:144"
+        ]
+      }
+    ],
+    "da_reasoning": "No quick-veto check makes the attack impossible. Main-vault caps and deposit allow-lists narrow when the path is usable, and the attacker supplies the loose capital, but a local dry run confirms the per-tranche cap and controller/strategy accounting can be desynchronized."
+  },
+  "da_verdict": "sustained"
+}

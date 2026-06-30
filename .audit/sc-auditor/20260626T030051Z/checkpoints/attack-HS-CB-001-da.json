@@ -1,0 +1,87 @@
+{
+  "hotspot_id": "HS-CB-001",
+  "da_attack": {
+    "da_phase": "attack",
+    "da_verdict": "sustained",
+    "da_total_score": 2,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": 1,
+        "evidence": "The hook has no try/catch or fallback around the withdrawal-limit simulation: available_withdraw_limit always evaluates VaultV3WithdrawLimit.maxWithdraw, and the helper contains a fail-closed activation require plus direct strategy view calls. Those checks are the liveness trigger rather than a mitigation.",
+        "code_references": [
+          "src/Hook.sol:216",
+          "src/Hook.sol:218",
+          "src/libraries/VaultV3WithdrawLimit.sol:35",
+          "src/libraries/VaultV3WithdrawLimit.sol:36",
+          "src/libraries/VaultV3WithdrawLimit.sol:73",
+          "src/libraries/VaultV3WithdrawLimit.sol:74"
+        ]
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "The affected entry point and library are view-only and do not write local storage, so reentrancy protection is not a relevant mitigation for this revert-based liveness path.",
+        "code_references": [
+          "src/Hook.sol:211",
+          "src/Hook.sol:219",
+          "src/libraries/VaultV3WithdrawLimit.sol:17",
+          "src/libraries/VaultV3WithdrawLimit.sol:20"
+        ]
+      },
+      {
+        "dimension": "access_control",
+        "score": 0,
+        "evidence": "The hook entry point is external view with no modifier, and the Yearn vault calls it from maxWithdraw and from _redeem before checking whether the requested withdrawal can be served from idle. A normal share holder can therefore trigger the path through withdraw, redeem, or maxWithdraw.",
+        "code_references": [
+          "src/Hook.sol:211",
+          "lib/yearn-vaults-v3/contracts/VaultV3.vy:590",
+          "lib/yearn-vaults-v3/contracts/VaultV3.vy:594",
+          "lib/yearn-vaults-v3/contracts/VaultV3.vy:772",
+          "lib/yearn-vaults-v3/contracts/VaultV3.vy:773",
+          "lib/yearn-vaults-v3/contracts/VaultV3.vy:2087",
+          "lib/yearn-vaults-v3/contracts/VaultV3.vy:2102"
+        ]
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The code documents that the library mirrors the vault queue and that the withdraw hook overrides the default maxWithdraw, but it also documents that withdrawals are never gated and holders can always exit. The fail-closed full-balance queue simulation before request sizing is an undocumented risky tradeoff, not a safe-by-design behavior.",
+        "code_references": [
+          "src/Hook.sol:183",
+          "src/Hook.sol:189",
+          "src/libraries/VaultV3WithdrawLimit.sol:8",
+          "src/libraries/VaultV3WithdrawLimit.sol:12",
+          "lib/yearn-vaults-v3/contracts/VaultV3.vy:1487",
+          "lib/yearn-vaults-v3/contracts/VaultV3.vy:1490"
+        ]
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": 0,
+        "evidence": "The path does not create direct profit, but it is cheap to trigger once a queue contains an inactive entry or an active strategy whose required view calls revert. The attacker or affected holder only needs to invoke the withdrawal view/path; no capital-intensive manipulation is required beyond being a vault share holder for the main withdrawal path.",
+        "code_references": [
+          "src/Hook.sol:211",
+          "src/libraries/VaultV3WithdrawLimit.sol:30",
+          "src/libraries/VaultV3WithdrawLimit.sol:74",
+          "src/libraries/VaultV3WithdrawLimit.sol:83",
+          "src/libraries/VaultV3WithdrawLimit.sol:84"
+        ]
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "Foundry PoC shows two concrete failures: a queue entry with activation zero reverts with inactive strategy, and an active queued strategy whose maxRedeem reverts causes hook.available_withdraw_limit to revert before an idle-covered withdrawal can be considered.",
+        "code_references": [
+          ".sc-auditor-work/pocs/HS_CB_001.t.sol:82",
+          ".sc-auditor-work/pocs/HS_CB_001.t.sol:91",
+          ".sc-auditor-work/pocs/HS_CB_001.t.sol:98",
+          ".sc-auditor-work/pocs/HS_CB_001.t.sol:102",
+          ".sc-auditor-work/pocs/HS_CB_001.t.sol:117"
+        ]
+      }
+    ],
+    "da_reasoning": "No single guard kills the liveness attack. The exact guards and external view calls in the helper are the fail-closed trigger, while access control and economics do not materially limit a holder from hitting the path when a bad queue entry exists."
+  },
+  "da_verdict": "sustained"
+}

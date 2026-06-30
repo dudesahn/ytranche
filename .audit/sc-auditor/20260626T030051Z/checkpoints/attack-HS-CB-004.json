@@ -1,0 +1,168 @@
+{
+  "title": "Batch keeper report loop rolls back settlement when any tranche report reverts",
+  "severity": "LOW",
+  "confidence": "Likely",
+  "source": "manual",
+  "category": "callback_liveness",
+  "affected_files": [
+    "src/periphery/Keeper.sol"
+  ],
+  "affected_lines": {
+    "start": 19,
+    "end": 28
+  },
+  "description": "Keeper.settleAndReport first calls CONTROLLER.settle and then synchronously calls report on every tranche returned by getTranchesByPriority. The helper has no try/catch, no range selection, and no ability to skip a failing tranche. If any registered tranche report reverts, the revert bubbles through the helper and rolls back the prior settlement and any earlier successful reports in the same transaction. A real tranche report can revert through the inherited BaseHealthCheck path when the reported assets are outside configured profit/loss bounds, so this is not limited to malicious mock tranches. The impact is a low-severity keeper liveness failure because the helper is authorized and operators can bypass it with direct settlement and targeted remediation of the failing report.",
+  "evidence_sources": [
+    {
+      "type": "static_analysis",
+      "tool": "slither",
+      "detector_id": "calls-loop",
+      "detail": "Slither flagged Keeper.settleAndReport for ITrancheStrategy(tranches[i]).report() inside a loop at src/periphery/Keeper.sol:25."
+    },
+    {
+      "type": "checklist",
+      "checklist_item_id": "SOL-Basics-AL-10",
+      "detail": "External calls in loops can create DoS when one iteration failure reverts the whole operation."
+    }
+  ],
+  "exploit_sketch": {
+    "attacker": "Operational liveness trigger: an honest KEEPER_ROLE caller invokes the batch helper while one registered tranche's report path reverts; no malicious privileged action is required.",
+    "capabilities": [
+      "Call Keeper.settleAndReport through an account authorized for KEEPER_ROLE",
+      "Have at least one registered tranche whose report currently reverts, for example due to inherited BaseHealthCheck bounds after a loss/profit condition"
+    ],
+    "preconditions": [
+      "Keeper contract is authorized to call TrancheController.settle",
+      "Keeper contract is configured as keeper or management for the tranche reports it calls",
+      "CONTROLLER.getTranchesByPriority returns at least one tranche whose report reverts"
+    ],
+    "tx_sequence": [
+      "Authorized keeper calls Keeper.settleAndReport()",
+      "Keeper calls CONTROLLER.settle(), which updates tranche accounting such as baselineAssets, pendingExcess, frozen flags, and emits Settled",
+      "Keeper fetches the registered tranche list and starts calling report() in priority order",
+      "One tranche report reverts; the revert bubbles out of Keeper.settleAndReport()",
+      "The EVM reverts the entire transaction, including the earlier settlement and any earlier successful tranche reports"
+    ],
+    "state_deltas": [
+      "Within the reverted transaction, CONTROLLER.settle would update tranche accounting before the report loop",
+      "Earlier successful report calls in the loop would update report accounting",
+      "After the failing report bubbles up, all of those state deltas are reverted to their pre-call values"
+    ],
+    "broken_invariant": "INV-004/INV-006 liveness expectation: settlement and per-tranche report realization should be able to make progress even if one registered tranche report is temporarily blocked.",
+    "numeric_example": "PoC registers two tranches in a mock controller. settleCount moves 0 -> 1 and the first report would move reportCount 0 -> 1, then the second report reverts. After Keeper.settleAndReport reverts, settleCount remains 0 and the first reportCount remains 0. A direct controller.settle call then persists settleCount = 1.",
+    "same_fix_test": "Wrap each report call in try/catch and emit per-tranche failure status, or expose/report over bounded tranche subsets so settlement is not atomically coupled to every registered report succeeding."
+  },
+  "da_attack": {
+    "da_phase": "attack",
+    "da_verdict": "sustained",
+    "da_total_score": 0,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": 1,
+        "evidence": "Keeper.settleAndReport calls CONTROLLER.settle, then loops over every tranche report without try/catch or per-tranche skip logic. The inherited BaseHealthCheck report path can itself revert with healthCheck when the reported total assets are outside configured bounds.",
+        "code_references": [
+          "src/periphery/Keeper.sol:19",
+          "src/periphery/Keeper.sol:25",
+          "lib/tokenized-strategy-periphery/src/Bases/HealthCheck/BaseHealthCheck.sol:160",
+          "lib/tokenized-strategy-periphery/src/Bases/HealthCheck/BaseHealthCheck.sol:168"
+        ]
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "TokenizedStrategy.report is nonReentrant, but the hotspot is not a reentrancy path. The modifier does not isolate a failed tranche report from reverting the outer Keeper.settleAndReport transaction.",
+        "code_references": [
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:1402",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:1404",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:301"
+        ]
+      },
+      {
+        "dimension": "access_control",
+        "score": -1,
+        "evidence": "Keeper.settleAndReport is limited to KEEPER_ROLE and each tranche report is limited to the tranche keeper or management. This prevents arbitrary users from directly calling the batch path, but the failure occurs under an intended honest keeper call when any registered report reverts.",
+        "code_references": [
+          "src/periphery/Keeper.sol:19",
+          "src/periphery/Authorized.sol:28",
+          "src/periphery/Authorized.sol:29",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:283",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:347"
+        ]
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The Keeper contract documents itself as a batch helper for settlement plus per-Tranche reports, but no production code comment documents all-or-nothing report failure isolation as an intentional tradeoff.",
+        "code_references": [
+          "src/periphery/Keeper.sol:8",
+          "src/periphery/Keeper.sol:19"
+        ]
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": -1,
+        "evidence": "The impact is operational liveness rather than direct asset theft: a reverting report rolls back the helper transaction, but operators can still call controller settlement directly and management/keeper configuration can address the failing report. Creating an honest tranche report revert may require an underlying loss/profit health-check condition or misconfiguration.",
+        "code_references": [
+          "src/TrancheController.sol:482",
+          "src/TrancheController.sol:562",
+          "lib/tokenized-strategy-periphery/src/Bases/HealthCheck/BaseHealthCheck.sol:168"
+        ]
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "Foundry PoC demonstrates that if the second registered report reverts, the preceding controller.settle state write and the first successful report are both rolled back by Keeper.settleAndReport, while a direct controller.settle call can still persist progress.",
+        "code_references": [
+          ".sc-auditor-work/pocs/hs_cb_004/HS_CB_004.t.sol:69",
+          ".sc-auditor-work/pocs/hs_cb_004/HS_CB_004.t.sol:73",
+          ".sc-auditor-work/pocs/hs_cb_004/HS_CB_004.t.sol:78"
+        ]
+      }
+    ],
+    "da_reasoning": "The all-or-nothing rollback is real and has a passing Foundry witness, but authorization, lack of direct profit, and available operational bypasses keep it to a low-severity sustained liveness issue."
+  },
+  "da_mitigation": [
+    {
+      "check": "guards",
+      "score": 1,
+      "evidence": "No per-tranche failure isolation; healthCheck can revert a report."
+    },
+    {
+      "check": "reentrancy_protection",
+      "score": 0,
+      "evidence": "nonReentrant on report is irrelevant to batch rollback."
+    },
+    {
+      "check": "access_control",
+      "score": -1,
+      "evidence": "Authorized keeper/management gates limit external triggering but do not prevent honest-call failure."
+    },
+    {
+      "check": "by_design",
+      "score": 0,
+      "evidence": "No documented intentional all-or-nothing failure isolation."
+    },
+    {
+      "check": "economic_feasibility",
+      "score": -1,
+      "evidence": "Operational DoS only; no direct profit and direct settlement/remediation paths exist."
+    },
+    {
+      "check": "dry_run",
+      "score": 1,
+      "evidence": "Passing Foundry PoC shows rollback of settlement and earlier report progress."
+    }
+  ],
+  "status": "candidate",
+  "proof_type": "foundry_poc",
+  "independence_count": 1,
+  "benchmark_mode_visible": true,
+  "impact": "A temporarily reverting tranche report prevents Keeper.settleAndReport from making any settlement/report progress, delaying accounting updates and excess realization until operators bypass or remediate the failing tranche.",
+  "remediation": "Decouple settlement from the report loop, or isolate each tranche report with try/catch and emit per-tranche failure events so one reverting report does not roll back settlement and earlier report progress.",
+  "attack_scenario": "During a normal keeper cycle, one registered tranche report is blocked by a health-check revert. The keeper calls Keeper.settleAndReport. CONTROLLER.settle updates accounting, but the blocked report reverts in the loop and bubbles out, reverting the full transaction. Settlement must then be submitted separately or the report blocker remediated before the helper can complete.",
+  "root_cause_key": "keeper_batch_report_all_or_nothing_loop",
+  "witness_path": ".sc-auditor-work/pocs/hs_cb_004/HS_CB_004.t.sol",
+  "verification_notes": "Proof command passed: forge test --contracts .sc-auditor-work/pocs/hs_cb_004 --match-test test_exploit_HS_CB_004_batchReportRevertRollsBackSettle -vvv. Result: 1 test passed, 0 failed. An integration-style Setup-based witness was attempted first but was blocked before execution by missing local vyper for Yearn V3 FFI, so the retained witness uses scratchpad mocks around the production Keeper helper to prove the rollback property.",
+  "static_analysis_notes": "Slither calls-loop is corroborating static evidence only; the verified behavior is the concrete rollback shown by the Foundry PoC."
+}

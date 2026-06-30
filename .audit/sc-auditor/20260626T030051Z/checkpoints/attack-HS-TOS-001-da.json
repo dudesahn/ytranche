@@ -1,0 +1,89 @@
+{
+  "hotspot_id": "HS-TOS-001",
+  "da_attack": {
+    "da_phase": "attack",
+    "da_verdict": "invalidated",
+    "da_total_score": -10,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": -1,
+        "evidence": "The controller has no slippage, staleness, or smoothing guard around ERC4626 valuation reads in vaultAssets(), reserveAssets(), or settle(); however, the main vault is immutable after construction and reserve replacement is constrained to same-asset vaults, partially reducing spoofed-source risk.",
+        "code_references": [
+          "src/TrancheController.sol:141",
+          "src/TrancheController.sol:146",
+          "src/TrancheController.sol:220",
+          "src/TrancheController.sol:222",
+          "src/TrancheController.sol:329",
+          "src/TrancheController.sol:341",
+          "src/TrancheController.sol:495"
+        ]
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "No nonReentrant modifier or custom mutex protects settle(), and the reserve draw path performs external ERC4626 calls before later state updates. The hypothesized issue is price-source manipulation rather than reentrancy, and no callback path was found that makes this hotspot exploitable.",
+        "code_references": [
+          "src/TrancheController.sol:482",
+          "src/TrancheController.sol:525",
+          "src/TrancheController.sol:527",
+          "src/TrancheController.sol:575",
+          "src/TrancheController.sol:578",
+          "src/TrancheController.sol:582"
+        ]
+      },
+      {
+        "dimension": "access_control",
+        "score": -3,
+        "evidence": "An unprivileged attacker cannot directly trigger settlement or replace the valuation sources in local code: settle() is gated by isAuthorized(KEEPER_ROLE), reserveVault replacement is gated by isAuthorized(GOVERNANCE_ROLE), and the main VAULT address is immutable from construction.",
+        "code_references": [
+          "src/periphery/Authorized.sol:27",
+          "src/periphery/Authorized.sol:29",
+          "src/TrancheController.sol:141",
+          "src/TrancheController.sol:146",
+          "src/TrancheController.sol:220",
+          "src/TrancheController.sol:482"
+        ]
+      },
+      {
+        "dimension": "by_design",
+        "score": -2,
+        "evidence": "Production comments define controller NAV as main-vault convertToAssets(balanceOf(controller)), define settle() PnL from vaultAssets(), and describe the reserve as a same-asset, low-risk, synchronously redeemable 4626 vault. Under those documented dependency assumptions, direct ERC4626 valuation is an intended trust boundary rather than a standalone local exploit.",
+        "code_references": [
+          "src/TrancheController.sol:328",
+          "src/TrancheController.sol:338",
+          "src/TrancheController.sol:344",
+          "src/TrancheController.sol:468",
+          "src/TrancheController.sol:494",
+          "src/interfaces/IReserveVault.sol:4",
+          "src/interfaces/IReserveVault.sol:5"
+        ]
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": -1,
+        "evidence": "The only locally demonstrated unprivileged way to move the main-vault share price is to donate assets into the vault backing. The Foundry witness donates 10e18 assets and settlement assigns exactly 10e18 total pendingExcess across the configured excess-share recipients, so the path does not amplify value or create profit before gas and operational friction.",
+        "code_references": [
+          ".sc-auditor-work/pocs/hs_tos_001/HS_TOS_001_DonationWitness.t.sol:124",
+          ".sc-auditor-work/pocs/hs_tos_001/HS_TOS_001_DonationWitness.t.sol:126",
+          ".sc-auditor-work/pocs/hs_tos_001/HS_TOS_001_DonationWitness.t.sol:136",
+          ".sc-auditor-work/pocs/hs_tos_001/HS_TOS_001_DonationWitness.t.sol:138"
+        ]
+      },
+      {
+        "dimension": "dry_run",
+        "score": -3,
+        "evidence": "Dry run command passed: forge test --contracts .sc-auditor-work/pocs/hs_tos_001 --match-test test_exploit_HS_TOS_001_donationDoesNotCreateNetProfit -vvv. It confirmed the attacker spent the donation, controller vaultAssets rose by that same amount, and settlement produced no more pendingExcess than the donated amount.",
+        "code_references": [
+          ".sc-auditor-work/pocs/hs_tos_001/HS_TOS_001_DonationWitness.t.sol:111",
+          ".sc-auditor-work/pocs/hs_tos_001/HS_TOS_001_DonationWitness.t.sol:128",
+          ".sc-auditor-work/pocs/hs_tos_001/HS_TOS_001_DonationWitness.t.sol:129",
+          ".sc-auditor-work/pocs/hs_tos_001/HS_TOS_001_DonationWitness.t.sol:131",
+          ".sc-auditor-work/pocs/hs_tos_001/HS_TOS_001_DonationWitness.t.sol:138"
+        ]
+      }
+    ],
+    "da_reasoning": "The static observation is real: ERC4626 share-price reads feed durable settlement accounting. The attack is invalidated as a local exploit because valuation-source selection and settlement are role or constructor constrained, and the only locally reproducible unprivileged price movement requires paying the value later allocated without amplification; remaining risk is dependency failure outside the local controller code."
+  },
+  "da_verdict": "invalidated"
+}

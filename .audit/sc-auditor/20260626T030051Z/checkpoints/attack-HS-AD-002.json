@@ -1,0 +1,199 @@
+{
+  "title": "Late deposits can capture pendingExcess staged before report",
+  "severity": "HIGH",
+  "confidence": "Likely",
+  "source": "manual",
+  "category": "accounting_entitlement",
+  "affected_files": [
+    "src/TrancheController.sol",
+    "src/TrancheStrategy.sol",
+    "src/Hook.sol",
+    "src/periphery/Keeper.sol"
+  ],
+  "affected_lines": {
+    "start": 447,
+    "end": 518
+  },
+  "description": "Profitable settlement records tranche profit in tranches[].pendingExcess while TrancheStrategy share pricing continues to read CONTROLLER.liveAssets(address(this)), whose _liveAssetsView path excludes pendingExcess. A user who deposits after settle() but before that tranche's report() receives shares priced against live baseline only, then the next report() calls CONTROLLER.realizeExcess() and moves the whole tranche-level pendingExcess into baselineAssets for the now-current share supply. The result is value transfer from pre-settlement holders to late depositors. The path is amplified when excessShareBps sums below MAX_BPS because unallocated profit remains in the main vault and later standalone settlements can progressively reallocate that residual into pendingExcess before report.",
+  "evidence_sources": [
+    {
+      "type": "static_analysis",
+      "tool": "manual",
+      "detector_id": "HS-AD-002",
+      "detail": "TrancheController.settle() adds each profit share to pendingExcess and leaves any unallocated remainder in the main vault; totalClaims includes pendingExcess in future PnL, so repeated settlement can recycle residual profit."
+    },
+    {
+      "type": "static_analysis",
+      "tool": "manual",
+      "detector_id": "HS-AD-002",
+      "detail": "TrancheStrategy._strategyTotalAssets() returns CONTROLLER.liveAssets(address(this)); TrancheController._liveAssetsView() returns baseline plus target accrual and does not include pendingExcess."
+    },
+    {
+      "type": "static_analysis",
+      "tool": "manual",
+      "detector_id": "HS-AD-002",
+      "detail": "TrancheStrategy._harvestAndReport() calls CONTROLLER.realizeExcess(), and realizeExcess() moves all pendingExcess into baselineAssets for current shares."
+    },
+    {
+      "type": "static_analysis",
+      "tool": "manual",
+      "detector_id": "HS-AD-002",
+      "detail": "Hook.depositCap() ultimately uses IVault(_target).totalAssets() for aggregate headroom, matching the same tranche totalAssets view that excludes pendingExcess before report."
+    },
+    {
+      "type": "solodit",
+      "tool": "Solodit",
+      "solodit_slug": "first-depositor-inflation-attack-in-stakedtoken-contract-spearbit-none-infinifi-contracts-pdf",
+      "detail": "Contrastive precedent for share issuance against an incomplete asset base; this case differs because the omitted value is protocol-staged pendingExcess rather than an attacker donation."
+    }
+  ],
+  "exploit_sketch": {
+    "attacker": "Unprivileged tranche depositor",
+    "capabilities": [
+      "Can deposit underlying into an open or allow-listed tranche while Hook deposit limits have headroom",
+      "Can monitor settlement/report ordering and submit a deposit before the affected tranche report realizes pendingExcess",
+      "Can wait for Yearn profit unlocking, if nonzero, and redeem shares afterward"
+    ],
+    "preconditions": [
+      "The main vault has accrued profit above current tranche claims",
+      "An authorized keeper calls TrancheController.settle() without the affected tranche's report realizing pendingExcess in the same atomic path",
+      "The target tranche accepts deposits and Hook deposit rate/aggregate limits have sufficient room",
+      "The later report succeeds; if profit locking is nonzero, the attacker waits until enough profit unlocks"
+    ],
+    "tx_sequence": [
+      "Keeper calls TrancheController.settle(), which records positive PnL into tranches[target].pendingExcess while liveAssets(target) still excludes it",
+      "Attacker calls TrancheStrategy.deposit(100e18, attacker) before report(), receiving shares priced from liveAssets only",
+      "Keeper calls TrancheStrategy.report(), which runs _harvestAndReport() and CONTROLLER.realizeExcess(), moving pendingExcess into baselineAssets",
+      "Attacker waits for any configured profit unlock and redeems the newly minted shares for principal plus a pro-rata share of pre-deposit staged profit"
+    ],
+    "state_deltas": [
+      "settle(): tranches[target].pendingExcess increases by the tranche's excessShareBps share of profit; baselineAssets is unchanged by that excess",
+      "deposit(): TokenizedStrategy mints shares using totalAssets/liveAssets that exclude pendingExcess, then TrancheController.depositFromTranche increases baselineAssets by the deposited assets",
+      "report(): TrancheController.realizeExcess sets pendingExcess to 0 and increases baselineAssets by the entire staged amount",
+      "redeem(): attacker burns shares whose pro-rata asset value now includes pendingExcess that accrued before the attacker deposited"
+    ],
+    "broken_invariant": "INV-004 / INV-009: pendingExcess is intentionally excluded from liveAssets until report, but deposit pricing and aggregate cap enforcement do not preserve economic ownership of that pendingExcess for the pre-settlement share supply.",
+    "numeric_example": "With 100 assets and 100 shares outstanding, the main vault gains 100 and settle() stages 100 pendingExcess. liveAssets remains 100, so a late 100-asset deposit mints 100 shares. report() then realizes pendingExcess into a 300-asset baseline over 200 shares; after unlock, the late depositor redeems 100 shares for 150 assets, capturing 50 of profit that accrued before the deposit.",
+    "same_fix_test": "Block deposits while a tranche has pendingExcess or include pendingExcess in the tranche's share-pricing and Hook aggregate-cap NAV until report realizes it."
+  },
+  "da_attack": {
+    "da_phase": "attack",
+    "da_verdict": "sustained",
+    "da_total_score": 0,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": -1,
+        "evidence": "Deposits can be blocked by the inherited tranche open/allow-list gate, Hook aggregate/rate limits, and report health checks, but these are configuration and magnitude bounds rather than an unconditional guard: when the tranche is open or the receiver is allowed, limits have headroom, and realized excess stays within the health-check band, a deposit can occur while pendingExcess is still excluded from liveAssets.",
+        "code_references": [
+          "src/TrancheStrategy.sol:136",
+          "src/Hook.sol:176",
+          "src/Hook.sol:298",
+          "lib/tokenized-strategy-periphery/src/Bases/HealthCheck/BaseHealthCheck.sol:189",
+          "lib/tokenized-strategy-periphery/src/Bases/HealthCheck/BaseHealthCheck.sol:160"
+        ]
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "The underlying TokenizedStrategy deposit and report entrypoints are nonReentrant, but the attack is an inter-transaction accounting/order gap between settlement, deposit, and later report realization; it does not rely on reentering a protected function.",
+        "code_references": [
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:518",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:1402"
+        ]
+      },
+      {
+        "dimension": "access_control",
+        "score": -1,
+        "evidence": "The attacker cannot call TrancheController.settle() or TrancheStrategy.report() directly because settlement/report are keeper-gated, while the profit capture step itself is an ordinary user deposit when tranche deposit gating permits it. This makes the exploit dependent on honest keeper timing or report liveness, not impossible under the DA privilege rule.",
+        "code_references": [
+          "src/TrancheController.sol:482",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:1402",
+          "lib/tokenized-strategy-periphery/src/Bases/Hooks/BaseHooks.sol:19",
+          "lib/tokenized-strategy-periphery/src/Bases/HealthCheck/BaseHealthCheck.sol:189"
+        ]
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The code and README document that pendingExcess is intentionally excluded from live NAV until report, but the README also states tranche aggregate deposit limits count live assets plus pending excess while Hook actually reads IVault(_target).totalAssets(); the documented behavior creates a risky accounting tradeoff rather than a safe no-impact design.",
+        "code_references": [
+          "src/TrancheController.sol:30",
+          "src/TrancheController.sol:447",
+          "src/TrancheStrategy.sol:101",
+          "src/Hook.sol:298",
+          "README.md:66",
+          "README.md:96"
+        ]
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": 1,
+        "evidence": "Profit capture scales with the attacker deposit and the staged pendingExcess: a same-size deposit after settlement but before report can buy shares at the old live NAV and later receive a pro-rata portion of already-staged profit. Hook rate limits and profit unlocking delay realization but do not make the expected value negative when pendingExcess is material.",
+        "code_references": [
+          "src/TrancheController.sol:511",
+          "src/TrancheController.sol:454",
+          "src/TrancheStrategy.sol:97",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:537",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:978"
+        ]
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "Concrete arithmetic sustains the path: with 100 assets/100 shares before settlement and 100 vault profit, settle() assigns 100 pendingExcess for a 10000 bps tranche while liveAssets remains 100. A later 100-asset deposit mints 100 shares at the old 1.0 PPS and raises baseline to 200. report() then realizes the pending 100 into baseline 300 for the now-current 200 shares, so after profit unlock the late depositor's 100 shares redeem for about 150 assets and capture about 50 assets of pre-deposit profit.",
+        "code_references": [
+          "src/TrancheController.sol:491",
+          "src/TrancheController.sol:511",
+          "src/TrancheController.sol:592",
+          "src/TrancheController.sol:454",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:537",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:966"
+        ]
+      }
+    ],
+    "da_reasoning": "No single guard makes the sequence impossible: access control and deposit/report guards reduce timing and configuration availability, while the accounting dry run shows deposits can be priced without pendingExcess and later share its realization. The DA total is sustained, so the hotspot should carry forward as a likely candidate."
+  },
+  "da_mitigation": [
+    {
+      "check": "guards",
+      "score": -1,
+      "evidence": "Configurable deposit gates, rate/aggregate limits, and report health checks can bound but not categorically block the sequence."
+    },
+    {
+      "check": "reentrancy_protection",
+      "score": 0,
+      "evidence": "nonReentrant exists on TokenizedStrategy deposit/report but does not address this inter-transaction ordering gap."
+    },
+    {
+      "check": "access_control",
+      "score": -1,
+      "evidence": "settle/report require keeper or management, but an honest keeper's normal settlement/report timing can combine with an unprivileged deposit."
+    },
+    {
+      "check": "by_design",
+      "score": 0,
+      "evidence": "pendingExcess exclusion is documented, but the documented tranche cap semantics expect pending excess to count and the behavior has security impact."
+    },
+    {
+      "check": "economic_feasibility",
+      "score": 1,
+      "evidence": "Capital is required but the capture scales with staged pendingExcess and was positive in the concrete 100/100/100 example."
+    },
+    {
+      "check": "dry_run",
+      "score": 1,
+      "evidence": "Arithmetic and Foundry PoC show a late 100-asset deposit redeeming for 150 assets after staged profit realization."
+    }
+  ],
+  "status": "candidate",
+  "proof_type": "foundry_poc",
+  "independence_count": 1,
+  "benchmark_mode_visible": true,
+  "impact": "Late depositors can dilute incumbent tranche holders and extract a pro-rata portion of profit that economically accrued before they entered. The extractable amount is bounded by pendingExcess, deposit capacity/rate limits, and profit unlock timing, but can be material whenever settlement stages large profit before report.",
+  "remediation": "Preserve economic ownership of pendingExcess across the settlement-to-report window: either make settlement and report atomic for all profit allocations, prevent deposits while pendingExcess is nonzero, snapshot pendingExcess to the pre-settlement share supply, or include pendingExcess in totalAssets/deposit-cap accounting until realization.",
+  "attack_scenario": "A keeper settles profitable vault PnL and pendingExcess is created. Before report realizes it, an attacker deposits into the affected tranche at a PPS that excludes the staged profit. When a keeper later reports the tranche, all pendingExcess is added to baselineAssets for the current share supply. The attacker then redeems after any unlock delay and receives principal plus a share of pre-deposit profit.",
+  "root_cause_key": "tranche_pending_excess_not_snapshotted_to_pre_report_supply",
+  "witness_path": "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/.sc-auditor-work/pocs/HS_AD_002.t.sol",
+  "verification_notes": "Foundry PoC passed with: forge test --contracts .sc-auditor-work/pocs/HS_AD_002.t.sol --match-test test_exploit_HS_AD_002 -vvv. The test stages 100e18 pendingExcess, deposits 100e18 after settlement, reports, and verifies the attacker redeems 150e18, capturing 50e18 of pre-deposit profit. Initial precise Solodit searches for pending-profit late-deposit cases returned no results; broader first-depositor inflation searches found analogous incomplete-asset-base share-pricing precedents."
+}

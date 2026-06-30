@@ -1,0 +1,82 @@
+{
+  "hotspot_id": "HS-AD-002",
+  "da_attack": {
+    "da_phase": "attack",
+    "da_verdict": "sustained",
+    "da_total_score": 0,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": -1,
+        "evidence": "Deposits can be blocked by the inherited tranche open/allow-list gate, Hook aggregate/rate limits, and report health checks, but these are configuration and magnitude bounds rather than an unconditional guard: when the tranche is open or the receiver is allowed, limits have headroom, and realized excess stays within the health-check band, a deposit can occur while pendingExcess is still excluded from liveAssets.",
+        "code_references": [
+          "src/TrancheStrategy.sol:136",
+          "src/Hook.sol:176",
+          "src/Hook.sol:298",
+          "lib/tokenized-strategy-periphery/src/Bases/HealthCheck/BaseHealthCheck.sol:189",
+          "lib/tokenized-strategy-periphery/src/Bases/HealthCheck/BaseHealthCheck.sol:160"
+        ]
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "The underlying TokenizedStrategy deposit and report entrypoints are nonReentrant, but the attack is an inter-transaction accounting/order gap between settlement, deposit, and later report realization; it does not rely on reentering a protected function.",
+        "code_references": [
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:518",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:1402"
+        ]
+      },
+      {
+        "dimension": "access_control",
+        "score": -1,
+        "evidence": "The attacker cannot call TrancheController.settle() or TrancheStrategy.report() directly because settlement/report are keeper-gated, while the profit capture step itself is an ordinary user deposit when tranche deposit gating permits it. This makes the exploit dependent on honest keeper timing or report liveness, not impossible under the DA privilege rule.",
+        "code_references": [
+          "src/TrancheController.sol:482",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:1402",
+          "lib/tokenized-strategy-periphery/src/Bases/Hooks/BaseHooks.sol:19",
+          "lib/tokenized-strategy-periphery/src/Bases/HealthCheck/BaseHealthCheck.sol:189"
+        ]
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The code and README document that pendingExcess is intentionally excluded from live NAV until report, but the README also states tranche aggregate deposit limits count live assets plus pending excess while Hook actually reads IVault(_target).totalAssets(); the documented behavior creates a risky accounting tradeoff rather than a safe no-impact design.",
+        "code_references": [
+          "src/TrancheController.sol:30",
+          "src/TrancheController.sol:447",
+          "src/TrancheStrategy.sol:101",
+          "src/Hook.sol:298",
+          "README.md:66",
+          "README.md:96"
+        ]
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": 1,
+        "evidence": "Profit capture scales with the attacker deposit and the staged pendingExcess: a same-size deposit after settlement but before report can buy shares at the old live NAV and later receive a pro-rata portion of already-staged profit. Hook rate limits and profit unlocking delay realization but do not make the expected value negative when pendingExcess is material.",
+        "code_references": [
+          "src/TrancheController.sol:511",
+          "src/TrancheController.sol:454",
+          "src/TrancheStrategy.sol:97",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:537",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:978"
+        ]
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "Concrete arithmetic sustains the path: with 100 assets/100 shares before settlement and 100 vault profit, settle() assigns 100 pendingExcess for a 10000 bps tranche while liveAssets remains 100. A later 100-asset deposit mints 100 shares at the old 1.0 PPS and raises baseline to 200. report() then realizes the pending 100 into baseline 300 for the now-current 200 shares, so after profit unlock the late depositor's 100 shares redeem for about 150 assets and capture about 50 assets of pre-deposit profit.",
+        "code_references": [
+          "src/TrancheController.sol:491",
+          "src/TrancheController.sol:511",
+          "src/TrancheController.sol:592",
+          "src/TrancheController.sol:454",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:537",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:966"
+        ]
+      }
+    ],
+    "da_reasoning": "No single guard makes the sequence impossible: access control and deposit/report guards reduce timing and configuration availability, while the accounting dry run shows deposits can be priced without pendingExcess and later share its realization. The DA total is sustained, so the hotspot should carry forward as a likely candidate."
+  },
+  "da_verdict": "sustained"
+}

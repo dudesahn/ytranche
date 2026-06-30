@@ -1,0 +1,80 @@
+{
+  "hotspot_id": "ED-001",
+  "da_attack": {
+    "da_phase": "attack",
+    "da_verdict": "sustained",
+    "da_total_score": -1,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": -1,
+        "evidence": "There is no guard that includes pendingExcess in tranche share pricing or blocks deposits while pendingExcess is nonzero. The main partial mitigation is operational: Keeper.settleAndReport() batches settle plus reports, but TrancheController.settle() is also an independently callable keeper function and Hook.depositCap() prices capacity from totalAssets/liveAssets that exclude pendingExcess.",
+        "code_references": [
+          "src/TrancheController.sol:482",
+          "src/periphery/Keeper.sol:19",
+          "src/periphery/Keeper.sol:25",
+          "src/TrancheStrategy.sol:136",
+          "src/Hook.sol:176"
+        ]
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "The attack does not require reentrancy; it uses an inter-transaction ordering gap between standalone settle(), user deposit, and later report(). Yearn TokenizedStrategy deposit/report reentrancy guards do not address this ordering.",
+        "code_references": [
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:518",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:1402",
+          "src/periphery/Keeper.sol:19"
+        ]
+      },
+      {
+        "dimension": "access_control",
+        "score": -1,
+        "evidence": "settle() and report() require keeper/governance authority, but the attacker only needs an honest keeper or integration to leave a standalone settlement pending before report. Once deposits are enabled, TokenizedStrategy.deposit is externally callable and TrancheStrategy.availableDepositLimit delegates to Hook.depositCap rather than checking pendingExcess.",
+        "code_references": [
+          "src/TrancheController.sol:482",
+          "src/periphery/Authorizer.sol:76",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:518",
+          "src/TrancheStrategy.sol:136",
+          "src/Hook.sol:176"
+        ]
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The delayed realization is documented as a profit-locking design: pendingExcess is excluded from live NAV until report. That makes this a risky tradeoff, not a safe-by-design dismissal, because the code does not snapshot staged excess to the pre-settlement share supply.",
+        "code_references": [
+          "src/TrancheController.sol:30",
+          "src/TrancheController.sol:67",
+          "src/TrancheController.sol:464",
+          "src/TrancheStrategy.sol:101"
+        ]
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": 0,
+        "evidence": "The opportunity is bounded by pendingExcess, deposit caps, rate limits, and any profit unlock duration, but if capacity exists the attacker can capture a pro-rata share of already-staged profit. No code-level cost check makes the trade unprofitable under all conditions.",
+        "code_references": [
+          "src/Hook.sol:176",
+          "src/Hook.sol:298",
+          "src/TrancheController.sol:510",
+          "src/TrancheController.sol:517",
+          "src/TrancheStrategy.sol:101"
+        ]
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "Foundry PoC ED001PendingExcessPoC stages 100e18 pendingExcess for A, shows A totalAssets remains 100e18, lets Bob deposit 100e18 for 100e18 shares, reports, and verifies Bob redeems about 150e18, capturing half of profit that existed before his deposit.",
+        "code_references": [
+          ".sc-auditor-work/pocs/ed001/ED001PendingExcessPoC.t.sol:135",
+          ".sc-auditor-work/pocs/ed001/ED001PendingExcessPoC.t.sol:141",
+          ".sc-auditor-work/pocs/ed001/ED001PendingExcessPoC.t.sol:149",
+          ".sc-auditor-work/pocs/ed001/ED001PendingExcessPoC.t.sol:156"
+        ]
+      }
+    ],
+    "da_reasoning": "No single check kills the attack: keeper-only settlement and optional keeper batching reduce likelihood, but standalone settle() can leave pendingExcess outside live NAV while deposits remain open. The local dry run confirms a profitable stale-NAV deposit when capacity exists, so DA sustains the hotspot at Likely confidence."
+  },
+  "da_verdict": "sustained"
+}

@@ -1,0 +1,186 @@
+{
+  "title": "Deposits can capture settlement profit staged outside live tranche NAV",
+  "severity": "HIGH",
+  "confidence": "Likely",
+  "source": "manual",
+  "category": "design_tradeoff",
+  "affected_files": [
+    "src/TrancheController.sol",
+    "src/TrancheStrategy.sol",
+    "src/Hook.sol",
+    "src/periphery/Keeper.sol"
+  ],
+  "affected_lines": {
+    "start": 510,
+    "end": 518
+  },
+  "description": "TrancheController.settle() records profitable settlement surplus into each tranche's pendingExcess, while liveAssets() and TrancheStrategy._strategyTotalAssets() continue to report only baselineAssets plus target accrual until the tranche report calls realizeExcess(). Because standalone settle() is externally callable by a keeper and user deposits price shares through totalAssets/liveAssets during the gap, a depositor can enter after profit has already been staged but before it is realized, receive shares at stale NAV, and then share in that old profit after report moves pendingExcess into baselineAssets.",
+  "evidence_sources": [
+    {
+      "type": "static_analysis",
+      "tool": "manual",
+      "detector_id": "ED-001-local-anchor",
+      "detail": "src/TrancheController.sol:510-514 adds each tranche's profit share to pendingExcess, and src/TrancheController.sol:592-598 computes live NAV from baselineAssets and target accrual without pendingExcess."
+    },
+    {
+      "type": "static_analysis",
+      "tool": "manual",
+      "detector_id": "ED-001-share-pricing",
+      "detail": "src/TrancheStrategy.sol:97-106 uses CONTROLLER.liveAssets for totalAssets and only realizes pendingExcess during report; src/Hook.sol:176-180 and 298-302 use totalAssets-based caps that also exclude pendingExcess before report."
+    },
+    {
+      "type": "static_analysis",
+      "tool": "manual",
+      "detector_id": "ED-001-window",
+      "detail": "src/periphery/Keeper.sol:19-25 provides an atomic helper, but src/TrancheController.sol:482 leaves standalone settle() callable by authorized keepers, so the non-atomic state is a reachable protocol state."
+    }
+  ],
+  "exploit_sketch": {
+    "attacker": "Unprivileged depositor monitoring for a standalone keeper settlement before the affected tranche has reported.",
+    "capabilities": [
+      "Hold underlying assets",
+      "Call deposit or mint on an open tranche",
+      "Wait until a keeper report realizes pendingExcess",
+      "Redeem or withdraw after profit unlock conditions permit"
+    ],
+    "preconditions": [
+      "A keeper or integration calls TrancheController.settle() without atomically reporting the affected tranche",
+      "The settlement records positive pendingExcess for that tranche",
+      "The tranche and main vault deposit caps/rate limits leave enough headroom for the attacker",
+      "The later tranche report succeeds and realizes pendingExcess"
+    ],
+    "tx_sequence": [
+      "Keeper calls TrancheController.settle(), which records surplus into tranches[tranche].pendingExcess",
+      "Attacker deposits into the affected tranche while totalAssets/liveAssets still exclude pendingExcess",
+      "Keeper reports the tranche, causing TrancheStrategy._harvestAndReport() to call CONTROLLER.realizeExcess()",
+      "Attacker redeems after realization/profit unlock and receives a pro-rata share of the pre-existing staged profit"
+    ],
+    "state_deltas": [
+      "settle(): tranches[tranche].pendingExcess increases by the tranche's excessShareBps share of pnl while baselineAssets is unchanged",
+      "deposit(): TokenizedStrategy mints shares using totalAssets backed by CONTROLLER.liveAssets; TrancheController.depositFromTranche then increases baselineAssets by the attacker's deposit",
+      "report(): realizeExcess sets pendingExcess to zero and adds the same amount to baselineAssets for the current shareholder set",
+      "redeem(): attacker burns shares priced against baselineAssets that now includes both their deposit and the old staged profit"
+    ],
+    "broken_invariant": "INV-004 documents pendingExcess exclusion until report, but the missing per-share snapshot means share issuance during that interval can redistribute pendingExcess away from pre-settlement holders; INV-006's totalClaims includes pendingExcess for controller accounting while ERC4626 share pricing does not.",
+    "numeric_example": "PoC config gives A 100% excess share. Alice deposits 100e18, the main vault gains 100e18, and settle records 100e18 pendingExcess while A totalAssets remains 100e18. Bob deposits 100e18 and receives 100e18 shares. After report realizes pendingExcess, Bob redeems those shares for about 150e18, capturing 50e18 of profit that accrued before his deposit.",
+    "same_fix_test": "A passing fix should make Bob receive no more than his 100e18 deposit in the same sequence by either including pendingExcess in tranche share pricing/deposit caps, blocking deposits while pendingExcess is nonzero, enforcing atomic settle-and-report, or snapshotting pendingExcess to the pre-settlement share supply."
+  },
+  "da_attack": {
+    "da_phase": "attack",
+    "da_verdict": "sustained",
+    "da_total_score": -1,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": -1,
+        "evidence": "There is no guard that includes pendingExcess in tranche share pricing or blocks deposits while pendingExcess is nonzero. The main partial mitigation is operational: Keeper.settleAndReport() batches settle plus reports, but TrancheController.settle() is also an independently callable keeper function and Hook.depositCap() prices capacity from totalAssets/liveAssets that exclude pendingExcess.",
+        "code_references": [
+          "src/TrancheController.sol:482",
+          "src/periphery/Keeper.sol:19",
+          "src/periphery/Keeper.sol:25",
+          "src/TrancheStrategy.sol:136",
+          "src/Hook.sol:176"
+        ]
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "The attack does not require reentrancy; it uses an inter-transaction ordering gap between standalone settle(), user deposit, and later report(). Yearn TokenizedStrategy deposit/report reentrancy guards do not address this ordering.",
+        "code_references": [
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:518",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:1402",
+          "src/periphery/Keeper.sol:19"
+        ]
+      },
+      {
+        "dimension": "access_control",
+        "score": -1,
+        "evidence": "settle() and report() require keeper/governance authority, but the attacker only needs an honest keeper or integration to leave a standalone settlement pending before report. Once deposits are enabled, TokenizedStrategy.deposit is externally callable and TrancheStrategy.availableDepositLimit delegates to Hook.depositCap rather than checking pendingExcess.",
+        "code_references": [
+          "src/TrancheController.sol:482",
+          "src/periphery/Authorizer.sol:76",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:518",
+          "src/TrancheStrategy.sol:136",
+          "src/Hook.sol:176"
+        ]
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The delayed realization is documented as a profit-locking design: pendingExcess is excluded from live NAV until report. That makes this a risky tradeoff, not a safe-by-design dismissal, because the code does not snapshot staged excess to the pre-settlement share supply.",
+        "code_references": [
+          "src/TrancheController.sol:30",
+          "src/TrancheController.sol:67",
+          "src/TrancheController.sol:464",
+          "src/TrancheStrategy.sol:101"
+        ]
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": 0,
+        "evidence": "The opportunity is bounded by pendingExcess, deposit caps, rate limits, and any profit unlock duration, but if capacity exists the attacker can capture a pro-rata share of already-staged profit. No code-level cost check makes the trade unprofitable under all conditions.",
+        "code_references": [
+          "src/Hook.sol:176",
+          "src/Hook.sol:298",
+          "src/TrancheController.sol:510",
+          "src/TrancheController.sol:517",
+          "src/TrancheStrategy.sol:101"
+        ]
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "Foundry PoC ED001PendingExcessPoC stages 100e18 pendingExcess for A, shows A totalAssets remains 100e18, lets Bob deposit 100e18 for 100e18 shares, reports, and verifies Bob redeems about 150e18, capturing half of profit that existed before his deposit.",
+        "code_references": [
+          ".sc-auditor-work/pocs/ed001/ED001PendingExcessPoC.t.sol:135",
+          ".sc-auditor-work/pocs/ed001/ED001PendingExcessPoC.t.sol:141",
+          ".sc-auditor-work/pocs/ed001/ED001PendingExcessPoC.t.sol:149",
+          ".sc-auditor-work/pocs/ed001/ED001PendingExcessPoC.t.sol:156"
+        ]
+      }
+    ],
+    "da_reasoning": "No single check kills the attack: keeper-only settlement and optional keeper batching reduce likelihood, but standalone settle() can leave pendingExcess outside live NAV while deposits remain open. The local dry run confirms a profitable stale-NAV deposit when capacity exists, so DA sustains the hotspot at Likely confidence."
+  },
+  "da_mitigation": [
+    {
+      "check": "guards",
+      "score": -1,
+      "evidence": "No share-pricing or deposit-block guard for pendingExcess; atomic Keeper.settleAndReport is only an operational mitigation."
+    },
+    {
+      "check": "reentrancy_protection",
+      "score": 0,
+      "evidence": "Reentrancy guards do not mitigate the separate-transaction settle/deposit/report ordering."
+    },
+    {
+      "check": "access_control",
+      "score": -1,
+      "evidence": "Keeper-only settle/report reduce likelihood, but the attacker path uses permissioned actions by honest keepers and unprivileged deposits."
+    },
+    {
+      "check": "by_design",
+      "score": 0,
+      "evidence": "Delayed realization is documented but is a risky tradeoff because pendingExcess is not snapshotted to existing shares."
+    },
+    {
+      "check": "economic_feasibility",
+      "score": 0,
+      "evidence": "Profit is bounded by caps and pendingExcess but remains positive when capacity exists."
+    },
+    {
+      "check": "dry_run",
+      "score": 1,
+      "evidence": "Foundry PoC demonstrates a 100e18 deposit redeeming for about 150e18 after old pendingExcess is realized."
+    }
+  ],
+  "status": "candidate",
+  "proof_type": "foundry_poc",
+  "independence_count": 1,
+  "benchmark_mode_visible": true,
+  "impact": "Existing tranche holders can be diluted out of settlement profit that economically accrued before a new depositor entered. The extractable value is the attacker's pro-rata share of pendingExcess realized after their deposit, bounded by deposit capacity, pendingExcess size, and profit unlock timing.",
+  "remediation": "Prevent share issuance and exits from using a NAV that excludes claimable pendingExcess. Practical options are to include pendingExcess in totalAssets/share pricing and deposit caps, block deposits/mints/withdrawals while pendingExcess is nonzero, force settle() to atomically report all affected tranches, or snapshot pendingExcess to the pre-settlement share supply.",
+  "attack_scenario": "A keeper calls standalone settle() after main-vault profit, recording 100e18 pendingExcess for a tranche. Before the tranche reports, an attacker deposits 100e18 and receives shares as if the tranche held only 100e18. When a keeper later reports, the 100e18 pendingExcess becomes baselineAssets for all current shares; the attacker redeems for about 150e18 and takes half of profit that belonged to pre-settlement holders.",
+  "root_cause_key": "pending_excess_not_snapshotted_to_pre_report_supply",
+  "witness_path": "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/.sc-auditor-work/pocs/ed001/ED001PendingExcessPoC.t.sol",
+  "verification_notes": "Proof command passed: forge test --contracts .sc-auditor-work/pocs/ed001 --match-contract ED001PendingExcessPoC --match-test test_exploit_ED_001_depositCapturesPendingExcess -vvv. An initial Setup-based PoC was blocked by missing vyper for the repository's Vyper Yearn vault harness, so the final witness uses a Solidity-only mock main vault while exercising production TrancheController, TrancheStrategy, Hook, and Authorizer. Solodit contrastive searches for matching confirmed and false-positive delayed-profit patterns returned empty result sets, with no timeout."
+}

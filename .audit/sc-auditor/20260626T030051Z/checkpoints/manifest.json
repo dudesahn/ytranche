@@ -1,0 +1,95 @@
+{
+  "phases": {
+    "resolve_input": {
+      "status": "complete",
+      "timestamp": "2026-06-26T00:06:49Z"
+    },
+    "setup": {
+      "status": "complete",
+      "timestamp": "2026-06-26T00:12:00.378Z"
+    },
+    "map": {
+      "status": "complete",
+      "timestamp": "2026-06-26T00:32:00Z"
+    },
+    "hunt": {
+      "status": "complete",
+      "timestamp": "2026-06-26T01:21:48Z"
+    },
+    "attack": {
+      "status": "complete",
+      "timestamp": "2026-06-26T02:09:01Z",
+      "completed": [
+        "ED-001",
+        "HS-AD-001",
+        "HS-AD-002",
+        "HS-AE-001",
+        "HS-CB-001",
+        "HS-CB-002",
+        "ED-003",
+        "HS-AE-002",
+        "HS-CB-003",
+        "HS-SC-003",
+        "HS-TOS-001",
+        "HS-TOS-002",
+        "HS-TOS-003",
+        "HS-AE-004",
+        "HS-CB-004",
+        "HS-TOS-004"
+      ],
+      "pending": []
+    },
+    "verify": {
+      "status": "complete",
+      "timestamp": "2026-06-26T02:57:04Z",
+      "completed": [
+        "ED-001",
+        "HS-AD-001",
+        "HS-AD-002",
+        "HS-AE-001",
+        "HS-CB-001",
+        "HS-CB-002",
+        "ED-003",
+        "HS-AE-002",
+        "HS-CB-003",
+        "HS-SC-003",
+        "HS-TOS-001",
+        "HS-TOS-002",
+        "HS-TOS-003",
+        "HS-AE-004",
+        "HS-CB-004",
+        "HS-TOS-004"
+      ],
+      "pending": []
+    },
+    "judge": {
+      "status": "complete",
+      "timestamp": "2026-06-26T02:57:33Z",
+      "completed": [
+        "ED-001",
+        "HS-AD-001",
+        "HS-AD-002",
+        "HS-AE-001",
+        "HS-CB-001",
+        "HS-CB-002",
+        "ED-003",
+        "HS-AE-002",
+        "HS-CB-003",
+        "HS-SC-003",
+        "HS-TOS-001",
+        "HS-TOS-002",
+        "HS-TOS-003",
+        "HS-AE-004",
+        "HS-CB-004",
+        "HS-TOS-004"
+      ],
+      "pending": []
+    },
+    "report": {
+      "status": "complete",
+      "timestamp": "2026-06-26T03:01:08Z",
+      "report_path": ".audit/sc-auditor/20260626T030051Z/REPORT.md",
+      "bundle_path": ".audit/sc-auditor/20260626T030051Z"
+    }
+  }
+}

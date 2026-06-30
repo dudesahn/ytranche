@@ -1,0 +1,199 @@
+{
+  "title": "Pre-settlement tranche exits can shift junior-first losses to senior holders",
+  "severity": "HIGH",
+  "confidence": "Likely",
+  "source": "manual",
+  "category": "design_tradeoff",
+  "affected_files": [
+    "src/TrancheController.sol",
+    "src/TrancheStrategy.sol",
+    "src/Hook.sol",
+    "src/LockedTrancheStrategy.sol"
+  ],
+  "affected_lines": {
+    "start": 413,
+    "end": 437
+  },
+  "description": "Tranche withdrawals are gated by tranche baseline, Hook rate limits, optional locked-tranche cooldowns, and main-vault deliverable liquidity, but they do not force settlement or cap the exit by post-waterfall trancheCoverage. When backingAssets is already below total tranche claims before keeper settlement, a junior or equity holder can redeem before settle(), causing TrancheController.withdrawFromTranche to debit only that tranche's baseline and pull assets from the main vault. The later settle() computes loss against the remaining claims, so the withdrawn first-loss tranche no longer absorbs the loss it would have absorbed under the junior-first waterfall.",
+  "evidence_sources": [
+    {
+      "type": "static_analysis",
+      "tool": "manual-code-review",
+      "detector_id": "",
+      "checklist_item_id": "",
+      "solodit_slug": "",
+      "detail": "TrancheController.withdrawFromTranche accrues and debits only msg.sender baselineAssets, then redeems from VAULT; it does not call settle(), backingAssets(), totalClaims(), or trancheCoverage()."
+    },
+    {
+      "type": "static_analysis",
+      "tool": "manual-code-review",
+      "detector_id": "",
+      "checklist_item_id": "",
+      "solodit_slug": "",
+      "detail": "Hook.withdrawCap returns min(rateLimitAvailable, CONTROLLER.vaultMaxWithdraw()), so the withdrawal gate is shared liquidity/rate-limit based rather than tranche-priority coverage based."
+    },
+    {
+      "type": "static_analysis",
+      "tool": "foundry_poc",
+      "detector_id": "",
+      "checklist_item_id": "",
+      "solodit_slug": "",
+      "detail": "The Foundry PoC at .sc-auditor-work/pocs/HS-AE-001_poc.t.sol passes and demonstrates a 50-asset loss shifting from junior to senior after a junior pre-settlement exit."
+    }
+  ],
+  "exploit_sketch": {
+    "attacker": "Unprivileged junior or equity tranche share holder whose shares are withdrawable under the tranche's normal withdrawal policy.",
+    "capabilities": [
+      "hold or acquire junior/equity tranche shares",
+      "call redeem or withdraw during an unsettled deficit window",
+      "wait for cooldown/window if using LockedTrancheStrategy"
+    ],
+    "preconditions": [
+      "a deficit exists before settlement, e.g. backingAssets is below total live tranche claims",
+      "the attacker's tranche has baselineAssets or liveAssets remaining",
+      "Hook withdrawRateLimit for the tranche and CONTROLLER.vaultMaxWithdraw allow a non-zero exit",
+      "for locked tranches, the holder's cooldown has matured and the withdrawal window is open"
+    ],
+    "tx_sequence": [
+      "attacker calls redeem or withdraw on the junior/equity tranche before keeper settlement",
+      "TokenizedStrategy calls TrancheStrategy._freeFunds, which calls CONTROLLER.withdrawFromTranche",
+      "withdrawFromTranche accrues and debits only the caller tranche baseline, then redeems main-vault shares and transfers received assets to the tranche strategy",
+      "keeper later calls settle()",
+      "settle() applies the remaining loss to tranches still holding claims, even though the withdrawn tranche would have absorbed the loss first"
+    ],
+    "state_deltas": [
+      "attacker tranche baselineAssets decreases by the requested amount before any coverage check",
+      "controller main-vault shares and vaultAssets decrease as assets are redeemed",
+      "attacker receives assets and burns tranche shares through the strategy withdrawal",
+      "later settle reduces pendingExcess or baselineAssets of remaining tranches and freezes any tranche that absorbs loss"
+    ],
+    "broken_invariant": "INV-005: Loss settlement consumes reserve assets first, then tranche claims from junior to senior; pre-settlement withdrawal lets a junior/equity claim leave before the loss waterfall is applied.",
+    "numeric_example": "Senior baseline 100, junior baseline 100, reserve 0, vaultAssets 150. Junior withdraws 100 before settlement, leaving junior baseline 0 and vaultAssets 50. settle() then applies the 50 loss to senior. Without the withdrawal, settle() would have applied the 50 loss to junior first.",
+    "same_fix_test": "Before allowing tranche exits, force settlement or cap withdrawable assets to the tranche's current trancheCoverage covered amount after senior claims and pending losses."
+  },
+  "da_attack": {
+    "da_phase": "attack",
+    "da_verdict": "sustained",
+    "da_total_score": 2,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": 0,
+        "evidence": "The withdrawal path has amount, rate-limit, and optional cooldown gates, but no guard forces or simulates settlement and no guard compares the withdrawing tranche's claim to trancheCoverage before debiting baselineAssets and redeeming from the main vault.",
+        "code_references": [
+          "src/TrancheController.sol:413",
+          "src/TrancheController.sol:421",
+          "src/TrancheController.sol:426",
+          "src/Hook.sol:183",
+          "src/Hook.sol:189",
+          "src/LockedTrancheStrategy.sol:130"
+        ]
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "The path does not require reentrancy. TrancheController debits baseline before the external vault redeem and final asset transfer, but that ordering does not enforce the junior-first waterfall before a normal exit.",
+        "code_references": [
+          "src/TrancheController.sol:426",
+          "src/TrancheController.sol:430",
+          "src/TrancheController.sol:433",
+          "src/TrancheController.sol:436"
+        ]
+      },
+      {
+        "dimension": "access_control",
+        "score": 0,
+        "evidence": "The tranche strategy is designed for atomic user withdrawals and its _freeFunds hook calls CONTROLLER.withdrawFromTranche. TrancheController.withdrawFromTranche is onlyTranche, but that is reached honestly through the registered tranche strategy; the keeper-only settle function is not required before withdrawal.",
+        "code_references": [
+          "src/TrancheStrategy.sol:17",
+          "src/TrancheStrategy.sol:93",
+          "src/TrancheController.sol:86",
+          "src/TrancheController.sol:413",
+          "src/TrancheController.sol:482"
+        ]
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "Source comments document that holders can always exit, solvency is not a Hook-level exit gate, and the reserve is a settlement-time backstop rather than a redemption source. That is a documented risky tradeoff because it leaves pre-settlement exits outside the waterfall.",
+        "code_references": [
+          "src/Hook.sol:22",
+          "src/Hook.sol:25",
+          "src/Hook.sol:184",
+          "src/Hook.sol:187",
+          "src/TrancheController.sol:410",
+          "src/TrancheController.sol:475"
+        ]
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": 1,
+        "evidence": "A holder of a tranche expected to absorb the next loss can avoid that loss by exiting before the keeper settles, limited only by configured rate limits, optional cooldown maturity, and main-vault deliverable liquidity. The benefit is the avoided waterfall loss shifted to remaining tranches.",
+        "code_references": [
+          "src/Hook.sol:189",
+          "src/LockedTrancheStrategy.sol:137",
+          "src/LockedTrancheStrategy.sol:140",
+          "src/LockedTrancheStrategy.sol:142",
+          "src/TrancheController.sol:430",
+          "src/TrancheController.sol:531"
+        ]
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "With senior baseline 100, junior baseline 100, reserve 0, and vaultAssets 150, junior withdrawal of 100 debits junior baseline to 0 and redeems 100 from the main vault, leaving vaultAssets 50. Later settle sees only senior claim 100, so the remaining 50 loss is imposed on senior; without the pre-settlement withdrawal, the 50 loss would be absorbed by junior first.",
+        "code_references": [
+          "src/TrancheController.sol:352",
+          "src/TrancheController.sol:413",
+          "src/TrancheController.sol:426",
+          "src/TrancheController.sol:494",
+          "src/TrancheController.sol:531",
+          "src/TrancheController.sol:546"
+        ]
+      }
+    ],
+    "da_reasoning": "No single guard makes the attack impossible: exits are intentionally bounded by liquidity and rate/cooldown policy rather than settlement coverage. A concrete dry run shows a junior holder can exit before settlement and leave the junior-first loss to remaining tranches."
+  },
+  "da_mitigation": [
+    {
+      "check": "guards",
+      "score": 0,
+      "evidence": "Amount, rate-limit, and optional cooldown gates exist, but no settlement or trancheCoverage gate exists on withdrawal."
+    },
+    {
+      "check": "reentrancy_protection",
+      "score": 0,
+      "evidence": "Reentrancy protections do not affect this normal-order exit path."
+    },
+    {
+      "check": "access_control",
+      "score": 0,
+      "evidence": "The external tranche withdrawal path is callable by ordinary share holders and reaches the onlyTranche controller hook honestly."
+    },
+    {
+      "check": "by_design",
+      "score": 0,
+      "evidence": "Source comments document always-exit and settlement-time solvency behavior, making this a risky tradeoff rather than a hidden guard."
+    },
+    {
+      "check": "economic_feasibility",
+      "score": 1,
+      "evidence": "The attacker profits by avoiding an imminent tranche loss, subject to rate/cooldown/liquidity constraints."
+    },
+    {
+      "check": "dry_run",
+      "score": 1,
+      "evidence": "A 100 senior/100 junior/150 backing scenario shifts 50 of junior-first loss to senior after a junior pre-settlement withdrawal."
+    }
+  ],
+  "status": "candidate",
+  "proof_type": "foundry_poc",
+  "independence_count": 1,
+  "benchmark_mode_visible": true,
+  "impact": "A junior or equity tranche holder can avoid losses that should be absorbed first by their tranche and shift those losses to remaining tranches, including more senior holders, whenever a deficit exists before keeper settlement and withdrawal caps allow exit.",
+  "remediation": "Force settlement before tranche withdrawals that can affect coverage, or compute per-tranche withdraw caps from current backingAssets and trancheCoverage so junior/equity tranches cannot withdraw more than their post-waterfall covered amount. The Hook/controller cap should include reserve and senior-claim priority semantics, not only shared vault liquidity.",
+  "attack_scenario": "After a main-vault loss or target accrual creates backingAssets below totalClaims, a junior holder waits for any cooldown to mature and calls withdraw/redeem before the keeper calls settle(). Hook permits the exit because vaultMaxWithdraw and rate limit are sufficient. withdrawFromTranche debits the junior baseline and redeems assets. When settle() runs later, the junior tranche has no remaining claim to absorb the loss, so the loss is applied to remaining tranches.",
+  "root_cause_key": "tranche-withdrawal-without-pre-settlement-coverage-cap",
+  "witness_path": "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/.sc-auditor-work/pocs/HS-AE-001_poc.t.sol",
+  "verification_notes": "Foundry proof passed with: forge test --contracts .sc-auditor-work/pocs/HS-AE-001_poc.t.sol --match-test test_exploit_HS_AE_001 -vvv. Solodit contrastive searches for matching confirmed and invalid/disputed precedents returned no results, so no Solodit references were added."
+}

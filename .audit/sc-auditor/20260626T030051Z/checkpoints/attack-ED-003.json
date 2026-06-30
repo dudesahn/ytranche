@@ -1,0 +1,192 @@
+{
+  "title": "Tranche withdraw limit overstates zero-loss exit capacity under latent main-vault loss",
+  "severity": "LOW",
+  "confidence": "Likely",
+  "source": "manual",
+  "category": "economic_differential",
+  "affected_files": [
+    "src/Hook.sol",
+    "src/TrancheController.sol",
+    "src/TrancheStrategy.sol",
+    "src/libraries/VaultV3WithdrawLimit.sol"
+  ],
+  "affected_lines": {
+    "start": 183,
+    "end": 190
+  },
+  "description": "TrancheStrategy.availableWithdrawLimit delegates to Hook.withdrawCap, which caps tranche exits by the tranche's rolling bucket and TrancheController.vaultMaxWithdraw. The controller computes vaultMaxWithdraw with VAULT.maxRedeem(address(this)), whose Yearn V3 default max_loss is MAX_BPS, so the cap reflects loss-tolerant redemption capacity. The main vault direct hook path has a separate maxLoss-aware available_withdraw_limit using VaultV3WithdrawLimit.maxWithdraw, but tranche withdrawals cannot pass the caller's maxLoss into Hook.withdrawCap. Under a latent main-vault loss, the direct vault zero-loss limit can be 0 while the tranche still advertises the full loss-tolerant amount; a zero-loss tranche withdrawal then reverts in TokenizedStrategy._withdraw after the controller receives less than requested, and a high-maxLoss caller receives the under-delivered amount.",
+  "evidence_sources": [
+    {
+      "type": "static_analysis",
+      "tool": "manual",
+      "detector_id": "ED-003",
+      "detail": "Hook.withdrawCap returns min(rateLimitAvailable, CONTROLLER.vaultMaxWithdraw()) without receiving owner, maxLoss, or strategy queue inputs."
+    },
+    {
+      "type": "static_analysis",
+      "tool": "manual",
+      "detector_id": "ED-003",
+      "detail": "TrancheController.vaultMaxWithdraw converts VAULT.maxRedeem(address(this)) to assets, which uses the main vault redeem default loss tolerance rather than the loss-aware withdraw limit."
+    },
+    {
+      "type": "static_analysis",
+      "tool": "manual",
+      "detector_id": "ED-003",
+      "detail": "TrancheController.withdrawFromTranche redeems main-vault shares and transfers only the assets actually received to the tranche."
+    },
+    {
+      "type": "static_analysis",
+      "tool": "manual",
+      "detector_id": "ED-003",
+      "detail": "VaultV3WithdrawLimit.maxWithdraw shows the direct main-vault hook can account for maxLoss and queue-dependent liquidity, but that path is not used by Hook.withdrawCap for tranches."
+    }
+  ],
+  "exploit_sketch": {
+    "attacker": "No profitable attacker is required; the failure is triggered by a tranche holder or integrator during a latent main-vault loss state.",
+    "capabilities": [
+      "Hold tranche shares",
+      "Call maxWithdraw/withdraw/redeem on the tranche strategy",
+      "Choose maxLoss for the non-standard Yearn withdrawal overload"
+    ],
+    "preconditions": [
+      "The controller owns main-vault shares for the tranche system",
+      "The main vault has latent or unprocessed strategy loss so maxWithdraw(owner, 0) is lower than maxRedeem(owner) with default MAX_BPS loss tolerance",
+      "Hook withdraw rate limit for the tranche is high enough not to be the binding cap"
+    ],
+    "tx_sequence": [
+      "A tranche user or integrator queries ITokenizedStrategy(tranche).maxWithdraw(user, 0)",
+      "TrancheStrategy.availableWithdrawLimit calls hook.withdrawCap(tranche)",
+      "Hook.withdrawCap calls controller.vaultMaxWithdraw, which uses the loss-tolerant main-vault maxRedeem default",
+      "The user calls withdraw(advertisedAmount, receiver, owner, 0)",
+      "TrancheController.withdrawFromTranche redeems main-vault shares and receives less than requested",
+      "TokenizedStrategy._withdraw observes the shortfall and reverts with too much loss; if maxLoss is 10000, it burns the full shares and transfers only the under-delivered amount"
+    ],
+    "state_deltas": [
+      "On the reverting zero-loss path, all state changes roll back and the user only loses gas",
+      "On the full-loss-tolerant path, controller tranche.baselineAssets is debited by the requested amount, main-vault shares are redeemed, and the tranche receives only the actual assets delivered",
+      "TokenizedStrategy burns the user's tranche shares and reduces lastTotalAssets by assets plus loss"
+    ],
+    "broken_invariant": "INV-010: Tranche and main-vault withdrawal availability is bounded by rolling withdrawal buckets and main-vault deliverable liquidity.",
+    "numeric_example": "With 100e18 tranche assets and a 10 percent latent main-vault loss, mainVault.maxWithdraw(controller, 0) is 0 while tranche.maxWithdraw(user, 0) is 100e18. withdraw(100e18, maxLoss=0) reverts; withdraw(100e18, maxLoss=10000) burns 100e18 shares and returns 90e18 assets.",
+    "same_fix_test": "Compute the tranche cap from a conservative loss-aware main-vault limit, for example VAULT.maxWithdraw(address(this), 0) or an equivalent queue-aware no-loss helper, so tranche.maxWithdraw(user, 0) returns 0 in the latent-loss case proven by the PoC."
+  },
+  "da_attack": {
+    "da_phase": "attack",
+    "da_verdict": "sustained",
+    "da_total_score": -1,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": -1,
+        "evidence": "TokenizedStrategy enforces maxLoss after _freeFunds by reverting when the actual loss exceeds the caller's bound, but this happens after TrancheStrategy.availableWithdrawLimit admitted the amount and therefore only prevents under-delivery, not the cap overstatement.",
+        "code_references": [
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:1155",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:1170",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:1173",
+          "src/TrancheStrategy.sol:148",
+          "src/TrancheStrategy.sol:157"
+        ]
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "TokenizedStrategy withdraw and redeem are nonReentrant, but the hotspot is a view/action limit mismatch rather than a reentrancy path; the modifier does not make the advertised cap maxLoss-aware.",
+        "code_references": [
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:603",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:655"
+        ]
+      },
+      {
+        "dimension": "access_control",
+        "score": 0,
+        "evidence": "The controller withdrawal is gated to registered tranche contracts, but any tranche holder can call the public TokenizedStrategy withdraw/redeem and maxWithdraw surfaces that route through that registered tranche.",
+        "code_references": [
+          "src/TrancheController.sol:86",
+          "src/TrancheController.sol:413",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:598",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:650"
+        ]
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The Yearn TokenizedStrategy layer explicitly documents that strategy maxWithdraw/maxRedeem ignore maxLoss, and TrancheController documents that redeemed loss is passed through to the caller's maxLoss. This is a risky design tradeoff here because the main vault direct path can compute a loss-aware limit and the tranche cap does not.",
+        "code_references": [
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:829",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:854",
+          "src/TrancheController.sol:404",
+          "src/TrancheController.sol:410",
+          "lib/yearn-vaults-v3/contracts/VaultV3.vy:2087",
+          "lib/yearn-vaults-v3/contracts/VaultV3.vy:2106"
+        ]
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": -1,
+        "evidence": "The path requires a latent or unprocessed main-vault loss and does not yield attacker profit. The practical impact is failed zero-loss withdrawals, gas loss, or a user/integrator accepting an under-delivering withdrawal by setting high maxLoss.",
+        "code_references": [
+          "src/TrancheController.sol:428",
+          "src/TrancheController.sol:436",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:1170",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:1178"
+        ]
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "Foundry PoC proves a 10 percent latent main-vault loss makes the direct vault zero-loss limit 0 while the tranche still advertises 100e18; withdraw(maxLoss=0) reverts and withdraw(maxLoss=10000) burns 100e18 shares for 90e18 assets.",
+        "code_references": [
+          ".sc-auditor-work/pocs/ed003/ED003WithdrawCapLossBound.t.sol:132",
+          ".sc-auditor-work/pocs/ed003/ED003WithdrawCapLossBound.t.sol:134",
+          ".sc-auditor-work/pocs/ed003/ED003WithdrawCapLossBound.t.sol:135",
+          ".sc-auditor-work/pocs/ed003/ED003WithdrawCapLossBound.t.sol:143",
+          ".sc-auditor-work/pocs/ed003/ED003WithdrawCapLossBound.t.sol:146",
+          ".sc-auditor-work/pocs/ed003/ED003WithdrawCapLossBound.t.sol:149"
+        ]
+      }
+    ],
+    "da_reasoning": "No single guard kills the hotspot: maxLoss protects low-loss callers by reverting, but the tranche availability surface remains loss-tolerant and can over-advertise zero-loss withdrawability. The exploitability is limited because there is no attacker profit and loss-taking callers must permit the loss."
+  },
+  "da_mitigation": [
+    {
+      "check": "guards",
+      "score": -1,
+      "evidence": "maxLoss enforcement reverts under-delivery above the caller bound but does not make the advertised cap conservative."
+    },
+    {
+      "check": "reentrancy_protection",
+      "score": 0,
+      "evidence": "nonReentrant is present on TokenizedStrategy withdraw/redeem but is not relevant to this cap mismatch."
+    },
+    {
+      "check": "access_control",
+      "score": 0,
+      "evidence": "public tranche holder surfaces can reach the path; onlyTranche only restricts direct controller access."
+    },
+    {
+      "check": "by_design",
+      "score": 0,
+      "evidence": "maxLoss-blind strategy max functions are documented, but the tranche integration creates a risky mismatch with the main-vault direct hook."
+    },
+    {
+      "check": "economic_feasibility",
+      "score": -1,
+      "evidence": "requires a latent main-vault loss and offers no direct attacker profit."
+    },
+    {
+      "check": "dry_run",
+      "score": 1,
+      "evidence": "PoC reproduced the mismatch and the zero-loss revert."
+    }
+  ],
+  "status": "candidate",
+  "proof_type": "foundry_poc",
+  "independence_count": 1,
+  "benchmark_mode_visible": true,
+  "impact": "Zero-loss tranche exits can be over-advertised during latent main-vault loss states, causing failed withdrawals for conservative callers and under-delivery for callers that explicitly tolerate the loss. No profitable attacker path was identified.",
+  "remediation": "Make Hook.withdrawCap or TrancheController.vaultMaxWithdraw conservative with respect to losses, for example by using the main vault's maxWithdraw(address(this), 0) or an equivalent maxLoss-aware helper. If loss-tolerant caps are intentionally desired, expose a separate loss-tolerant preview and keep the ERC4626-style maxWithdraw path no-loss conservative.",
+  "attack_scenario": "A tranche holder has 100e18 withdrawable shares while the main vault has a latent 10 percent loss. The main vault direct zero-loss maxWithdraw for the controller is 0, but the tranche advertises 100e18 because controller.vaultMaxWithdraw uses loss-tolerant maxRedeem. The holder's withdraw(100e18, maxLoss=0) reverts with too much loss; with maxLoss=10000 the same advertised amount burns 100e18 shares and transfers 90e18 assets.",
+  "root_cause_key": "tranche_withdraw_cap_uses_loss_tolerant_vault_max_redeem",
+  "witness_path": ".sc-auditor-work/pocs/ed003/ED003WithdrawCapLossBound.t.sol",
+  "verification_notes": "PoC command passed: forge test --contracts .sc-auditor-work/pocs/ed003 --match-test test_exploit_ED003_trancheCapIgnoresCallerLossBound -vvv. Result: 1 test passed, 0 failed. Initial setup-based PoC compiled but could not run because vyper was not installed; rewritten PoC uses a local mock vault to exercise production TrancheStrategy, TrancheController, and Hook logic. Solodit contrastive searches for confirmed and disputed maxWithdraw/maxLoss patterns returned no results."
+}

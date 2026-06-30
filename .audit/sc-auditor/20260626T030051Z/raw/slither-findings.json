@@ -1,0 +1,1029 @@
+[
+  {
+    "title": "incorrect-equality",
+    "severity": "MEDIUM",
+    "confidence": "Confirmed",
+    "source": "slither",
+    "category": "accounting_entitlement",
+    "affected_files": [
+      "src/libraries/VaultV3WithdrawLimit.sol"
+    ],
+    "affected_lines": {
+      "start": 17,
+      "end": 71
+    },
+    "description": "VaultV3WithdrawLimit.maxWithdraw(IVault,address,uint256,address[]) (src/libraries/VaultV3WithdrawLimit.sol#17-71) uses a dangerous strict equality:\n\t- toWithdraw == 0 (src/libraries/VaultV3WithdrawLimit.sol#56)\n",
+    "detector_id": "incorrect-equality",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "incorrect-equality"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "incorrect-equality",
+    "severity": "MEDIUM",
+    "confidence": "Confirmed",
+    "source": "slither",
+    "category": "accounting_entitlement",
+    "affected_files": [
+      "src/LockedTrancheStrategy.sol"
+    ],
+    "affected_lines": {
+      "start": 130,
+      "end": 146
+    },
+    "description": "LockedTrancheStrategy.availableWithdrawLimit(address) (src/LockedTrancheStrategy.sol#130-146) uses a dangerous strict equality:\n\t- cooldown.shares == 0 (src/LockedTrancheStrategy.sol#138)\n",
+    "detector_id": "incorrect-equality",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "incorrect-equality"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "incorrect-equality",
+    "severity": "MEDIUM",
+    "confidence": "Confirmed",
+    "source": "slither",
+    "category": "accounting_entitlement",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_lines": {
+      "start": 593,
+      "end": 598
+    },
+    "description": "TrancheController._liveAssetsView(TrancheController.Tranche) (src/TrancheController.sol#593-598) uses a dangerous strict equality:\n\t- dt == 0 (src/TrancheController.sol#596)\n",
+    "detector_id": "incorrect-equality",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "incorrect-equality"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "incorrect-equality",
+    "severity": "MEDIUM",
+    "confidence": "Confirmed",
+    "source": "slither",
+    "category": "accounting_entitlement",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_lines": {
+      "start": 220,
+      "end": 230
+    },
+    "description": "TrancheController.setReserveVault(address) (src/TrancheController.sol#220-230) uses a dangerous strict equality:\n\t- require(bool,string)(reserveVault.balanceOf(address(this)) == 0,reserve not empty) (src/TrancheController.sol#225)\n",
+    "detector_id": "incorrect-equality",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "incorrect-equality"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "incorrect-equality",
+    "severity": "MEDIUM",
+    "confidence": "Confirmed",
+    "source": "slither",
+    "category": "accounting_entitlement",
+    "affected_files": [
+      "src/LockedTrancheStrategy.sol"
+    ],
+    "affected_lines": {
+      "start": 214,
+      "end": 232
+    },
+    "description": "LockedTrancheStrategy._preTransferHook(address,address,uint256) (src/LockedTrancheStrategy.sol#214-232) uses a dangerous strict equality:\n\t- cooldown.shares == 0 (src/LockedTrancheStrategy.sol#224)\n",
+    "detector_id": "incorrect-equality",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "incorrect-equality"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "incorrect-equality",
+    "severity": "MEDIUM",
+    "confidence": "Confirmed",
+    "source": "slither",
+    "category": "accounting_entitlement",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_lines": {
+      "start": 482,
+      "end": 563
+    },
+    "description": "TrancheController.settle() (src/TrancheController.sol#482-563) uses a dangerous strict equality:\n\t- loss == 0 (src/TrancheController.sol#535)\n",
+    "detector_id": "incorrect-equality",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "incorrect-equality"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "reentrancy-no-eth",
+    "severity": "MEDIUM",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "reentrancy",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_lines": {
+      "start": 482,
+      "end": 563
+    },
+    "description": "Reentrancy in TrancheController.settle() (src/TrancheController.sol#482-563):\n\tExternal calls:\n\t- drawn = _drawReserveToMain(fromReserve) (src/TrancheController.sol#527)\n\t\t- reserveVault.redeem(sharesToRedeem,address(this),address(this)) (src/TrancheController.sol#578)\n\t\t- VAULT.deposit(received,address(this)) (src/TrancheController.sol#583)\n\tState variables written after the call(s):\n\t- tranche_scope_4.pendingExcess -= fromPending (src/TrancheController.sol#542)\n\tTrancheController.tranches (src/TrancheController.sol#128) can be used in cross function reentrancies:\n\t- TrancheController._registerTrancheAt(address,uint16,uint16,uint256) (src/TrancheController.sol#188-214)\n\t- TrancheController._totalExcessShareBpsExcluding(address) (src/TrancheController.sol#608-615)\n\t- TrancheController.depositFromTranche(uint256) (src/TrancheController.sol#391-402)\n\t- TrancheController.isFrozen(address) (src/TrancheController.sol#310-312)\n\t- TrancheController.isTranche(address) (src/TrancheController.sol#306-308)\n\t- TrancheController.liveAssets(address) (src/TrancheController.sol#316-320)\n\t- TrancheController.onlyTranche() (src/TrancheController.sol#86-89)\n\t- TrancheController.pendingExcess(address) (src/TrancheController.sol#324-326)\n\t- TrancheController.realizeExcess() (src/TrancheController.sol#447-458)\n\t- TrancheController.setTrancheExcessShareBps(address,uint16) (src/TrancheController.sol#245-253)\n\t- TrancheController.setTrancheTargetBps(address,uint16) (src/TrancheController.sol#234-242)\n\t- TrancheController.settle() (src/TrancheController.sol#482-563)\n\t- TrancheController.totalClaims() (src/TrancheController.sol#352-358)\n\t- TrancheController.trancheCoverage(address) (src/TrancheController.sol#363-381)\n\t- TrancheController.tranches (src/TrancheController.sol#128)\n\t- TrancheController.unfreeze(address) (src/TrancheController.sol#256-264)\n\t- TrancheController.withdrawFromTranche(uint256) (src/TrancheController.sol#413-437)\n\t- tranche_scope_4.baselineAssets -= fromBaseline (src/TrancheController.sol#548)\n\tTrancheController.tranches (src/TrancheController.sol#128) can be used in cross function reentrancies:\n\t- TrancheController._registerTrancheAt(address,uint16,uint16,uint256) (src/TrancheController.sol#188-214)\n\t- TrancheController._totalExcessShareBpsExcluding(address) (src/TrancheController.sol#608-615)\n\t- TrancheController.depositFromTranche(uint256) (src/TrancheController.sol#391-402)\n\t- TrancheController.isFrozen(address) (src/TrancheController.sol#310-312)\n\t- TrancheController.isTranche(address) (src/TrancheController.sol#306-308)\n\t- TrancheController.liveAssets(address) (src/TrancheController.sol#316-320)\n\t- TrancheController.onlyTranche() (src/TrancheController.sol#86-89)\n\t- TrancheController.pendingExcess(address) (src/TrancheController.sol#324-326)\n\t- TrancheController.realizeExcess() (src/TrancheController.sol#447-458)\n\t- TrancheController.setTrancheExcessShareBps(address,uint16) (src/TrancheController.sol#245-253)\n\t- TrancheController.setTrancheTargetBps(address,uint16) (src/TrancheController.sol#234-242)\n\t- TrancheController.settle() (src/TrancheController.sol#482-563)\n\t- TrancheController.totalClaims() (src/TrancheController.sol#352-358)\n\t- TrancheController.trancheCoverage(address) (src/TrancheController.sol#363-381)\n\t- TrancheController.tranches (src/TrancheController.sol#128)\n\t- TrancheController.unfreeze(address) (src/TrancheController.sol#256-264)\n\t- TrancheController.withdrawFromTranche(uint256) (src/TrancheController.sol#413-437)\n\t- tranche_scope_4.frozen = true (src/TrancheController.sol#555)\n\tTrancheController.tranches (src/TrancheController.sol#128) can be used in cross function reentrancies:\n\t- TrancheController._registerTrancheAt(address,uint16,uint16,uint256) (src/TrancheController.sol#188-214)\n\t- TrancheController._totalExcessShareBpsExcluding(address) (src/TrancheController.sol#608-615)\n\t- TrancheController.depositFromTranche(uint256) (src/TrancheController.sol#391-402)\n\t- TrancheController.isFrozen(address) (src/TrancheController.sol#310-312)\n\t- TrancheController.isTranche(address) (src/TrancheController.sol#306-308)\n\t- TrancheController.liveAssets(address) (src/TrancheController.sol#316-320)\n\t- TrancheController.onlyTranche() (src/TrancheController.sol#86-89)\n\t- TrancheController.pendingExcess(address) (src/TrancheController.sol#324-326)\n\t- TrancheController.realizeExcess() (src/TrancheController.sol#447-458)\n\t- TrancheController.setTrancheExcessShareBps(address,uint16) (src/TrancheController.sol#245-253)\n\t- TrancheController.setTrancheTargetBps(address,uint16) (src/TrancheController.sol#234-242)\n\t- TrancheController.settle() (src/TrancheController.sol#482-563)\n\t- TrancheController.totalClaims() (src/TrancheController.sol#352-358)\n\t- TrancheController.trancheCoverage(address) (src/TrancheController.sol#363-381)\n\t- TrancheController.tranches (src/TrancheController.sol#128)\n\t- TrancheController.unfreeze(address) (src/TrancheController.sol#256-264)\n\t- TrancheController.withdrawFromTranche(uint256) (src/TrancheController.sol#413-437)\n",
+    "detector_id": "reentrancy-no-eth",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "reentrancy-no-eth"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "uninitialized-local",
+    "severity": "MEDIUM",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "state_machine",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_lines": {
+      "start": 487,
+      "end": 487
+    },
+    "description": "TrancheController.settle().totalClaim (src/TrancheController.sol#487) is a local variable never initialized\n",
+    "detector_id": "uninitialized-local",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "uninitialized-local"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "missing-zero-check",
+    "severity": "LOW",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "access_control",
+    "affected_files": [
+      "src/TrancheFactory.sol"
+    ],
+    "affected_lines": {
+      "start": 89,
+      "end": 89
+    },
+    "description": "TrancheFactory.setAddresses(address,address,address)._keeper (src/TrancheFactory.sol#89) lacks a zero-check on :\n\t\t- keeper = _keeper (src/TrancheFactory.sol#94)\n",
+    "detector_id": "missing-zero-check",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "missing-zero-check"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "missing-zero-check",
+    "severity": "LOW",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "access_control",
+    "affected_files": [
+      "src/TrancheFactory.sol"
+    ],
+    "affected_lines": {
+      "start": 37,
+      "end": 37
+    },
+    "description": "TrancheFactory.constructor(address,address,address,address,address)._emergencyAdmin (src/TrancheFactory.sol#37) lacks a zero-check on :\n\t\t- EMERGENCY_ADMIN = _emergencyAdmin (src/TrancheFactory.sol#46)\n",
+    "detector_id": "missing-zero-check",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "missing-zero-check"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "missing-zero-check",
+    "severity": "LOW",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "access_control",
+    "affected_files": [
+      "src/TrancheFactory.sol"
+    ],
+    "affected_lines": {
+      "start": 36,
+      "end": 36
+    },
+    "description": "TrancheFactory.constructor(address,address,address,address,address)._keeper (src/TrancheFactory.sol#36) lacks a zero-check on :\n\t\t- keeper = _keeper (src/TrancheFactory.sol#45)\n",
+    "detector_id": "missing-zero-check",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "missing-zero-check"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "calls-loop",
+    "severity": "LOW",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "callback_liveness",
+    "affected_files": [
+      "src/periphery/Keeper.sol"
+    ],
+    "affected_lines": {
+      "start": 19,
+      "end": 29
+    },
+    "description": "Keeper.settleAndReport() (src/periphery/Keeper.sol#19-29) has external calls inside a loop: ITrancheStrategy(tranches[i]).report() (src/periphery/Keeper.sol#25)\n",
+    "detector_id": "calls-loop",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "calls-loop"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "reentrancy-benign",
+    "severity": "LOW",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "reentrancy",
+    "affected_files": [
+      "src/TrancheFactory.sol"
+    ],
+    "affected_lines": {
+      "start": 50,
+      "end": 62
+    },
+    "description": "Reentrancy in TrancheFactory.newTrancheStrategy(address,string,address,address) (src/TrancheFactory.sol#50-62):\n\tExternal calls:\n\t- tranche = ITrancheStrategy(address(new TrancheStrategy(_asset,_name,_controller,_hook,GOVERNANCE))) (src/TrancheFactory.sol#54-55)\n\t- _configureStrategy(tranche) (src/TrancheFactory.sol#57)\n\t\t- _strategy.setKeeper(keeper) (src/TrancheFactory.sol#98)\n\t\t- _strategy.setEmergencyAdmin(EMERGENCY_ADMIN) (src/TrancheFactory.sol#99)\n\t\t- _strategy.setPendingManagement(management) (src/TrancheFactory.sol#100)\n\tState variables written after the call(s):\n\t- isDeployedTranche[address(tranche)] = true (src/TrancheFactory.sol#58)\n",
+    "detector_id": "reentrancy-benign",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "reentrancy-benign"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "reentrancy-benign",
+    "severity": "LOW",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "reentrancy",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_lines": {
+      "start": 574,
+      "end": 586
+    },
+    "description": "Reentrancy in TrancheController._drawReserveToMain(uint256) (src/TrancheController.sol#574-586):\n\tExternal calls:\n\t- reserveVault.redeem(sharesToRedeem,address(this),address(this)) (src/TrancheController.sol#578)\n\t- VAULT.deposit(received,address(this)) (src/TrancheController.sol#583)\n\tState variables written after the call(s):\n\t- reserveDepositInProgress = false (src/TrancheController.sol#584)\n",
+    "detector_id": "reentrancy-benign",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "reentrancy-benign"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "reentrancy-benign",
+    "severity": "LOW",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "reentrancy",
+    "affected_files": [
+      "src/TrancheFactory.sol"
+    ],
+    "affected_lines": {
+      "start": 64,
+      "end": 87
+    },
+    "description": "Reentrancy in TrancheFactory.newLockedTrancheStrategy(address,string,address,address,uint256,uint256) (src/TrancheFactory.sol#64-87):\n\tExternal calls:\n\t- tranche = ITrancheStrategy(address(new LockedTrancheStrategy(_asset,_name,_controller,_hook,GOVERNANCE,_cooldownDuration,_withdrawalWindow))) (src/TrancheFactory.sol#72-78)\n\t- _configureStrategy(tranche) (src/TrancheFactory.sol#80)\n\t\t- _strategy.setKeeper(keeper) (src/TrancheFactory.sol#98)\n\t\t- _strategy.setEmergencyAdmin(EMERGENCY_ADMIN) (src/TrancheFactory.sol#99)\n\t\t- _strategy.setPendingManagement(management) (src/TrancheFactory.sol#100)\n\tState variables written after the call(s):\n\t- isDeployedLockedTranche[address(tranche)] = true (src/TrancheFactory.sol#81)\n",
+    "detector_id": "reentrancy-benign",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "reentrancy-benign"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "reentrancy-benign",
+    "severity": "LOW",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "reentrancy",
+    "affected_files": [
+      "src/LockedTrancheStrategy.sol",
+      "src/TrancheStrategy.sol"
+    ],
+    "affected_lines": {
+      "start": 196,
+      "end": 211
+    },
+    "description": "Reentrancy in LockedTrancheStrategy._postWithdrawHook(uint256,uint256,address,address,uint256) (src/LockedTrancheStrategy.sol#196-211):\n\tExternal calls:\n\t- super._postWithdrawHook(_assets,_shares,_receiver,_owner,_maxLoss) (src/LockedTrancheStrategy.sol#200)\n\t\t- hook.post_withdraw(msg.sender,_receiver,_owner,_assets,_shares) (src/TrancheStrategy.sol#123)\n\tState variables written after the call(s):\n\t- delete cooldowns[_owner] (src/LockedTrancheStrategy.sol#207)\n\t- cooldown.shares -= uint128(_shares) (src/LockedTrancheStrategy.sol#209)\n",
+    "detector_id": "reentrancy-benign",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "reentrancy-benign"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "reentrancy-benign",
+    "severity": "LOW",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "reentrancy",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_lines": {
+      "start": 574,
+      "end": 586
+    },
+    "description": "Reentrancy in TrancheController._drawReserveToMain(uint256) (src/TrancheController.sol#574-586):\n\tExternal calls:\n\t- reserveVault.redeem(sharesToRedeem,address(this),address(this)) (src/TrancheController.sol#578)\n\tState variables written after the call(s):\n\t- reserveDepositInProgress = true (src/TrancheController.sol#582)\n",
+    "detector_id": "reentrancy-benign",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "reentrancy-benign"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "reentrancy-events",
+    "severity": "LOW",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "reentrancy",
+    "affected_files": [
+      "src/TrancheFactory.sol"
+    ],
+    "affected_lines": {
+      "start": 64,
+      "end": 87
+    },
+    "description": "Reentrancy in TrancheFactory.newLockedTrancheStrategy(address,string,address,address,uint256,uint256) (src/TrancheFactory.sol#64-87):\n\tExternal calls:\n\t- tranche = ITrancheStrategy(address(new LockedTrancheStrategy(_asset,_name,_controller,_hook,GOVERNANCE,_cooldownDuration,_withdrawalWindow))) (src/TrancheFactory.sol#72-78)\n\t- _configureStrategy(tranche) (src/TrancheFactory.sol#80)\n\t\t- _strategy.setKeeper(keeper) (src/TrancheFactory.sol#98)\n\t\t- _strategy.setEmergencyAdmin(EMERGENCY_ADMIN) (src/TrancheFactory.sol#99)\n\t\t- _strategy.setPendingManagement(management) (src/TrancheFactory.sol#100)\n\tEvent emitted after the call(s):\n\t- NewLockedTrancheStrategy(address(tranche),_asset,_controller,_hook,GOVERNANCE,_cooldownDuration,_withdrawalWindow) (src/TrancheFactory.sol#83-85)\n",
+    "detector_id": "reentrancy-events",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "reentrancy-events"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "reentrancy-events",
+    "severity": "LOW",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "reentrancy",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_lines": {
+      "start": 271,
+      "end": 278
+    },
+    "description": "Reentrancy in TrancheController.fundReserve(uint256) (src/TrancheController.sol#271-278):\n\tExternal calls:\n\t- ASSET.safeTransferFrom(msg.sender,address(this),_amount) (src/TrancheController.sol#273)\n\t- ASSET.forceApprove(address(reserveVault),_amount) (src/TrancheController.sol#274)\n\t- reserveVault.deposit(_amount,address(this)) (src/TrancheController.sol#275)\n\tEvent emitted after the call(s):\n\t- ReserveFunded(msg.sender,_amount) (src/TrancheController.sol#277)\n",
+    "detector_id": "reentrancy-events",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "reentrancy-events"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "reentrancy-events",
+    "severity": "LOW",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "reentrancy",
+    "affected_files": [
+      "src/periphery/Keeper.sol"
+    ],
+    "affected_lines": {
+      "start": 19,
+      "end": 29
+    },
+    "description": "Reentrancy in Keeper.settleAndReport() (src/periphery/Keeper.sol#19-29):\n\tExternal calls:\n\t- CONTROLLER.settle() (src/periphery/Keeper.sol#20)\n\t- ITrancheStrategy(tranches[i]).report() (src/periphery/Keeper.sol#25)\n\tEvent emitted after the call(s):\n\t- SettledAndReported(msg.sender,trancheCount) (src/periphery/Keeper.sol#28)\n",
+    "detector_id": "reentrancy-events",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "reentrancy-events"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "reentrancy-events",
+    "severity": "LOW",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "reentrancy",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_lines": {
+      "start": 482,
+      "end": 563
+    },
+    "description": "Reentrancy in TrancheController.settle() (src/TrancheController.sol#482-563):\n\tExternal calls:\n\t- drawn = _drawReserveToMain(fromReserve) (src/TrancheController.sol#527)\n\t\t- reserveVault.redeem(sharesToRedeem,address(this),address(this)) (src/TrancheController.sol#578)\n\t\t- VAULT.deposit(received,address(this)) (src/TrancheController.sol#583)\n\tEvent emitted after the call(s):\n\t- Settled(pnl) (src/TrancheController.sol#562)\n\t- TrancheFrozenSet(trancheAddress_scope_3,true) (src/TrancheController.sol#556)\n\t- TrancheLoss(trancheAddress_scope_3,absorbed) (src/TrancheController.sol#557)\n",
+    "detector_id": "reentrancy-events",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "reentrancy-events"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "reentrancy-events",
+    "severity": "LOW",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "reentrancy",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_lines": {
+      "start": 284,
+      "end": 289
+    },
+    "description": "Reentrancy in TrancheController.withdrawReserve(uint256,address) (src/TrancheController.sol#284-289):\n\tExternal calls:\n\t- IERC20(address(reserveVault)).safeTransfer(_receiver,_shares) (src/TrancheController.sol#286)\n\tEvent emitted after the call(s):\n\t- ReserveSwept(_receiver,_shares) (src/TrancheController.sol#288)\n",
+    "detector_id": "reentrancy-events",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "reentrancy-events"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "reentrancy-events",
+    "severity": "LOW",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "reentrancy",
+    "affected_files": [
+      "src/TrancheFactory.sol"
+    ],
+    "affected_lines": {
+      "start": 50,
+      "end": 62
+    },
+    "description": "Reentrancy in TrancheFactory.newTrancheStrategy(address,string,address,address) (src/TrancheFactory.sol#50-62):\n\tExternal calls:\n\t- tranche = ITrancheStrategy(address(new TrancheStrategy(_asset,_name,_controller,_hook,GOVERNANCE))) (src/TrancheFactory.sol#54-55)\n\t- _configureStrategy(tranche) (src/TrancheFactory.sol#57)\n\t\t- _strategy.setKeeper(keeper) (src/TrancheFactory.sol#98)\n\t\t- _strategy.setEmergencyAdmin(EMERGENCY_ADMIN) (src/TrancheFactory.sol#99)\n\t\t- _strategy.setPendingManagement(management) (src/TrancheFactory.sol#100)\n\tEvent emitted after the call(s):\n\t- NewTrancheStrategy(address(tranche),_asset,_controller,_hook,GOVERNANCE) (src/TrancheFactory.sol#60)\n",
+    "detector_id": "reentrancy-events",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "reentrancy-events"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "timestamp",
+    "severity": "LOW",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "other",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_lines": {
+      "start": 622,
+      "end": 624
+    },
+    "description": "TrancheController._min(uint256,uint256) (src/TrancheController.sol#622-624) uses timestamp for comparisons\n\tDangerous comparisons:\n\t- _a < _b (src/TrancheController.sol#623)\n",
+    "detector_id": "timestamp",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "timestamp"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "timestamp",
+    "severity": "LOW",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "other",
+    "affected_files": [
+      "src/LockedTrancheStrategy.sol"
+    ],
+    "affected_lines": {
+      "start": 214,
+      "end": 232
+    },
+    "description": "LockedTrancheStrategy._preTransferHook(address,address,uint256) (src/LockedTrancheStrategy.sol#214-232) uses timestamp for comparisons\n\tDangerous comparisons:\n\t- cooldown.shares == 0 (src/LockedTrancheStrategy.sol#224)\n\t- require(bool,string)(_amount <= nonCooldownShares,Cannot transfer shares in cooldown) (src/LockedTrancheStrategy.sol#231)\n\t- userBalance > cooldown.shares (src/LockedTrancheStrategy.sol#229)\n",
+    "detector_id": "timestamp",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "timestamp"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "timestamp",
+    "severity": "LOW",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "other",
+    "affected_files": [
+      "src/Hook.sol"
+    ],
+    "affected_lines": {
+      "start": 267,
+      "end": 274
+    },
+    "description": "Hook._rateLimitAvailable(Hook.Bucket) (src/Hook.sol#267-274) uses timestamp for comparisons\n\tDangerous comparisons:\n\t- block.timestamp >= uint256(_bucket.windowStart) + rateLimitWindow (src/Hook.sol#269)\n",
+    "detector_id": "timestamp",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "timestamp"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "timestamp",
+    "severity": "LOW",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "other",
+    "affected_files": [
+      "src/LockedTrancheStrategy.sol"
+    ],
+    "affected_lines": {
+      "start": 173,
+      "end": 177
+    },
+    "description": "LockedTrancheStrategy.cancelCooldown() (src/LockedTrancheStrategy.sol#173-177) uses timestamp for comparisons\n\tDangerous comparisons:\n\t- require(bool,string)(cooldowns[msg.sender].shares > 0,No active cooldown) (src/LockedTrancheStrategy.sol#174)\n",
+    "detector_id": "timestamp",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "timestamp"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "timestamp",
+    "severity": "LOW",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "other",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_lines": {
+      "start": 593,
+      "end": 598
+    },
+    "description": "TrancheController._liveAssetsView(TrancheController.Tranche) (src/TrancheController.sol#593-598) uses timestamp for comparisons\n\tDangerous comparisons:\n\t- dt == 0 (src/TrancheController.sol#596)\n",
+    "detector_id": "timestamp",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "timestamp"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "timestamp",
+    "severity": "LOW",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "other",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_lines": {
+      "start": 234,
+      "end": 242
+    },
+    "description": "TrancheController.setTrancheTargetBps(address,uint16) (src/TrancheController.sol#234-242) uses timestamp for comparisons\n\tDangerous comparisons:\n\t- require(bool,string)(tranche.registered,!tranche) (src/TrancheController.sol#236)\n",
+    "detector_id": "timestamp",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "timestamp"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "timestamp",
+    "severity": "LOW",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "other",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_lines": {
+      "start": 363,
+      "end": 381
+    },
+    "description": "TrancheController.trancheCoverage(address) (src/TrancheController.sol#363-381) uses timestamp for comparisons\n\tDangerous comparisons:\n\t- require(bool,string)(tranches[_tranche].registered,!tranche) (src/TrancheController.sol#364)\n",
+    "detector_id": "timestamp",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "timestamp"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "timestamp",
+    "severity": "LOW",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "other",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_lines": {
+      "start": 245,
+      "end": 253
+    },
+    "description": "TrancheController.setTrancheExcessShareBps(address,uint16) (src/TrancheController.sol#245-253) uses timestamp for comparisons\n\tDangerous comparisons:\n\t- require(bool,string)(tranche.registered,!tranche) (src/TrancheController.sol#247)\n",
+    "detector_id": "timestamp",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "timestamp"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "timestamp",
+    "severity": "LOW",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "other",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_lines": {
+      "start": 316,
+      "end": 320
+    },
+    "description": "TrancheController.liveAssets(address) (src/TrancheController.sol#316-320) uses timestamp for comparisons\n\tDangerous comparisons:\n\t- require(bool,string)(tranche.registered,!tranche) (src/TrancheController.sol#318)\n",
+    "detector_id": "timestamp",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "timestamp"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "timestamp",
+    "severity": "LOW",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "other",
+    "affected_files": [
+      "src/Hook.sol"
+    ],
+    "affected_lines": {
+      "start": 277,
+      "end": 285
+    },
+    "description": "Hook._consume(Hook.Bucket,uint256) (src/Hook.sol#277-285) uses timestamp for comparisons\n\tDangerous comparisons:\n\t- block.timestamp >= uint256(_bucket.windowStart) + rateLimitWindow (src/Hook.sol#278)\n\t- require(bool,string)(next <= _bucket.rateLimit,rate limit) (src/Hook.sol#283)\n",
+    "detector_id": "timestamp",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "timestamp"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "timestamp",
+    "severity": "LOW",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "other",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_lines": {
+      "start": 188,
+      "end": 214
+    },
+    "description": "TrancheController._registerTrancheAt(address,uint16,uint16,uint256) (src/TrancheController.sol#188-214) uses timestamp for comparisons\n\tDangerous comparisons:\n\t- require(bool,string)(! tranches[_tranche].registered,already registered) (src/TrancheController.sol#190)\n",
+    "detector_id": "timestamp",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "timestamp"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "timestamp",
+    "severity": "LOW",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "other",
+    "affected_files": [
+      "src/LockedTrancheStrategy.sol"
+    ],
+    "affected_lines": {
+      "start": 130,
+      "end": 146
+    },
+    "description": "LockedTrancheStrategy.availableWithdrawLimit(address) (src/LockedTrancheStrategy.sol#130-146) uses timestamp for comparisons\n\tDangerous comparisons:\n\t- cooldown.shares == 0 (src/LockedTrancheStrategy.sol#138)\n\t- block.timestamp < cooldown.cooldownEnd (src/LockedTrancheStrategy.sol#140)\n\t- block.timestamp > cooldown.windowEnd (src/LockedTrancheStrategy.sol#142)\n\t- baseLimit < cooldownAssets (src/LockedTrancheStrategy.sol#145)\n",
+    "detector_id": "timestamp",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "timestamp"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "timestamp",
+    "severity": "LOW",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "other",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_lines": {
+      "start": 256,
+      "end": 264
+    },
+    "description": "TrancheController.unfreeze(address) (src/TrancheController.sol#256-264) uses timestamp for comparisons\n\tDangerous comparisons:\n\t- require(bool,string)(tranche.registered,!tranche) (src/TrancheController.sol#258)\n",
+    "detector_id": "timestamp",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "timestamp"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "timestamp",
+    "severity": "LOW",
+    "confidence": "Likely",
+    "source": "slither",
+    "category": "other",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_lines": {
+      "start": 482,
+      "end": 563
+    },
+    "description": "TrancheController.settle() (src/TrancheController.sol#482-563) uses timestamp for comparisons\n\tDangerous comparisons:\n\t- fromReserve > 0 (src/TrancheController.sol#526)\n\t- loss == 0 (src/TrancheController.sol#535)\n\t- fromPending > 0 (src/TrancheController.sol#541)\n\t- fromBaseline > 0 (src/TrancheController.sol#547)\n\t- absorbed > 0 (src/TrancheController.sol#554)\n",
+    "detector_id": "timestamp",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "timestamp"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  },
+  {
+    "title": "cyclomatic-complexity",
+    "severity": "INFORMATIONAL",
+    "confidence": "Confirmed",
+    "source": "slither",
+    "category": "other",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_lines": {
+      "start": 482,
+      "end": 563
+    },
+    "description": "TrancheController.settle() (src/TrancheController.sol#482-563) has a high cyclomatic complexity (13).\n",
+    "detector_id": "cyclomatic-complexity",
+    "evidence_sources": [
+      {
+        "type": "static_analysis",
+        "tool": "slither",
+        "detector_id": "cyclomatic-complexity"
+      }
+    ],
+    "status": "candidate",
+    "proof_type": "none",
+    "independence_count": 1,
+    "benchmark_mode_visible": true
+  }
+]

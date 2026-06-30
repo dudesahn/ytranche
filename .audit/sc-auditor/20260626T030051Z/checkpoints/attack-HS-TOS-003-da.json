@@ -1,0 +1,90 @@
+{
+  "hotspot_id": "HS-TOS-003",
+  "da_attack": {
+    "da_phase": "attack",
+    "da_verdict": "sustained",
+    "da_total_score": -1,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": 0,
+        "evidence": "fundReserve only requires a nonzero amount, then transfers, approves, and deposits the caller-supplied amount without measuring the controller balance delta. depositFromTranche similarly credits and deposits _amount without checking actual receipt after ASSET.safeTransferFrom.",
+        "code_references": [
+          "src/TrancheController.sol:271",
+          "src/TrancheController.sol:273",
+          "src/TrancheController.sol:274",
+          "src/TrancheController.sol:275",
+          "src/TrancheController.sol:391",
+          "src/TrancheController.sol:397",
+          "src/TrancheController.sol:400",
+          "src/TrancheController.sol:401"
+        ]
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "No nonReentrant modifier or balance-delta guard protects the affected controller paths. Reentrancy is not the exploit primitive here, so this neither kills nor materially enables the fee/rebase assumption.",
+        "code_references": [
+          "src/TrancheController.sol:271",
+          "src/TrancheController.sol:391"
+        ]
+      },
+      {
+        "dimension": "access_control",
+        "score": -1,
+        "evidence": "depositFromTranche is gated by onlyTranche, so unregistered callers cannot directly choose that path. fundReserve is explicitly public to anyone, and registered tranche deposits can reach depositFromTranche through TrancheStrategy._deployFunds.",
+        "code_references": [
+          "src/TrancheController.sol:86",
+          "src/TrancheController.sol:87",
+          "src/TrancheController.sol:270",
+          "src/TrancheController.sol:271",
+          "src/TrancheStrategy.sol:89",
+          "src/TrancheStrategy.sol:90"
+        ]
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "Repo documentation and interfaces describe a same-asset ERC4626 reserve and a generic underlying asset, but current production code/docs do not state that fee-on-transfer, rebasing, or otherwise balance-changing assets are unsupported.",
+        "code_references": [
+          "README.md:5",
+          "README.md:84",
+          "src/interfaces/IReserveVault.sol:4",
+          "src/TrancheController.sol:103",
+          "src/TrancheController.sol:113"
+        ]
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": -1,
+        "evidence": "The value-consuming path requires deployment with a nonstandard ASSET and spare controller asset balance; without spare balance the exact reserve deposit reverts atomically. The reserve-funding path does not give the public funder a direct claim, so impact is integration DoS or consumption/reclassification of loose assets rather than direct profit.",
+        "code_references": [
+          ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol:112",
+          ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol:117",
+          ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol:124",
+          ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol:129",
+          ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol:134",
+          ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol:141",
+          ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol:142"
+        ]
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "Foundry witness proves a 10% recipient-fee token makes fundReserve(100e18) pull only 90e18 into the controller, then the exact reserveVault.deposit(100e18) consumes the controller's pre-existing 10e18 loose balance. A companion test proves the same path reverts without loose balance.",
+        "code_references": [
+          ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol:29",
+          ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol:31",
+          ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol:56",
+          ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol:124",
+          ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol:128",
+          ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol:129",
+          ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol:130",
+          ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol:141"
+        ]
+      }
+    ],
+    "da_reasoning": "No production guard measures actual asset receipt before exact downstream deposits. Access control and economics keep this to a nonstandard-token integration failure rather than an unprivileged profit exploit, but the Foundry dry run sustains the concrete reserve-funding failure mode."
+  },
+  "da_verdict": "sustained"
+}

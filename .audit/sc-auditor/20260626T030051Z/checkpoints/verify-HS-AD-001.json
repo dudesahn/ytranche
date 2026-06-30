@@ -1,0 +1,150 @@
+{
+  "skeptic_verdict": "confirmed",
+  "da_verify": {
+    "da_phase": "verify",
+    "da_verdict": "escalated",
+    "da_total_score": 3,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": 1,
+        "evidence": "The withdrawal path is guarded by stale tranche baseline, tranche-level rate limit, and main-vault deliverability, but no guard requires a successful recent settlement or caps the amount by trancheCoverage. settle() computes reserve-backed loss before loss writes; _drawReserveToMain() performs external reserveVault.redeem and VAULT.deposit before the reverse-priority loss loop can update pendingExcess, baselineAssets, or frozen.",
+        "code_references": [
+          "src/TrancheController.sol:363",
+          "src/TrancheController.sol:421",
+          "src/TrancheController.sol:426",
+          "src/TrancheController.sol:430",
+          "src/TrancheController.sol:525",
+          "src/TrancheController.sol:527",
+          "src/TrancheController.sol:540",
+          "src/TrancheController.sol:548",
+          "src/TrancheController.sol:578",
+          "src/TrancheController.sol:583",
+          "src/Hook.sol:183",
+          "src/Hook.sol:189"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "The exploit does not require reentrancy. It uses a reverted keeper settlement followed by a normal later user withdrawal. The controller debits baseline before redeeming in withdrawFromTranche, but that checks-effects-interactions ordering only addresses callback-style reentrancy and does not make stale loss accounting fresh.",
+        "code_references": [
+          "src/TrancheController.sol:413",
+          "src/TrancheController.sol:426",
+          "src/TrancheController.sol:433",
+          "src/TrancheController.sol:482",
+          "src/TrancheController.sol:527",
+          "src/TrancheController.sol:578"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "access_control",
+        "score": 0,
+        "evidence": "settle() is keeper-gated, but the path only needs an honest keeper call to revert before loss writes. withdrawFromTranche is onlyTranche, yet registered tranche strategies call it from _freeFunds during normal user withdrawals/redeems, so a legitimate holder with an available withdrawal path can reach the controller without privileged access.",
+        "code_references": [
+          "src/TrancheController.sol:86",
+          "src/TrancheController.sol:413",
+          "src/TrancheController.sol:482",
+          "src/TrancheStrategy.sol:93",
+          "src/TrancheStrategy.sol:157",
+          "src/LockedTrancheStrategy.sol:130",
+          "src/LockedTrancheStrategy.sol:144",
+          "src/LockedTrancheStrategy.sol:145"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The comments document that solvency is controller state, withdrawals are not Hook-level allow-list gated, and reserve assets are settlement-time backstop only. They do not document stale post-failed-settlement withdrawals as a safe behavior, and the documented loss waterfall expects reserve-first then junior-first tranche loss assignment.",
+        "code_references": [
+          "src/Hook.sol:23",
+          "src/Hook.sol:25",
+          "src/Hook.sol:184",
+          "src/TrancheController.sol:27",
+          "src/TrancheController.sol:28",
+          "src/TrancheController.sol:404",
+          "src/TrancheController.sol:410",
+          "src/TrancheController.sol:475",
+          "src/TrancheController.sol:478"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": 1,
+        "evidence": "The required actor is an existing junior or equity holder whose withdrawal bucket/cooldown permits exit. The amount is bounded by rate limits, vaultMaxWithdraw, cooled shares, and stale baseline, but those are size/timing bounds rather than a full economic mitigation; if the holder can withdraw any positive amount while coverage is zero, the loss is shifted to remaining claims.",
+        "code_references": [
+          "src/Hook.sol:189",
+          "src/Hook.sol:267",
+          "src/Hook.sol:273",
+          "src/TrancheController.sol:334",
+          "src/TrancheController.sol:335",
+          "src/LockedTrancheStrategy.sol:137",
+          "src/LockedTrancheStrategy.sol:140",
+          "src/LockedTrancheStrategy.sol:142",
+          "src/LockedTrancheStrategy.sol:144",
+          "src/LockedTrancheStrategy.sol:145"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "Concrete arithmetic sustains the path. With senior claim 80, junior claim 20, main-vault assets 70, and reserve assets 10, trancheCoverage gives junior covered=0 because senior consumes the full 80 backing. settle() sees pnl=-30, computes fromReserve=10, and if reserveVault.redeem reverts then no loss writes persist. A later junior withdrawal of 20 is capped only by junior baseline and vault deliverability, debits junior baseline to 0, redeems main-vault shares, and transfers received assets. When settlement later succeeds, total claim excludes the exited junior baseline and the remaining loss reaches senior holders.",
+        "code_references": [
+          "src/TrancheController.sol:366",
+          "src/TrancheController.sol:373",
+          "src/TrancheController.sol:379",
+          "src/TrancheController.sol:491",
+          "src/TrancheController.sol:495",
+          "src/TrancheController.sol:525",
+          "src/TrancheController.sol:527",
+          "src/TrancheController.sol:546",
+          "src/TrancheController.sol:548",
+          "src/TrancheController.sol:578",
+          "src/TrancheController.sol:583"
+        ],
+        "attack_da_disagreement": null
+      }
+    ],
+    "da_reasoning": "Independent verification found no full guard that couples withdrawal permission to current waterfall coverage or to successful loss settlement. The concrete stale-state arithmetic remains exploitable when reserve draw or main-vault redeposit reverts before loss writes."
+  },
+  "da_chain_summary": {
+    "attack_da_verdict": "escalated",
+    "verify_da_verdict": "escalated",
+    "conflict": false,
+    "resolution": "VERIFY agrees with ATTACK: the negation attempt did not identify a complete mitigation, so the escalated DA verdict prevails."
+  },
+  "refutation_attempts": [
+    {
+      "claim": "Hook withdrawCap and controller vaultMaxWithdraw fully block stale exits during a loss state.",
+      "evidence": "withdrawCap returns min(rate-limit headroom, CONTROLLER.vaultMaxWithdraw()) and does not read trancheCoverage or settlement freshness.",
+      "result": "refuted"
+    },
+    {
+      "claim": "onlyTranche prevents ordinary users from triggering withdrawFromTranche.",
+      "evidence": "The registered TrancheStrategy calls CONTROLLER.withdrawFromTranche from _freeFunds, which is reached by normal strategy withdrawal and redeem flows.",
+      "result": "refuted"
+    },
+    {
+      "claim": "The loss waterfall is recorded before reserve plumbing can revert.",
+      "evidence": "settle() calls _drawReserveToMain(fromReserve) before the reverse-priority loop mutates pendingExcess, baselineAssets, or frozen, and _drawReserveToMain performs external reserveVault.redeem and VAULT.deposit.",
+      "result": "refuted"
+    },
+    {
+      "claim": "Locked tranche cooldowns fully prevent junior or equity exits in the stale window.",
+      "evidence": "Once cooldownEnd has passed and windowEnd has not expired, availableWithdrawLimit returns the min of hook.withdrawCap and cooled-share assets; this is a timing precondition, not a solvency guard.",
+      "result": "refuted"
+    }
+  ],
+  "contrastive_precedent": {
+    "confirmed_match": null,
+    "disputed_match": null,
+    "differentiator": "No external precedent search was used in this clean worker; current-code differentiation is that withdrawal caps check delivery/rate state, while the separate trancheCoverage waterfall view is not enforced on exits."
+  },
+  "confidence": 0.91,
+  "summary": "Skeptic NEGATE analysis confirmed HS-AD-001. Current production code leaves a stale-state window when settlement reverts during reserve draw before tranche loss writes, and the user withdrawal path can still redeem against stale baseline subject only to rate, cooldown, and main-vault deliverability bounds."
+}

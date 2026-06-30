@@ -1,0 +1,193 @@
+{
+  "title": "Withdraw hook fail-closes on bad strategy queue before idle withdrawal sizing",
+  "severity": "MEDIUM",
+  "confidence": "Likely",
+  "source": "manual",
+  "category": "other",
+  "affected_files": [
+    "src/Hook.sol",
+    "src/libraries/VaultV3WithdrawLimit.sol"
+  ],
+  "affected_lines": {
+    "start": 211,
+    "end": 219
+  },
+  "description": "Hook.available_withdraw_limit is called by the Yearn main vault before the vault checks whether the requested withdrawal can be served from idle assets. The hook then computes the owner's full max-withdrawable amount through VaultV3WithdrawLimit.maxWithdraw, which iterates the entire selected strategy queue whenever the owner's full balance exceeds totalIdle. A single inactive queue entry or an active strategy whose maxRedeem, balanceOf, or convertToAssets view reverts therefore reverts the hook and the parent withdrawal, even for a small withdrawal that would otherwise be covered by idle vault liquidity. The issue is a liveness failure rather than direct theft: withdrawable idle liquidity can be made inaccessible until the queue, hook, or strategy is fixed.",
+  "evidence_sources": [
+    {
+      "type": "static_analysis",
+      "tool": "aderyn",
+      "detector_id": "require-revert-in-loop",
+      "detail": "Aderyn flagged the require/revert-in-loop pattern in VaultV3WithdrawLimit.maxWithdraw, matching the fail-closed loop at src/libraries/VaultV3WithdrawLimit.sol:30-36."
+    },
+    {
+      "type": "static_analysis",
+      "tool": "manual",
+      "detail": "Hook.available_withdraw_limit unconditionally evaluates VaultV3WithdrawLimit.maxWithdraw inside the min expression at src/Hook.sol:216-219, so helper reverts bubble out of the hook."
+    },
+    {
+      "type": "static_analysis",
+      "tool": "manual",
+      "detail": "Yearn VaultV3 calls the withdraw hook before request-size idle handling in _redeem at lib/yearn-vaults-v3/contracts/VaultV3.vy:768-773, while maxWithdraw also delegates to the hook at lines 590-596."
+    },
+    {
+      "type": "solodit",
+      "tool": "search_findings",
+      "detail": "Contrastive Solodit searches for withdraw-hook, withdrawal-queue, inactive-strategy, and revert-in-loop DoS patterns returned no directly relevant precedent; no Solodit slug was used as evidence."
+    }
+  ],
+  "exploit_sketch": {
+    "attacker": "Unprivileged Yearn main-vault share holder, or any caller of the maxWithdraw view, during a period where the selected withdrawal queue contains one bad strategy entry.",
+    "capabilities": [
+      "Call main-vault withdraw, redeem, or maxWithdraw with the selected queue",
+      "Supply a custom queue when the Yearn vault is configured not to force the default queue, or rely on an honest default queue containing an active strategy whose view calls are temporarily reverting",
+      "Hold enough vault shares such that convertToAssets(balanceOf(owner)) exceeds totalIdle"
+    ],
+    "preconditions": [
+      "Hook is installed as the Yearn main vault withdraw_hook",
+      "withdrawRateLimit[address(VAULT)] has remaining headroom",
+      "The owner's full vault balance is larger than VAULT.totalIdle()",
+      "The selected withdrawal queue contains an inactive address or an active strategy whose maxRedeem, balanceOf, or convertToAssets view call reverts"
+    ],
+    "tx_sequence": [
+      "A bad strategy entry exists in the queue: inactive activation == 0, or active but its ERC4626/TokenizedStrategy view path reverts.",
+      "The holder calls the Yearn vault withdraw or redeem path for an amount that is less than or equal to current totalIdle, or any caller queries maxWithdraw for that owner.",
+      "VaultV3 resolves the queue and calls Hook.available_withdraw_limit(owner, maxLoss, queue) before checking whether the requested withdrawal needs strategy liquidity.",
+      "Hook.available_withdraw_limit evaluates VaultV3WithdrawLimit.maxWithdraw(VAULT, owner, maxLoss, queue).",
+      "VaultV3WithdrawLimit computes maxAssets from the owner's full share balance, sees maxAssets > totalIdle, enters the queue loop, and reverts on the bad strategy entry.",
+      "The hook revert bubbles to the vault call, blocking the withdrawal even though the specific requested amount could have been paid from idle assets."
+    ],
+    "state_deltas": [
+      "No protocol storage changes occur in the failing transaction; the hook reverts before Yearn burns shares, updates totalIdle, transfers assets, or calls Hook.post_withdraw.",
+      "Operationally, the owner's shares remain locked behind the bad queue entry until management removes or fixes the strategy/queue/hook."
+    ],
+    "broken_invariant": "INV-010: Tranche and main-vault withdrawal availability should be bounded by rolling withdrawal buckets and main-vault deliverable liquidity; here deliverable idle liquidity is not available because the hook fail-closes on unrelated queue entries.",
+    "numeric_example": "Owner has 100 shares worth 100 assets, VAULT.totalIdle() is 50 assets, and the owner requests to withdraw 1 asset. Because maxAssets is 100 > 50, the hook simulates the queue, reaches a queued strategy whose maxRedeem reverts, and reverts before the vault can serve the 1-asset request from idle.",
+    "same_fix_test": "Change VaultV3WithdrawLimit.maxWithdraw to fail softly for unusable strategy entries by skipping inactive strategies and treating failed strategy view calls as zero additional strategy liquidity, returning the accumulated idle/successful-strategy amount instead of reverting."
+  },
+  "da_attack": {
+    "da_phase": "attack",
+    "da_verdict": "sustained",
+    "da_total_score": 2,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": 1,
+        "evidence": "The hook has no try/catch or fallback around the withdrawal-limit simulation: available_withdraw_limit always evaluates VaultV3WithdrawLimit.maxWithdraw, and the helper contains a fail-closed activation require plus direct strategy view calls. Those checks are the liveness trigger rather than a mitigation.",
+        "code_references": [
+          "src/Hook.sol:216",
+          "src/Hook.sol:218",
+          "src/libraries/VaultV3WithdrawLimit.sol:35",
+          "src/libraries/VaultV3WithdrawLimit.sol:36",
+          "src/libraries/VaultV3WithdrawLimit.sol:73",
+          "src/libraries/VaultV3WithdrawLimit.sol:74"
+        ]
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "The affected entry point and library are view-only and do not write local storage, so reentrancy protection is not a relevant mitigation for this revert-based liveness path.",
+        "code_references": [
+          "src/Hook.sol:211",
+          "src/Hook.sol:219",
+          "src/libraries/VaultV3WithdrawLimit.sol:17",
+          "src/libraries/VaultV3WithdrawLimit.sol:20"
+        ]
+      },
+      {
+        "dimension": "access_control",
+        "score": 0,
+        "evidence": "The hook entry point is external view with no modifier, and the Yearn vault calls it from maxWithdraw and from _redeem before checking whether the requested withdrawal can be served from idle. A normal share holder can therefore trigger the path through withdraw, redeem, or maxWithdraw.",
+        "code_references": [
+          "src/Hook.sol:211",
+          "lib/yearn-vaults-v3/contracts/VaultV3.vy:590",
+          "lib/yearn-vaults-v3/contracts/VaultV3.vy:594",
+          "lib/yearn-vaults-v3/contracts/VaultV3.vy:772",
+          "lib/yearn-vaults-v3/contracts/VaultV3.vy:773",
+          "lib/yearn-vaults-v3/contracts/VaultV3.vy:2087",
+          "lib/yearn-vaults-v3/contracts/VaultV3.vy:2102"
+        ]
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The code documents that the library mirrors the vault queue and that the withdraw hook overrides the default maxWithdraw, but it also documents that withdrawals are never gated and holders can always exit. The fail-closed full-balance queue simulation before request sizing is an undocumented risky tradeoff, not a safe-by-design behavior.",
+        "code_references": [
+          "src/Hook.sol:183",
+          "src/Hook.sol:189",
+          "src/libraries/VaultV3WithdrawLimit.sol:8",
+          "src/libraries/VaultV3WithdrawLimit.sol:12",
+          "lib/yearn-vaults-v3/contracts/VaultV3.vy:1487",
+          "lib/yearn-vaults-v3/contracts/VaultV3.vy:1490"
+        ]
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": 0,
+        "evidence": "The path does not create direct profit, but it is cheap to trigger once a queue contains an inactive entry or an active strategy whose required view calls revert. The attacker or affected holder only needs to invoke the withdrawal view/path; no capital-intensive manipulation is required beyond being a vault share holder for the main withdrawal path.",
+        "code_references": [
+          "src/Hook.sol:211",
+          "src/libraries/VaultV3WithdrawLimit.sol:30",
+          "src/libraries/VaultV3WithdrawLimit.sol:74",
+          "src/libraries/VaultV3WithdrawLimit.sol:83",
+          "src/libraries/VaultV3WithdrawLimit.sol:84"
+        ]
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "Foundry PoC shows two concrete failures: a queue entry with activation zero reverts with inactive strategy, and an active queued strategy whose maxRedeem reverts causes hook.available_withdraw_limit to revert before an idle-covered withdrawal can be considered.",
+        "code_references": [
+          ".sc-auditor-work/pocs/HS_CB_001.t.sol:82",
+          ".sc-auditor-work/pocs/HS_CB_001.t.sol:91",
+          ".sc-auditor-work/pocs/HS_CB_001.t.sol:98",
+          ".sc-auditor-work/pocs/HS_CB_001.t.sol:102",
+          ".sc-auditor-work/pocs/HS_CB_001.t.sol:117"
+        ]
+      }
+    ],
+    "da_reasoning": "No single guard kills the liveness attack. The exact guards and external view calls in the helper are the fail-closed trigger, while access control and economics do not materially limit a holder from hitting the path when a bad queue entry exists."
+  },
+  "da_mitigation": [
+    {
+      "check": "guards",
+      "score": 1,
+      "evidence": "The activation require and direct strategy view calls are the revert trigger; no try/catch or fallback exists."
+    },
+    {
+      "check": "reentrancy_protection",
+      "score": 0,
+      "evidence": "View-only revert path; reentrancy controls do not mitigate it."
+    },
+    {
+      "check": "access_control",
+      "score": 0,
+      "evidence": "Normal holders can reach the hook through Yearn withdraw/redeem/maxWithdraw."
+    },
+    {
+      "check": "by_design",
+      "score": 0,
+      "evidence": "Queue mirroring is documented, but fail-closed idle-withdraw blocking is an undocumented risky tradeoff."
+    },
+    {
+      "check": "economic_feasibility",
+      "score": 0,
+      "evidence": "No direct profit, but cheap to trigger once a bad queued strategy exists."
+    },
+    {
+      "check": "dry_run",
+      "score": 1,
+      "evidence": "Foundry PoC reproduced inactive-strategy and reverting-strategy failures."
+    }
+  ],
+  "status": "candidate",
+  "proof_type": "foundry_poc",
+  "independence_count": 1,
+  "benchmark_mode_visible": true,
+  "impact": "Temporary withdrawal denial of service for owners whose full vault balance exceeds idle liquidity. Idle assets that could satisfy small withdrawals are blocked until the queue, bad strategy, or hook configuration is repaired. No direct asset theft was shown.",
+  "remediation": "Make the hook-side queue simulation fail softly: skip inactive entries and use low-level/staticcall wrappers around strategy maxRedeem, balanceOf, and convertToAssets so a bad strategy contributes zero additional liquidity rather than reverting the entire hook. Preserve the accumulated idle/successful-strategy amount and let the vault's actual withdrawal path enforce hard failures when a requested amount truly needs the bad strategy.",
+  "attack_scenario": "A strategy in the selected queue becomes unavailable or reverts on maxRedeem. A holder with 100 assets of vault shares attempts to withdraw 1 asset while the vault has 50 idle assets. VaultV3 calls Hook.available_withdraw_limit before request-size idle handling; the hook simulates the owner's full 100-asset max withdrawal, enters the queue, hits the reverting strategy, and reverts the whole withdrawal despite sufficient idle liquidity for the requested 1 asset.",
+  "root_cause_key": "callback_liveness_fail_closed_queue_simulation",
+  "witness_path": "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/.sc-auditor-work/pocs/HS_CB_001.t.sol",
+  "verification_notes": "Proof command passed: forge test --contracts .sc-auditor-work/pocs --match-test test_exploit_HS_CB_001 -vvv. Solodit corroboration searches returned no directly relevant precedent; the finding rests on local source anchors and the Foundry PoC."
+}

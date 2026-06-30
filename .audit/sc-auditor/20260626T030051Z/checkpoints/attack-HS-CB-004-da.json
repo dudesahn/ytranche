@@ -1,0 +1,74 @@
+{
+  "hotspot_id": "HS-CB-004",
+  "da_attack": {
+    "da_phase": "attack",
+    "da_verdict": "sustained",
+    "da_total_score": 0,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": 1,
+        "evidence": "Keeper.settleAndReport calls CONTROLLER.settle, then loops over every tranche report without try/catch or per-tranche skip logic. The inherited BaseHealthCheck report path can itself revert with healthCheck when the reported total assets are outside configured bounds.",
+        "code_references": [
+          "src/periphery/Keeper.sol:19",
+          "src/periphery/Keeper.sol:25",
+          "lib/tokenized-strategy-periphery/src/Bases/HealthCheck/BaseHealthCheck.sol:160",
+          "lib/tokenized-strategy-periphery/src/Bases/HealthCheck/BaseHealthCheck.sol:168"
+        ]
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "TokenizedStrategy.report is nonReentrant, but the hotspot is not a reentrancy path. The modifier does not isolate a failed tranche report from reverting the outer Keeper.settleAndReport transaction.",
+        "code_references": [
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:1402",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:1404",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:301"
+        ]
+      },
+      {
+        "dimension": "access_control",
+        "score": -1,
+        "evidence": "Keeper.settleAndReport is limited to KEEPER_ROLE and each tranche report is limited to the tranche keeper or management. This prevents arbitrary users from directly calling the batch path, but the failure occurs under an intended honest keeper call when any registered report reverts.",
+        "code_references": [
+          "src/periphery/Keeper.sol:19",
+          "src/periphery/Authorized.sol:28",
+          "src/periphery/Authorized.sol:29",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:283",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:347"
+        ]
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The Keeper contract documents itself as a batch helper for settlement plus per-Tranche reports, but no production code comment documents all-or-nothing report failure isolation as an intentional tradeoff.",
+        "code_references": [
+          "src/periphery/Keeper.sol:8",
+          "src/periphery/Keeper.sol:19"
+        ]
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": -1,
+        "evidence": "The impact is operational liveness rather than direct asset theft: a reverting report rolls back the helper transaction, but operators can still call controller settlement directly and management/keeper configuration can address the failing report. Creating an honest tranche report revert may require an underlying loss/profit health-check condition or misconfiguration.",
+        "code_references": [
+          "src/TrancheController.sol:482",
+          "src/TrancheController.sol:562",
+          "lib/tokenized-strategy-periphery/src/Bases/HealthCheck/BaseHealthCheck.sol:168"
+        ]
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "Foundry PoC demonstrates that if the second registered report reverts, the preceding controller.settle state write and the first successful report are both rolled back by Keeper.settleAndReport, while a direct controller.settle call can still persist progress.",
+        "code_references": [
+          ".sc-auditor-work/pocs/hs_cb_004/HS_CB_004.t.sol:69",
+          ".sc-auditor-work/pocs/hs_cb_004/HS_CB_004.t.sol:73",
+          ".sc-auditor-work/pocs/hs_cb_004/HS_CB_004.t.sol:78"
+        ]
+      }
+    ],
+    "da_reasoning": "The all-or-nothing rollback is real and has a passing Foundry witness, but authorization, lack of direct profit, and available operational bypasses keep it to a low-severity sustained liveness issue."
+  },
+  "da_verdict": "sustained"
+}

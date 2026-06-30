@@ -1,0 +1,186 @@
+{
+  "title": "Illiquid same-asset reserve vault can remain counted while tranches absorb settlement loss",
+  "severity": "MEDIUM",
+  "confidence": "Likely",
+  "source": "manual",
+  "category": "config_dependent",
+  "affected_files": [
+    "src/TrancheController.sol",
+    "src/interfaces/IReserveVault.sol",
+    "src/Hook.sol"
+  ],
+  "affected_lines": {
+    "start": 220,
+    "end": 584
+  },
+  "description": "TrancheController accepts any nonzero reserve vault whose ERC4626 asset equals ASSET, but the settlement path later treats reserveVault.convertToAssets(balanceOf(controller)) as immediately usable first-loss backing. If the selected same-asset ERC4626 reports positive assets while maxRedeem is lower than previewWithdraw for the intended draw, _drawReserveToMain redeems only the available shares and settle subtracts only the actual received amount from loss. The residual loss is then charged to junior-to-senior tranche claims even though reserveAssets can still report backing held by the controller. The repository documents the reserve as synchronously redeemable, but that stronger semantic requirement is not enforced at selection or settlement time.",
+  "evidence_sources": [
+    {
+      "type": "static_analysis",
+      "tool": "manual-code-trace",
+      "detector_id": "HS-TOS-002",
+      "detail": "setReserveVault validates only IERC4626.asset() == ASSET and old reserve balance zero before storing the reserve as IERC4626."
+    },
+    {
+      "type": "static_analysis",
+      "tool": "manual-code-trace",
+      "detector_id": "HS-TOS-002",
+      "detail": "reserveAssets counts convertToAssets(balanceOf), while _drawReserveToMain caps shares by maxRedeem/previewWithdraw and returns the actual token balance delta; settle charges any undrawn remainder to tranche claims."
+    },
+    {
+      "type": "static_analysis",
+      "tool": "foundry_poc",
+      "detector_id": "HS-TOS-002",
+      "detail": "PoC test .sc-auditor-work/pocs/hs_tos_002/HS_TOS_002.t.sol demonstrates reserveAssets remains 10e18 while tranche liveAssets drops from 100e18 to 90e18 after settlement."
+    }
+  ],
+  "exploit_sketch": {
+    "attacker": "Configuration/stress-path actor: the selected reserve vault or external reserve-vault liquidity state can make same-asset ERC4626 shares temporarily non-redeemable while governance and keeper act honestly.",
+    "capabilities": [
+      "Influence or depend on the selected reserve vault's maxRedeem/redeem liquidity state",
+      "Wait for or cause an ordinary main-vault loss condition",
+      "Rely on an authorized keeper or governance account calling settle"
+    ],
+    "preconditions": [
+      "Governance has selected a same-asset ERC4626 reserve vault that is not guaranteed to redeem synchronously under stress",
+      "The controller holds reserve-vault shares and reserveAssets reports positive backing",
+      "The main vault has a loss relative to tranche claims",
+      "The reserve vault's maxRedeem(controller) is lower than previewWithdraw for the reserve amount being counted"
+    ],
+    "tx_sequence": [
+      "Governance calls setReserveVault with a same-asset ERC4626 whose redemption liquidity can be limited",
+      "Reserve is funded through fundReserve and tranche principal is deposited through depositFromTranche",
+      "The main vault suffers a loss while the reserve vault reports positive convertToAssets but maxRedeem is zero or otherwise capped",
+      "An authorized keeper or governance account calls settle",
+      "settle computes fromReserve from reserveAssets, _drawReserveToMain draws less than fromReserve, and the residual loss is applied to tranche pendingExcess/baselineAssets"
+    ],
+    "state_deltas": [
+      "reserveVault is set from zero to the selected IERC4626 address",
+      "reserveVault.balanceOf(controller) increases when fundReserve deposits assets into the reserve",
+      "vaultAssets falls below totalClaim, producing negative pnl",
+      "_drawReserveToMain receives zero or less than the counted reserve amount because maxRedeem is capped",
+      "tranches[tranche].baselineAssets decreases and tranches[tranche].frozen becomes true while reserveAssets still reports backing"
+    ],
+    "broken_invariant": "INV-005: loss settlement consumes reserve assets first before tranche claims; INV-007: backingAssets includes reserveAssets even when the reserve cannot be synchronously drawn.",
+    "numeric_example": "PoC: tranche baseline starts at 100e18, reserveAssets reports 10e18, and main-vault price drops so vaultAssets is 90e18. The reserve vault returns maxRedeem(controller)=0 while previewWithdraw(10e18)=10e18. settle leaves reserveAssets at 10e18 but reduces the tranche live assets to 90e18 and freezes the tranche.",
+    "same_fix_test": "In settlement, require the counted reserve draw to be synchronously delivered before charging residual loss to tranches, e.g. revert if _drawReserveToMain(fromReserve) returns less than fromReserve, and only allow reserve vaults through an explicit synchronous IReserveVault/allowlist compatibility check."
+  },
+  "da_attack": {
+    "da_phase": "attack",
+    "da_verdict": "sustained",
+    "da_total_score": -1,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": 0,
+        "evidence": "setReserveVault only requires the new ERC4626 asset to equal ASSET and the previous reserve vault balance to be zero. reserveAssets then counts convertToAssets(balanceOf), while _drawReserveToMain caps shares by maxRedeem/previewWithdraw and allows a smaller actual draw to leave residual loss for the tranche waterfall.",
+        "code_references": [
+          "src/TrancheController.sol:220",
+          "src/TrancheController.sol:225",
+          "src/TrancheController.sol:339",
+          "src/TrancheController.sol:525",
+          "src/TrancheController.sol:574"
+        ]
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "The affected path is a semantic liquidity/accounting path rather than a reentrancy path. No nonReentrant-style guard blocks the reserve-vault semantic mismatch, and reserveDepositInProgress only lets the controller deposit drawn reserve assets into the main vault without Hook limits.",
+        "code_references": [
+          "src/TrancheController.sol:574",
+          "src/TrancheController.sol:582",
+          "src/Hook.sol:196",
+          "src/Hook.sol:235"
+        ]
+      },
+      {
+        "dimension": "access_control",
+        "score": -1,
+        "evidence": "setReserveVault is governance-authorized and settle is keeper-authorized, with governance satisfying keeper authorization. This prevents arbitrary users from selecting the reserve or directly settling, but it does not block an honest configuration/keeper path where a same-asset but non-synchronously-redeemable reserve is selected and later settled under loss.",
+        "code_references": [
+          "src/TrancheController.sol:220",
+          "src/TrancheController.sol:482",
+          "src/periphery/Authorized.sol:27",
+          "src/periphery/Authorizer.sol:75"
+        ]
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The repository documents the intended reserve as synchronously redeemable and disallows async/delayed redemption in IReserveVault, but TrancheController stores IERC4626 and does not enforce that stronger interface or redeemability property. This is a risky integration tradeoff, not a safe-by-design no-impact behavior.",
+        "code_references": [
+          "src/interfaces/IReserveVault.sol:4",
+          "src/interfaces/IReserveVault.sol:5",
+          "src/TrancheController.sol:113",
+          "src/TrancheController.sol:115"
+        ]
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": -1,
+        "evidence": "The failure requires a funded reserve vault whose same-asset ERC4626 redemption liquidity can be lower than convertToAssets, plus a main-vault loss and an authorized settlement call. There is no direct local profit path for an arbitrary attacker, but the condition can allocate real loss to tranche holders while reserve assets remain counted.",
+        "code_references": [
+          "src/TrancheController.sol:271",
+          "src/TrancheController.sol:339",
+          "src/TrancheController.sol:519",
+          "src/TrancheController.sol:525",
+          "src/TrancheController.sol:546"
+        ]
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "Foundry witness HS_TOS_002 sets a same-asset reserve vault with convertToAssets(10e18 shares)=10e18 and maxRedeem(controller)=0. After a 10e18 main-vault loss, settle leaves reserveAssets at 10e18 while reducing the tranche live assets from 100e18 to 90e18 and freezing the tranche.",
+        "code_references": [
+          ".sc-auditor-work/pocs/hs_tos_002/HS_TOS_002.t.sol:141",
+          ".sc-auditor-work/pocs/hs_tos_002/HS_TOS_002.t.sol:145",
+          ".sc-auditor-work/pocs/hs_tos_002/HS_TOS_002.t.sol:147",
+          ".sc-auditor-work/pocs/hs_tos_002/HS_TOS_002.t.sol:148"
+        ]
+      }
+    ],
+    "da_reasoning": "Access control and required stress conditions reduce exploitability, but no controller guard enforces the synchronous liquidity semantics that settlement relies on. A local Foundry witness demonstrates that a same-asset ERC4626 can remain counted as reserve backing while the loss waterfall charges a tranche."
+  },
+  "da_mitigation": [
+    {
+      "check": "guards",
+      "score": 0,
+      "evidence": "Only same-asset and old-reserve-empty checks exist; no synchronous redeemability guard is enforced."
+    },
+    {
+      "check": "reentrancy_protection",
+      "score": 0,
+      "evidence": "No reentrancy guard is relevant to or blocks the reserve liquidity semantic mismatch."
+    },
+    {
+      "check": "access_control",
+      "score": -1,
+      "evidence": "Governance/keeper authorization narrows the path but does not eliminate honest configuration and settlement failure."
+    },
+    {
+      "check": "by_design",
+      "score": 0,
+      "evidence": "Synchronous reserve behavior is documented as required but is not enforced by TrancheController."
+    },
+    {
+      "check": "economic_feasibility",
+      "score": -1,
+      "evidence": "Requires reserve stress and main-vault loss; no direct arbitrary-user profit path was proven."
+    },
+    {
+      "check": "dry_run",
+      "score": 1,
+      "evidence": "Foundry PoC proves the accounting failure with concrete 100e18/10e18/90e18 values."
+    }
+  ],
+  "status": "candidate",
+  "proof_type": "foundry_poc",
+  "independence_count": 1,
+  "benchmark_mode_visible": true,
+  "impact": "During a loss settlement, junior and then senior tranches can absorb loss and freeze even while the controller still reports reserve assets that were expected to absorb first. This can prematurely reduce tranche claims, distort coverage/backing views, and leave reserve backing stranded until separate operator action or future liquidity restores redemption.",
+  "remediation": "Constrain reserveVault to an explicitly supported synchronous reserve implementation or allowlist, and make settlement atomic with the reserve accounting assumption. If reserveAssets is counted for loss absorption, _drawReserveToMain should either deliver the full counted amount or revert/defer loss allocation rather than charging the shortfall to tranches while the reserve remains reported.",
+  "attack_scenario": "With one tranche at 100e18 baseline and a funded reserve reporting 10e18 assets, the main vault loses 10e18. The selected same-asset ERC4626 reserve is temporarily illiquid, so maxRedeem(controller)=0 even though convertToAssets(balanceOf(controller))=10e18. settle calculates fromReserve=10e18, draws zero, then charges the 10e18 residual loss to the tranche. After settlement, reserveAssets still reports 10e18 and the tranche is frozen at 90e18.",
+  "root_cause_key": "tranche-controller-reserve-vault-erc4626-liquidity-semantics",
+  "witness_path": ".sc-auditor-work/pocs/hs_tos_002/HS_TOS_002.t.sol",
+  "verification_notes": "DA verdict sustained with total score -1. Foundry proof command `forge test --contracts .sc-auditor-work/pocs/hs_tos_002 --match-test test_exploit_HS_TOS_002_reserveClaimCanRemainWhileTrancheAbsorbsLoss -vvv` passed: 1 test passed, 0 failed, 0 skipped. Initial `forge test --match-path .sc-auditor-work/pocs/hs_tos_002/HS_TOS_002.t.sol --match-test test_exploit_HS_TOS_002_reserveClaimCanRemainWhileTrancheAbsorbsLoss -vvv` compiled but did not discover tests because the PoC directory is outside Foundry's default test source roots. Anchored Solodit searches for ERC4626 reserve-vault liquidity/invalid variants returned no results and did not time out."
+}

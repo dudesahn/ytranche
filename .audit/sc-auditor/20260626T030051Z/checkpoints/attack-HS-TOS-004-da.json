@@ -1,0 +1,94 @@
+{
+  "hotspot_id": "HS-TOS-004",
+  "da_attack": {
+    "da_phase": "attack",
+    "da_verdict": "invalidated",
+    "da_total_score": -12,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": -3,
+        "evidence": "The concrete drain step requires exercising an ERC20 allowance from the approved spender address. Current yTranche code does not expose a generic call that lets an arbitrary caller act as VAULT or CONTROLLER, and controller asset-routing functions are guarded by onlyTranche.",
+        "code_references": [
+          "src/TrancheController.sol:86",
+          "src/TrancheController.sol:87",
+          "src/TrancheController.sol:391",
+          "src/TrancheController.sol:413",
+          "src/TrancheController.sol:447",
+          "lib/openzeppelin-contracts/contracts/token/ERC20/IERC20.sol:69",
+          "lib/openzeppelin-contracts/contracts/token/ERC20/IERC20.sol:70",
+          "lib/openzeppelin-contracts/contracts/token/ERC20/IERC20.sol:77"
+        ]
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": -1,
+        "evidence": "The relevant user-facing Yearn TokenizedStrategy deposit and withdrawal paths are nonReentrant, and BaseStrategy callbacks that reach _deployFunds and _freeFunds require msg.sender == address(this). This is not the primary mitigation for max allowances, but it blocks callback reentry from becoming an alternate public allowance-exercise path.",
+        "code_references": [
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:301",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:521",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:603",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:655",
+          "lib/tokenized-strategy/src/BaseStrategy.sol:45",
+          "lib/tokenized-strategy/src/BaseStrategy.sol:88",
+          "lib/tokenized-strategy/src/BaseStrategy.sol:389",
+          "lib/tokenized-strategy/src/BaseStrategy.sol:411"
+        ]
+      },
+      {
+        "dimension": "access_control",
+        "score": -3,
+        "evidence": "An arbitrary attacker cannot register itself as a tranche or call controller routing as a registered tranche. Tranche registration is governance-gated, controller routing checks tranches[msg.sender].registered, and strategy callbacks that invoke the controller are internal/yearn-callback paths rather than arbitrary external pull authority.",
+        "code_references": [
+          "src/TrancheController.sol:164",
+          "src/TrancheController.sol:166",
+          "src/TrancheController.sol:188",
+          "src/TrancheController.sol:190",
+          "src/TrancheController.sol:391",
+          "src/TrancheStrategy.sol:89",
+          "src/TrancheStrategy.sol:93",
+          "lib/tokenized-strategy/src/BaseStrategy.sol:389",
+          "lib/tokenized-strategy/src/BaseStrategy.sol:411"
+        ]
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The one-time max approvals are documented in constructor comments as an intentional gas/integration choice. That remains a dependency blast-radius tradeoff if the immutable approved spender itself is malicious or broken, but no current-code path turns that tradeoff into an unprivileged exploit.",
+        "code_references": [
+          "src/TrancheController.sol:148",
+          "src/TrancheController.sol:149",
+          "src/TrancheController.sol:150",
+          "src/TrancheStrategy.sol:68",
+          "src/TrancheStrategy.sol:69"
+        ]
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": -2,
+        "evidence": "The attack has full profit only if the attacker controls or compromises an already-approved spender. Without that non-local capability, attacker capital does not help: direct transferFrom has no allowance and direct controller routing reverts before moving assets.",
+        "code_references": [
+          "src/TrancheController.sol:87",
+          "src/TrancheController.sol:400",
+          "src/TrancheStrategy.sol:69",
+          "lib/openzeppelin-contracts/contracts/token/ERC20/IERC20.sol:44",
+          "lib/openzeppelin-contracts/contracts/token/ERC20/IERC20.sol:45",
+          "lib/openzeppelin-contracts/contracts/token/ERC20/IERC20.sol:69",
+          "lib/openzeppelin-contracts/contracts/token/ERC20/IERC20.sol:70"
+        ]
+      },
+      {
+        "dimension": "dry_run",
+        "score": -3,
+        "evidence": "Foundry witness shows: attacker transferFrom(controller, attacker, amount) reverts with zero allowance; attacker depositFromTranche(amount) reverts with !tranche; only the deliberately approved spender can pull the controller balance, confirming the issue is approved-spender trust rather than an unprivileged yTranche exploit.",
+        "code_references": [
+          ".sc-auditor-work/pocs/hs_tos_004/HS_TOS_004_Invalidation.t.sol:28",
+          ".sc-auditor-work/pocs/hs_tos_004/HS_TOS_004_Invalidation.t.sol:46",
+          ".sc-auditor-work/pocs/hs_tos_004/HS_TOS_004_Invalidation.t.sol:59"
+        ]
+      }
+    ],
+    "da_reasoning": "HS-TOS-004 identifies a real infinite-allowance blast radius, but the concrete exploit requires the immutable approved spender itself to act maliciously or expose a separate bug. Under current repository code and good-faith trusted components, no arbitrary attacker can exercise the allowance, so the attack is invalidated."
+  },
+  "da_verdict": "invalidated"
+}

@@ -1,0 +1,595 @@
+{
+  "$schema": "https://docs.oasis-open.org/sarif/sarif/v2.1.0/os/schemas/sarif-schema-2.1.0.json",
+  "runs": [
+    {
+      "automationDetails": {
+        "id": "a24f859da9d9_20260624T160843Z"
+      },
+      "properties": {
+        "codexSecuritySchemaVersion": "1.0",
+        "codexSecurityTargetKind": "git_revision"
+      },
+      "results": [
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "message": {
+                "text": "root_control"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/TrancheFactory.sol"
+                },
+                "region": {
+                  "endLine": 100,
+                  "startLine": 97
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "`TrancheFactory` stores a `performanceFeeRecipient`, but `_configureStrategy` only sets keeper, emergency admin, and pending management. Since `BaseStrategy` initializes the Yearn TokenizedStrategy with the factory as fee recipient and TokenizedStrategy defaults to a 10 percent performance fee and 10 day profit unlock, an activated factory-created tranche can dilute users and strand fee shares at the factory unless management manually repairs the settings."
+          },
+          "partialFingerprints": {
+            "codexSecurity/v1": "codex-security/v1:sha256:960c1a990cb8de0fb1fb28489af9c1653931ea2b7ee5dd7f7bc06ff09050a95a",
+            "primaryLocationLineHash": "f992d050f4cb443f:1"
+          },
+          "properties": {
+            "category": "Improper initialization / unsafe default configuration",
+            "confidence": "medium",
+            "findingId": "csf_86bcf403a4b3f74fb66cb263",
+            "occurrenceId": "occ_35aa59aaaeed7cd5da71571d",
+            "severity": "medium"
+          },
+          "relatedLocations": [
+            {
+              "id": 1,
+              "message": {
+                "text": "stored_configuration"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/TrancheFactory.sol"
+                },
+                "region": {
+                  "endLine": 29,
+                  "startLine": 26
+                }
+              }
+            },
+            {
+              "id": 2,
+              "message": {
+                "text": "initializer"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "lib/tokenized-strategy/src/BaseStrategy.sol"
+                },
+                "region": {
+                  "endLine": 134,
+                  "startLine": 131
+                }
+              }
+            },
+            {
+              "id": 3,
+              "message": {
+                "text": "default_fee_config"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "lib/tokenized-strategy/src/TokenizedStrategy.sol"
+                },
+                "region": {
+                  "endLine": 491,
+                  "startLine": 482
+                }
+              }
+            },
+            {
+              "id": 4,
+              "message": {
+                "text": "fee_mint_sink"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "lib/tokenized-strategy/src/TokenizedStrategy.sol"
+                },
+                "region": {
+                  "endLine": 1312,
+                  "startLine": 1268
+                }
+              }
+            }
+          ],
+          "ruleId": "initialization.factory-yearn-default-fees",
+          "ruleIndex": 4
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "message": {
+                "text": "root_control"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/periphery/Authorizer.sol"
+                },
+                "region": {
+                  "endLine": 67,
+                  "startLine": 64
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "During a two-step `Authorizer` handoff, the pending governance or default-admin role is made the admin of the live core role, but inherited `revokeRole` remains callable. A pending holder can revoke the only live holder, leaving the core role with zero members and blocking the normal recovery path."
+          },
+          "partialFingerprints": {
+            "codexSecurity/v1": "codex-security/v1:sha256:fa198f877eb02e508b102bb633b520d9fef924094b8c1b706afc378f05d40dcb",
+            "primaryLocationLineHash": "fed5a878d3589b96:1"
+          },
+          "properties": {
+            "category": "Access control / privilege management",
+            "confidence": "high",
+            "findingId": "csf_40b9992e33f557e1063024fc",
+            "occurrenceId": "occ_399eda6bab66bddef7ffff76",
+            "severity": "medium"
+          },
+          "relatedLocations": [
+            {
+              "id": 1,
+              "message": {
+                "text": "entrypoint"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/periphery/Authorizer.sol"
+                },
+                "region": {
+                  "endLine": 100,
+                  "startLine": 93
+                }
+              }
+            },
+            {
+              "id": 2,
+              "message": {
+                "text": "sink"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "lib/openzeppelin-contracts/contracts/access/AccessControl.sol"
+                },
+                "region": {
+                  "endLine": 162,
+                  "startLine": 160
+                }
+              }
+            },
+            {
+              "id": 3,
+              "message": {
+                "text": "state_change"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "lib/openzeppelin-contracts/contracts/access/AccessControlEnumerable.sol"
+                },
+                "region": {
+                  "endLine": 62,
+                  "startLine": 60
+                }
+              }
+            }
+          ],
+          "ruleId": "access-control.pending-core-role-revoke",
+          "ruleIndex": 1
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "message": {
+                "text": "root_control"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Hook.sol"
+                },
+                "region": {
+                  "endLine": 190,
+                  "startLine": 183
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Tranche withdrawal caps call `CONTROLLER.vaultMaxWithdraw()`, which depends on the main Yearn vault's hook-aware `maxRedeem(controller)`. Direct main-vault withdrawals consume `withdrawRateLimit[address(VAULT)]`, and that same bucket is consulted for controller deliverability, so a direct vault holder can temporarily deny all tranche exits under a finite main-vault withdraw limit."
+          },
+          "partialFingerprints": {
+            "codexSecurity/v1": "codex-security/v1:sha256:b05a515b4741ba55160c436835506610cd57a1e3628ec5fc7b99d212fc0493ea",
+            "primaryLocationLineHash": "7300e4e695c5f78b:1"
+          },
+          "properties": {
+            "category": "Denial of service / rate-limit scope coupling",
+            "confidence": "medium",
+            "findingId": "csf_43ad1ba857bfbe2469235f0c",
+            "occurrenceId": "occ_5573b1a1ce99662da2abdcc3",
+            "severity": "medium"
+          },
+          "relatedLocations": [
+            {
+              "id": 1,
+              "message": {
+                "text": "shared_bucket_read"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Hook.sol"
+                },
+                "region": {
+                  "endLine": 219,
+                  "startLine": 211
+                }
+              }
+            },
+            {
+              "id": 2,
+              "message": {
+                "text": "sink"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/Hook.sol"
+                },
+                "region": {
+                  "endLine": 258,
+                  "startLine": 249
+                }
+              }
+            },
+            {
+              "id": 3,
+              "message": {
+                "text": "deliverability_check"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/TrancheController.sol"
+                },
+                "region": {
+                  "endLine": 336,
+                  "startLine": 333
+                }
+              }
+            }
+          ],
+          "ruleId": "rate-limit.shared-main-vault-withdraw-bucket",
+          "ruleIndex": 5
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "message": {
+                "text": "root_control"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/periphery/Authorizer.sol"
+                },
+                "region": {
+                  "endLine": 123,
+                  "startLine": 114
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "`_grantTwoStepRole` lets the pending caller grant the live governance or default-admin role to any `account`. It never requires `account == msg.sender`, and then clears the pending role from `account` instead of from the caller, allowing the pending holder to install a third party and retain latent replacement authority."
+          },
+          "partialFingerprints": {
+            "codexSecurity/v1": "codex-security/v1:sha256:fb505d8a7eea35a87373fe805d36d987eb1c9a4c5f56c86df614548c9617e8a4",
+            "primaryLocationLineHash": "8485708b74653291:1"
+          },
+          "properties": {
+            "category": "Access control / role handoff bypass",
+            "confidence": "high",
+            "findingId": "csf_bf147808ead0d4c06835ca7c",
+            "occurrenceId": "occ_60587ece1e6c5caf64117550",
+            "severity": "medium"
+          },
+          "relatedLocations": [
+            {
+              "id": 1,
+              "message": {
+                "text": "entrypoint"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/periphery/Authorizer.sol"
+                },
+                "region": {
+                  "endLine": 100,
+                  "startLine": 93
+                }
+              }
+            },
+            {
+              "id": 2,
+              "message": {
+                "text": "admin_check"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "lib/openzeppelin-contracts/contracts/access/AccessControl.sol"
+                },
+                "region": {
+                  "endLine": 146,
+                  "startLine": 145
+                }
+              }
+            }
+          ],
+          "ruleId": "access-control.pending-core-role-redirect",
+          "ruleIndex": 0
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "message": {
+                "text": "root_control"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/TrancheStrategy.sol"
+                },
+                "region": {
+                  "endLine": 80,
+                  "startLine": 77
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "`TrancheStrategy` stores an immutable `GOVERNANCE` address and uses it for `setHook`, while the rest of the protocol follows the live `Authorizer` governance role. After an `Authorizer` governance handoff, the old governance address is demoted for `isAuthorized` contracts but can still replace each tranche's policy hook."
+          },
+          "partialFingerprints": {
+            "codexSecurity/v1": "codex-security/v1:sha256:be6ddbeb51d707a8e23191b22e8bda38a9f0760bfdfe115796147776854a7995",
+            "primaryLocationLineHash": "7d9a793e0244de6b:1"
+          },
+          "properties": {
+            "category": "Stale authority / access control drift",
+            "confidence": "high",
+            "findingId": "csf_60a17eb920f96c1a893b5573",
+            "occurrenceId": "occ_799ed78f74b675a72cf05206",
+            "severity": "medium"
+          },
+          "relatedLocations": [
+            {
+              "id": 1,
+              "message": {
+                "text": "authority_binding"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/TrancheStrategy.sol"
+                },
+                "region": {
+                  "endLine": 66,
+                  "startLine": 46
+                }
+              }
+            },
+            {
+              "id": 2,
+              "message": {
+                "text": "live_governance_handoff"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/periphery/Authorizer.sol"
+                },
+                "region": {
+                  "endLine": 123,
+                  "startLine": 93
+                }
+              }
+            },
+            {
+              "id": 3,
+              "message": {
+                "text": "deployment_binding"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "script/Deploy.s.sol"
+                },
+                "region": {
+                  "endLine": 51,
+                  "startLine": 47
+                }
+              }
+            }
+          ],
+          "ruleId": "access-control.stale-hook-governance",
+          "ruleIndex": 2
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "message": {
+                "text": "root_control"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/LockedTrancheStrategy.sol"
+                },
+                "region": {
+                  "endLine": 231,
+                  "startLine": 214
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "When management sets `cooldownDuration` to zero, `_preTransferHook` returns before enforcing or cleaning cooldown state. A holder can start a cooldown, transfer shares while cooldowns are disabled, later reacquire shares before the old window expires, and use the stale record to withdraw without a fresh cooldown."
+          },
+          "partialFingerprints": {
+            "codexSecurity/v1": "codex-security/v1:sha256:b110cb666fca960c5214d8f50aef2b84c1c761568e73901d965f016ed39c3544",
+            "primaryLocationLineHash": "5299f00c4b19e514:1"
+          },
+          "properties": {
+            "category": "State machine bypass / stale authorization",
+            "confidence": "high",
+            "findingId": "csf_9269571e7bf70e51bb1e94e6",
+            "occurrenceId": "occ_d2559e80f8189e65a522553f",
+            "severity": "medium"
+          },
+          "relatedLocations": [
+            {
+              "id": 1,
+              "message": {
+                "text": "config"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/LockedTrancheStrategy.sol"
+                },
+                "region": {
+                  "endLine": 111,
+                  "startLine": 107
+                }
+              }
+            },
+            {
+              "id": 2,
+              "message": {
+                "text": "sink"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/LockedTrancheStrategy.sol"
+                },
+                "region": {
+                  "endLine": 145,
+                  "startLine": 130
+                }
+              }
+            },
+            {
+              "id": 3,
+              "message": {
+                "text": "source"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/LockedTrancheStrategy.sol"
+                },
+                "region": {
+                  "endLine": 169,
+                  "startLine": 156
+                }
+              }
+            }
+          ],
+          "ruleId": "cooldown.stale-record-after-disabled-transfer",
+          "ruleIndex": 3
+        }
+      ],
+      "tool": {
+        "driver": {
+          "name": "Codex Security",
+          "rules": [
+            {
+              "id": "access-control.pending-core-role-redirect",
+              "name": "access-control.pending-core-role-redirect",
+              "properties": {
+                "tags": [
+                  "security"
+                ]
+              },
+              "shortDescription": {
+                "text": "access-control.pending-core-role-redirect"
+              }
+            },
+            {
+              "id": "access-control.pending-core-role-revoke",
+              "name": "access-control.pending-core-role-revoke",
+              "properties": {
+                "tags": [
+                  "security"
+                ]
+              },
+              "shortDescription": {
+                "text": "access-control.pending-core-role-revoke"
+              }
+            },
+            {
+              "id": "access-control.stale-hook-governance",
+              "name": "access-control.stale-hook-governance",
+              "properties": {
+                "tags": [
+                  "security"
+                ]
+              },
+              "shortDescription": {
+                "text": "access-control.stale-hook-governance"
+              }
+            },
+            {
+              "id": "cooldown.stale-record-after-disabled-transfer",
+              "name": "cooldown.stale-record-after-disabled-transfer",
+              "properties": {
+                "tags": [
+                  "security"
+                ]
+              },
+              "shortDescription": {
+                "text": "cooldown.stale-record-after-disabled-transfer"
+              }
+            },
+            {
+              "id": "initialization.factory-yearn-default-fees",
+              "name": "initialization.factory-yearn-default-fees",
+              "properties": {
+                "tags": [
+                  "security"
+                ]
+              },
+              "shortDescription": {
+                "text": "initialization.factory-yearn-default-fees"
+              }
+            },
+            {
+              "id": "rate-limit.shared-main-vault-withdraw-bucket",
+              "name": "rate-limit.shared-main-vault-withdraw-bucket",
+              "properties": {
+                "tags": [
+                  "security"
+                ]
+              },
+              "shortDescription": {
+                "text": "rate-limit.shared-main-vault-withdraw-bucket"
+              }
+            }
+          ],
+          "version": "0.1.10"
+        }
+      },
+      "versionControlProvenance": [
+        {
+          "repositoryUri": "https://github.com/dudesahn/ytranche.git",
+          "revisionId": "a24f859da9d9b8ea344b65caed7daef0ed36a2e2"
+        }
+      ]
+    }
+  ],
+  "version": "2.1.0"
+}

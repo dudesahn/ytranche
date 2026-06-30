@@ -1,0 +1,82 @@
+{
+  "hotspot_id": "ED-003",
+  "da_verdict": "sustained",
+  "da_attack": {
+    "da_phase": "attack",
+    "da_verdict": "sustained",
+    "da_total_score": -1,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": -1,
+        "evidence": "TokenizedStrategy enforces maxLoss after _freeFunds by reverting when the actual loss exceeds the caller's bound, but this happens after TrancheStrategy.availableWithdrawLimit admitted the amount and therefore only prevents under-delivery, not the cap overstatement.",
+        "code_references": [
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:1155",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:1170",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:1173",
+          "src/TrancheStrategy.sol:148",
+          "src/TrancheStrategy.sol:157"
+        ]
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "TokenizedStrategy withdraw and redeem are nonReentrant, but the hotspot is a view/action limit mismatch rather than a reentrancy path; the modifier does not make the advertised cap maxLoss-aware.",
+        "code_references": [
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:603",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:655"
+        ]
+      },
+      {
+        "dimension": "access_control",
+        "score": 0,
+        "evidence": "The controller withdrawal is gated to registered tranche contracts, but any tranche holder can call the public TokenizedStrategy withdraw/redeem and maxWithdraw surfaces that route through that registered tranche.",
+        "code_references": [
+          "src/TrancheController.sol:86",
+          "src/TrancheController.sol:413",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:598",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:650"
+        ]
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The Yearn TokenizedStrategy layer explicitly documents that strategy maxWithdraw/maxRedeem ignore maxLoss, and TrancheController documents that redeemed loss is passed through to the caller's maxLoss. This is a risky design tradeoff here because the main vault direct path can compute a loss-aware limit and the tranche cap does not.",
+        "code_references": [
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:829",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:854",
+          "src/TrancheController.sol:404",
+          "src/TrancheController.sol:410",
+          "lib/yearn-vaults-v3/contracts/VaultV3.vy:2087",
+          "lib/yearn-vaults-v3/contracts/VaultV3.vy:2106"
+        ]
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": -1,
+        "evidence": "The path requires a latent or unprocessed main-vault loss and does not yield attacker profit. The practical impact is failed zero-loss withdrawals, gas loss, or a user/integrator accepting an under-delivering withdrawal by setting high maxLoss.",
+        "code_references": [
+          "src/TrancheController.sol:428",
+          "src/TrancheController.sol:436",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:1170",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:1178"
+        ]
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "Foundry PoC proves a 10 percent latent main-vault loss makes the direct vault zero-loss limit 0 while the tranche still advertises 100e18; withdraw(maxLoss=0) reverts and withdraw(maxLoss=10000) burns 100e18 shares for 90e18 assets.",
+        "code_references": [
+          ".sc-auditor-work/pocs/ed003/ED003WithdrawCapLossBound.t.sol:132",
+          ".sc-auditor-work/pocs/ed003/ED003WithdrawCapLossBound.t.sol:134",
+          ".sc-auditor-work/pocs/ed003/ED003WithdrawCapLossBound.t.sol:135",
+          ".sc-auditor-work/pocs/ed003/ED003WithdrawCapLossBound.t.sol:143",
+          ".sc-auditor-work/pocs/ed003/ED003WithdrawCapLossBound.t.sol:146",
+          ".sc-auditor-work/pocs/ed003/ED003WithdrawCapLossBound.t.sol:149"
+        ]
+      }
+    ],
+    "da_reasoning": "No single guard kills the hotspot: maxLoss protects low-loss callers by reverting, but the tranche availability surface remains loss-tolerant and can over-advertise zero-loss withdrawability. The exploitability is limited because there is no attacker profit and loss-taking callers must permit the loss."
+  },
+  "verification_notes": "PoC command passed: forge test --contracts .sc-auditor-work/pocs/ed003 --match-test test_exploit_ED003_trancheCapIgnoresCallerLossBound -vvv. Initial setup-based PoC compiled but could not run because vyper was not installed; rewritten PoC uses a local mock vault to exercise production TrancheStrategy, TrancheController, and Hook logic. Solodit searches returned no matching precedent results."
+}

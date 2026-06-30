@@ -1,0 +1,140 @@
+{
+  "finding_id": "ED-001",
+  "skeptic_verdict": "confirmed",
+  "da_verify": {
+    "da_phase": "verify",
+    "da_verdict": "sustained",
+    "da_total_score": -1,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": -1,
+        "evidence": "No production guard makes deposits/mints include or clear pendingExcess before share pricing. settle() explicitly records profit into pendingExcess, liveAssets excludes that value, depositFromTranche accrues only baseline and adds new principal, and realizeExcess is only called from the report hook. Keeper.settleAndReport() is an available batching helper, but standalone TrancheController.settle() remains callable by an authorized keeper, so the gap is a reachable protocol state when keepers/integrations do not batch.",
+        "code_references": [
+          "src/TrancheController.sol:316",
+          "src/TrancheController.sol:324",
+          "src/TrancheController.sol:391",
+          "src/TrancheController.sol:447",
+          "src/TrancheController.sol:482",
+          "src/TrancheController.sol:513",
+          "src/TrancheController.sol:593",
+          "src/TrancheStrategy.sol:97",
+          "src/TrancheStrategy.sol:101",
+          "src/periphery/Keeper.sol:19"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "The exploit sequence is not a reentrancy path; it relies on a valid ordering across separate actions: keeper settlement, user deposit, then tranche report. Current production code has no mutex or checks-effects-interactions issue relevant to this ordering gap, and any inherited reentrancy protection would not force pendingExcess realization before later deposits.",
+        "code_references": [
+          "src/TrancheController.sol:482",
+          "src/TrancheController.sol:513",
+          "src/TrancheController.sol:391",
+          "src/TrancheStrategy.sol:101",
+          "src/periphery/Keeper.sol:19"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "access_control",
+        "score": -1,
+        "evidence": "settle() and settleAndReport() require KEEPER_ROLE or governance-superuser authorization, so an attacker cannot initiate the full sequence alone. This is only a partial mitigation under the privilege rule: the attacker can be an ordinary depositor who waits for an honest keeper or integration to call standalone settle(), while tranche deposits are gated by normal strategy/Hook capacity and do not check pendingExcess.",
+        "code_references": [
+          "src/periphery/Authorized.sol:27",
+          "src/periphery/Authorizer.sol:75",
+          "src/TrancheController.sol:482",
+          "src/periphery/Keeper.sol:19",
+          "src/TrancheStrategy.sol:136",
+          "src/Hook.sol:176",
+          "src/Hook.sol:298"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The delayed-profit design is documented: pendingExcess is intentionally excluded from live NAV until report so profit can be locked. That documentation does not remove the security impact because the source does not snapshot staged pendingExcess to pre-settlement share supply or block fresh shares while it is pending.",
+        "code_references": [
+          "src/TrancheController.sol:30",
+          "src/TrancheController.sol:67",
+          "src/TrancheController.sol:464",
+          "src/TrancheController.sol:471",
+          "src/TrancheStrategy.sol:101"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": 0,
+        "evidence": "The opportunity is bounded by configured deposit limits, rate limits, available pendingExcess, and any unlock/cooldown mechanics, but no code-level condition makes it unprofitable in all states. If a tranche and the main vault have deposit headroom, Hook.depositCap() uses each target's totalAssets/current cap math rather than pendingExcess-aware pricing, leaving a positive pro-rata capture opportunity.",
+        "code_references": [
+          "src/Hook.sol:118",
+          "src/Hook.sol:134",
+          "src/Hook.sol:176",
+          "src/Hook.sol:267",
+          "src/Hook.sol:289",
+          "src/Hook.sol:298",
+          "src/TrancheController.sol:513",
+          "src/TrancheStrategy.sol:136"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "Concrete arithmetic from the current code sustains the issue: start with baselineAssets=100 and pendingExcess=100 after profitable settle(); liveAssets remains 100 because _liveAssetsView uses baseline plus target accrual and excludes pendingExcess. A 100-asset deposit routes through depositFromTranche, accrues baseline, and adds 100 to baseline without clearing pendingExcess, so current live baseline becomes 200 with pendingExcess still 100. report() then calls realizeExcess(), moving pendingExcess into baseline for the now-current shareholder set, making 300 assets claimable across old plus new shares; a depositor who minted at the stale 100 NAV participates in half of the old 100 pending profit.",
+        "code_references": [
+          "src/TrancheController.sol:391",
+          "src/TrancheController.sol:396",
+          "src/TrancheController.sol:397",
+          "src/TrancheController.sol:451",
+          "src/TrancheController.sol:454",
+          "src/TrancheController.sol:455",
+          "src/TrancheController.sol:593",
+          "src/TrancheController.sol:597",
+          "src/TrancheStrategy.sol:97",
+          "src/TrancheStrategy.sol:101"
+        ],
+        "attack_da_disagreement": null
+      }
+    ],
+    "da_reasoning": "Fresh source review found only partial operational and capacity mitigations. The code intentionally stages profitable settlement surplus outside live NAV until report, while standalone settle() is reachable and deposits can add new baseline before pendingExcess is realized, so the ATTACK sustained verdict holds."
+  },
+  "da_chain_summary": {
+    "attack_da_verdict": "sustained",
+    "verify_da_verdict": "sustained",
+    "conflict": false,
+    "resolution": "VERIFY independently agrees with ATTACK-DA: keeper-only settlement and optional batching reduce likelihood, but no guard blocks stale-NAV share issuance during a standalone-settle-to-report gap when deposit capacity exists. ATTACK-DA prevails by agreement."
+  },
+  "refutation_attempts": [
+    {
+      "claim": "The keeper batching helper eliminates the inter-transaction gap.",
+      "evidence": "Keeper.settleAndReport() does batch settle and reports, but TrancheController.settle() is also an externally callable keeper-authorized function and does not itself report tranches.",
+      "result": "refuted"
+    },
+    {
+      "claim": "pendingExcess being counted in controller claims prevents dilution.",
+      "evidence": "totalClaims/trancheCoverage include pendingExcess for controller accounting, but TrancheStrategy._strategyTotalAssets() uses CONTROLLER.liveAssets(), and liveAssets/_liveAssetsView exclude pendingExcess until realizeExcess().",
+      "result": "refuted"
+    },
+    {
+      "claim": "Deposit caps and rate limits categorically block the attack.",
+      "evidence": "Hook deposit caps can make capacity zero in some configurations, but when capacity exists they are based on rate-limit headroom and aggregate limits using IVault(_target).totalAssets(); they do not inspect pendingExcess or force a pre-deposit report.",
+      "result": "refuted"
+    },
+    {
+      "claim": "Access control prevents an unprivileged attacker from benefiting.",
+      "evidence": "Access control prevents the attacker from calling settle/report directly, but the attack model only requires honest keeper or governance-authorized actions plus an unprivileged deposit during the reachable pendingExcess interval.",
+      "result": "refuted"
+    }
+  ],
+  "contrastive_precedent": {
+    "confirmed_match": null,
+    "disputed_match": null,
+    "differentiator": "No search_findings tool was available in this worker environment. The distinguishing local evidence is that the repository documents pendingExcess exclusion as intended, yet does not pair that design with pending-share snapshots, pending-aware deposit pricing, deposit blocking, or mandatory atomic settle-and-report."
+  },
+  "confidence": 0.86,
+  "summary": "ED-001 is confirmed by the skeptic. Current production source leaves a reachable state where profitable settlement surplus is recorded as pendingExcess, excluded from live tranche NAV used by share pricing, and later realized for the then-current shareholder set. The finding remains sustained rather than escalated because keeper-only settlement, optional batching, deposit caps, rate limits, and profit unlock/cooldown behavior bound likelihood and magnitude but do not eliminate the attack path."
+}

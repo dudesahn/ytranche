@@ -1,0 +1,157 @@
+{
+  "skeptic_verdict": "confirmed",
+  "da_verify": {
+    "da_phase": "verify",
+    "da_verdict": "sustained",
+    "da_total_score": 2,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": 0,
+        "evidence": "Fresh review found amount, registered-tranche, rolling-rate, deliverable-liquidity, and optional cooldown/window guards, but no withdrawal-time call to settle(), backingAssets(), totalClaims(), or trancheCoverage(). withdrawFromTranche accrues and caps only to the caller tranche's baselineAssets, then debits that baseline before redeeming from the main vault. Hook.withdrawCap is based on the tranche bucket and CONTROLLER.vaultMaxWithdraw(), not post-waterfall coverage.",
+        "code_references": [
+          "src/TrancheController.sol:86",
+          "src/TrancheController.sol:413",
+          "src/TrancheController.sol:419",
+          "src/TrancheController.sol:421",
+          "src/TrancheController.sol:426",
+          "src/TrancheController.sol:430",
+          "src/TrancheController.sol:363",
+          "src/Hook.sol:183",
+          "src/Hook.sol:189",
+          "src/LockedTrancheStrategy.sol:130",
+          "src/LockedTrancheStrategy.sol:140",
+          "src/LockedTrancheStrategy.sol:142"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "The path does not rely on reentrancy. withdrawFromTranche updates the tranche baseline before the external VAULT.redeem and final ASSET.safeTransfer, but this checks-effects ordering does not force loss settlement or reserve/senior-priority coverage before an ordinary exit.",
+        "code_references": [
+          "src/TrancheController.sol:426",
+          "src/TrancheController.sol:430",
+          "src/TrancheController.sol:433",
+          "src/TrancheController.sol:436",
+          "src/TrancheStrategy.sol:93",
+          "src/TrancheStrategy.sol:123"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "access_control",
+        "score": 0,
+        "evidence": "TrancheController.withdrawFromTranche is onlyTranche, but the registered tranche strategy reaches it through its normal _freeFunds hook. The public withdrawal limit exposed by the tranche strategy delegates to hook.withdrawCap and has no keeper/governance pre-settlement requirement. settle() itself is keeper-authorized, so ordinary holders are not forced to wait for keeper settlement before the tranche withdrawal path can run.",
+        "code_references": [
+          "src/TrancheController.sol:86",
+          "src/TrancheController.sol:413",
+          "src/TrancheController.sol:482",
+          "src/TrancheStrategy.sol:17",
+          "src/TrancheStrategy.sol:89",
+          "src/TrancheStrategy.sol:93",
+          "src/TrancheStrategy.sol:148",
+          "src/TrancheStrategy.sol:157",
+          "src/periphery/Authorized.sol:28",
+          "src/periphery/Authorizer.sol:75"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The source documents that withdrawals are never allow-list gated and that solvency is controller state rather than a Hook-level exit gate. The controller also documents the reserve as a settlement-time backstop and loss settlement as reserve first, then reverse-priority tranches. Because the same design leaves a pre-settlement exit outside the waterfall, this is a documented risky tradeoff rather than a safe-by-design mitigation.",
+        "code_references": [
+          "src/Hook.sol:20",
+          "src/Hook.sol:25",
+          "src/Hook.sol:183",
+          "src/Hook.sol:184",
+          "src/Hook.sol:187",
+          "src/TrancheController.sol:23",
+          "src/TrancheController.sol:27",
+          "src/TrancheController.sol:404",
+          "src/TrancheController.sol:410",
+          "src/TrancheController.sol:475",
+          "src/TrancheController.sol:531"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": 1,
+        "evidence": "The exploit is feasible when the attacker already holds withdrawable junior/equity shares, a deficit exists, and the configured withdrawal bucket plus main-vault deliverable liquidity permit an exit larger than that tranche's post-waterfall covered claim. The required capital is the tranche position itself, and the gain is the avoided loss shifted to remaining claims. Rate limits, cooldown maturity, and vault liquidity bound size and timing but do not make the path impossible.",
+        "code_references": [
+          "src/Hook.sol:141",
+          "src/Hook.sol:145",
+          "src/Hook.sol:183",
+          "src/Hook.sol:189",
+          "src/Hook.sol:267",
+          "src/Hook.sol:272",
+          "src/LockedTrancheStrategy.sol:137",
+          "src/LockedTrancheStrategy.sol:140",
+          "src/LockedTrancheStrategy.sol:142",
+          "src/LockedTrancheStrategy.sol:144",
+          "src/TrancheController.sol:334",
+          "src/TrancheController.sol:430"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "With senior baseline 100, junior baseline 100, reserve 0, and main-vault assets redeemable by the controller of 150, junior withdraws 100 before settlement. The controller accrues junior, caps the request to junior baseline 100, debits junior baseline to 0, and can redeem 100 if maxRedeem/previewWithdraw permit it. Later settle accrues remaining claims, computes pnl as vaultAssets 50 minus totalClaim 100, and applies the 50 loss to the only remaining tranche claim. If settlement had run first, the reverse-priority loop would have reduced junior baseline by 50 before senior was touched.",
+        "code_references": [
+          "src/TrancheController.sol:345",
+          "src/TrancheController.sol:352",
+          "src/TrancheController.sol:413",
+          "src/TrancheController.sol:419",
+          "src/TrancheController.sol:421",
+          "src/TrancheController.sol:426",
+          "src/TrancheController.sol:430",
+          "src/TrancheController.sol:482",
+          "src/TrancheController.sol:490",
+          "src/TrancheController.sol:495",
+          "src/TrancheController.sol:531",
+          "src/TrancheController.sol:546"
+        ],
+        "attack_da_disagreement": null
+      }
+    ],
+    "da_reasoning": "The independent VERIFY DA found only partial throughput/timing mitigations, not a full guard that forces settlement or caps withdrawals by trancheCoverage. The concrete interleaving remains viable whenever vault liquidity can satisfy the exiting junior/equity claim before keeper settlement, so the ATTACK DA remains sustained."
+  },
+  "da_chain_summary": {
+    "attack_da_verdict": "sustained",
+    "verify_da_verdict": "sustained",
+    "conflict": false,
+    "resolution": "VERIFY agrees with ATTACK. The partial guards affect amount and timing, but no code reference shows a full mitigation of the pre-settlement loss-shift path."
+  },
+  "refutation_attempts": [
+    {
+      "claim": "A settlement or trancheCoverage guard blocks the withdrawal before a junior/equity holder can exit during a deficit.",
+      "evidence": "No such guard appears in withdrawFromTranche or Hook.withdrawCap. trancheCoverage exists as a view, but the withdrawal path does not call it.",
+      "result": "survived"
+    },
+    {
+      "claim": "The main-vault redemption path makes the redeemer bear the loss immediately, eliminating the loss shift.",
+      "evidence": "withdrawFromTranche can deliver the requested amount when VAULT.maxRedeem and VAULT.previewWithdraw permit it. The redeemer only receives less when main-vault deliverable liquidity is insufficient; that is a size bound, not a waterfall-coverage bound.",
+      "result": "survived"
+    },
+    {
+      "claim": "onlyTranche or keeper access control prevents an ordinary holder from executing the sequence.",
+      "evidence": "onlyTranche restricts the controller hook to registered tranche strategies, but TrancheStrategy._freeFunds calls withdrawFromTranche in the normal withdrawal path. Keeper authorization applies to settle(), not to user exits.",
+      "result": "survived"
+    },
+    {
+      "claim": "Rate limits and locked-tranche cooldowns make the attack impossible.",
+      "evidence": "Rate limits and cooldown windows can reduce or delay withdrawals, but Hook.withdrawCap and LockedTrancheStrategy.availableWithdrawLimit still allow nonzero exits when the configured bucket, vault liquidity, and matured cooldown bucket permit them.",
+      "result": "survived"
+    }
+  ],
+  "contrastive_precedent": {
+    "confirmed_match": null,
+    "disputed_match": null,
+    "differentiator": "No contrastive precedent tool was available in this worker context; the verdict is based on fresh production-source review of the withdrawal, hook cap, coverage, and settlement paths."
+  },
+  "confidence": 0.88,
+  "summary": "Negation failed. The finding remains a sustained design-tradeoff issue: pre-settlement tranche exits are bounded by liquidity, rate limits, and optional cooldowns, but not by current waterfall coverage. A junior/equity holder can therefore exit during an unsettled deficit when sufficient main-vault liquidity is available, leaving later settlement to apply the remaining loss to still-outstanding claims."
+}

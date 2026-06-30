@@ -1,0 +1,410 @@
+{
+  "phase": "attack",
+  "status": "complete",
+  "timestamp": "2026-06-26T02:09:01Z",
+  "selected_hotspots": [
+    "ED-001",
+    "HS-AD-001",
+    "HS-AD-002",
+    "HS-AE-001",
+    "HS-CB-001",
+    "HS-CB-002",
+    "ED-003",
+    "HS-AE-002",
+    "HS-CB-003",
+    "HS-SC-003",
+    "HS-TOS-001",
+    "HS-TOS-002",
+    "HS-TOS-003",
+    "HS-AE-004",
+    "HS-CB-004",
+    "HS-TOS-004"
+  ],
+  "completed": [
+    "ED-001",
+    "HS-AD-001",
+    "HS-AD-002",
+    "HS-AE-001",
+    "HS-CB-001",
+    "HS-CB-002",
+    "ED-003",
+    "HS-AE-002",
+    "HS-CB-003",
+    "HS-SC-003",
+    "HS-TOS-001",
+    "HS-TOS-002",
+    "HS-TOS-003",
+    "HS-AE-004",
+    "HS-CB-004",
+    "HS-TOS-004"
+  ],
+  "pending": [],
+  "counts": {
+    "total": 16,
+    "candidates": 13,
+    "invalidated": 3,
+    "by_severity": {
+      "HIGH": 4,
+      "MEDIUM": 6,
+      "LOW": 6
+    }
+  },
+  "candidates": [
+    {
+      "id": "ED-001",
+      "status": "candidate",
+      "severity": "HIGH",
+      "confidence": "Likely",
+      "proof_type": "foundry_poc",
+      "title": "Deposits can capture settlement profit staged outside live tranche NAV",
+      "witness_path": "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/.sc-auditor-work/pocs/ed001/ED001PendingExcessPoC.t.sol",
+      "attack_file": ".sc-auditor-work/checkpoints/attack-ED-001.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-ED-001-da.json"
+    },
+    {
+      "id": "HS-AD-001",
+      "status": "candidate",
+      "severity": "HIGH",
+      "confidence": "Confirmed",
+      "proof_type": "foundry_poc",
+      "title": "Blocked settlement lets junior tranches exit before loss waterfall",
+      "witness_path": ".sc-auditor-work/pocs/HS_AD_001_BlockedSettlementStaleWithdrawal.t.sol",
+      "attack_file": ".sc-auditor-work/checkpoints/attack-HS-AD-001.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-HS-AD-001-da.json"
+    },
+    {
+      "id": "HS-AD-002",
+      "status": "candidate",
+      "severity": "HIGH",
+      "confidence": "Likely",
+      "proof_type": "foundry_poc",
+      "title": "Late deposits can capture pendingExcess staged before report",
+      "witness_path": "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/.sc-auditor-work/pocs/HS_AD_002.t.sol",
+      "attack_file": ".sc-auditor-work/checkpoints/attack-HS-AD-002.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-HS-AD-002-da.json"
+    },
+    {
+      "id": "HS-AE-001",
+      "status": "candidate",
+      "severity": "HIGH",
+      "confidence": "Likely",
+      "proof_type": "foundry_poc",
+      "title": "Pre-settlement tranche exits can shift junior-first losses to senior holders",
+      "witness_path": "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/.sc-auditor-work/pocs/HS-AE-001_poc.t.sol",
+      "attack_file": ".sc-auditor-work/checkpoints/attack-HS-AE-001.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-HS-AE-001-da.json"
+    },
+    {
+      "id": "HS-CB-001",
+      "status": "candidate",
+      "severity": "MEDIUM",
+      "confidence": "Likely",
+      "proof_type": "foundry_poc",
+      "title": "Withdraw hook fail-closes on bad strategy queue before idle withdrawal sizing",
+      "witness_path": "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/.sc-auditor-work/pocs/HS_CB_001.t.sol",
+      "attack_file": ".sc-auditor-work/checkpoints/attack-HS-CB-001.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-HS-CB-001-da.json"
+    },
+    {
+      "id": "HS-CB-002",
+      "status": "candidate",
+      "severity": "MEDIUM",
+      "confidence": "Likely",
+      "proof_type": "foundry_poc",
+      "title": "Synchronous reserve and main-vault calls can block loss settlement before tranche losses commit",
+      "witness_path": ".sc-auditor-work/pocs/hs_cb_002/HS_CB_002.t.sol",
+      "attack_file": ".sc-auditor-work/checkpoints/attack-HS-CB-002.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-HS-CB-002-da.json"
+    },
+    {
+      "id": "ED-003",
+      "status": "candidate",
+      "severity": "LOW",
+      "confidence": "Likely",
+      "proof_type": "foundry_poc",
+      "title": "Tranche withdraw limit overstates zero-loss exit capacity under latent main-vault loss",
+      "witness_path": ".sc-auditor-work/pocs/ed003/ED003WithdrawCapLossBound.t.sol",
+      "attack_file": ".sc-auditor-work/checkpoints/attack-ED-003.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-ED-003-da.json"
+    },
+    {
+      "id": "HS-AE-002",
+      "status": "candidate",
+      "severity": "MEDIUM",
+      "confidence": "Likely",
+      "proof_type": "foundry_poc",
+      "title": "Repeated settlement reallocates unassigned excess profit into tranche claims",
+      "witness_path": ".sc-auditor-work/pocs/hs_ae_002/RepeatedSettlementPoC.t.sol",
+      "attack_file": ".sc-auditor-work/checkpoints/attack-HS-AE-002.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-HS-AE-002-da.json"
+    },
+    {
+      "id": "HS-SC-003",
+      "status": "candidate",
+      "severity": "LOW",
+      "confidence": "Likely",
+      "proof_type": "foundry_poc",
+      "title": "Unchecked cooldown share downcast truncates enforced cooldown amount",
+      "witness_path": "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/.sc-auditor-work/pocs/hs_sc_003/HS_SC_003_Truncation.t.sol",
+      "attack_file": ".sc-auditor-work/checkpoints/attack-HS-SC-003.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-HS-SC-003-da.json"
+    },
+    {
+      "id": "HS-TOS-002",
+      "status": "candidate",
+      "severity": "MEDIUM",
+      "confidence": "Likely",
+      "proof_type": "foundry_poc",
+      "title": "Illiquid same-asset reserve vault can remain counted while tranches absorb settlement loss",
+      "witness_path": ".sc-auditor-work/pocs/hs_tos_002/HS_TOS_002.t.sol",
+      "attack_file": ".sc-auditor-work/checkpoints/attack-HS-TOS-002.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-HS-TOS-002-da.json"
+    },
+    {
+      "id": "HS-TOS-003",
+      "status": "candidate",
+      "severity": "LOW",
+      "confidence": "Likely",
+      "proof_type": "foundry_poc",
+      "title": "Exact reserve funding can consume loose controller assets or revert with fee-on-transfer assets",
+      "witness_path": ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol",
+      "attack_file": ".sc-auditor-work/checkpoints/attack-HS-TOS-003.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-HS-TOS-003-da.json"
+    },
+    {
+      "id": "HS-AE-004",
+      "status": "candidate",
+      "severity": "LOW",
+      "confidence": "Likely",
+      "proof_type": "foundry_poc",
+      "title": "Loose tranche balances bypass per-tranche deposit caps and desync controller accounting",
+      "witness_path": ".sc-auditor-work/pocs/hs_ae_004/HS_AE_004.t.sol",
+      "attack_file": ".sc-auditor-work/checkpoints/attack-HS-AE-004.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-HS-AE-004-da.json"
+    },
+    {
+      "id": "HS-CB-004",
+      "status": "candidate",
+      "severity": "LOW",
+      "confidence": "Likely",
+      "proof_type": "foundry_poc",
+      "title": "Batch keeper report loop rolls back settlement when any tranche report reverts",
+      "witness_path": ".sc-auditor-work/pocs/hs_cb_004/HS_CB_004.t.sol",
+      "attack_file": ".sc-auditor-work/checkpoints/attack-HS-CB-004.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-HS-CB-004-da.json"
+    }
+  ],
+  "invalidated": [
+    {
+      "id": "HS-CB-003",
+      "status": "invalidated_by_attack",
+      "severity": "MEDIUM",
+      "confidence": "Possible",
+      "proof_type": "none",
+      "title": "Locked tranche withdrawal callback executes before cooldown state is consumed",
+      "witness_path": null,
+      "attack_file": ".sc-auditor-work/checkpoints/attack-HS-CB-003.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-HS-CB-003-da.json"
+    },
+    {
+      "id": "HS-TOS-001",
+      "status": "invalidated_by_attack",
+      "severity": "MEDIUM",
+      "confidence": "Possible",
+      "proof_type": "none",
+      "title": "ERC4626 share-price reads directly drive settlement profit and loss accounting",
+      "witness_path": ".sc-auditor-work/pocs/hs_tos_001/HS_TOS_001_DonationWitness.t.sol",
+      "attack_file": ".sc-auditor-work/checkpoints/attack-HS-TOS-001.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-HS-TOS-001-da.json"
+    },
+    {
+      "id": "HS-TOS-004",
+      "status": "invalidated_by_attack",
+      "severity": "LOW",
+      "confidence": "Possible",
+      "proof_type": "none",
+      "title": "Persistent maximum approvals expose all held underlying to immutable external spenders",
+      "witness_path": ".sc-auditor-work/pocs/hs_tos_004/HS_TOS_004_Invalidation.t.sol",
+      "attack_file": ".sc-auditor-work/checkpoints/attack-HS-TOS-004.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-HS-TOS-004-da.json"
+    }
+  ],
+  "records": [
+    {
+      "id": "ED-001",
+      "status": "candidate",
+      "severity": "HIGH",
+      "confidence": "Likely",
+      "proof_type": "foundry_poc",
+      "title": "Deposits can capture settlement profit staged outside live tranche NAV",
+      "witness_path": "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/.sc-auditor-work/pocs/ed001/ED001PendingExcessPoC.t.sol",
+      "attack_file": ".sc-auditor-work/checkpoints/attack-ED-001.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-ED-001-da.json"
+    },
+    {
+      "id": "HS-AD-001",
+      "status": "candidate",
+      "severity": "HIGH",
+      "confidence": "Confirmed",
+      "proof_type": "foundry_poc",
+      "title": "Blocked settlement lets junior tranches exit before loss waterfall",
+      "witness_path": ".sc-auditor-work/pocs/HS_AD_001_BlockedSettlementStaleWithdrawal.t.sol",
+      "attack_file": ".sc-auditor-work/checkpoints/attack-HS-AD-001.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-HS-AD-001-da.json"
+    },
+    {
+      "id": "HS-AD-002",
+      "status": "candidate",
+      "severity": "HIGH",
+      "confidence": "Likely",
+      "proof_type": "foundry_poc",
+      "title": "Late deposits can capture pendingExcess staged before report",
+      "witness_path": "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/.sc-auditor-work/pocs/HS_AD_002.t.sol",
+      "attack_file": ".sc-auditor-work/checkpoints/attack-HS-AD-002.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-HS-AD-002-da.json"
+    },
+    {
+      "id": "HS-AE-001",
+      "status": "candidate",
+      "severity": "HIGH",
+      "confidence": "Likely",
+      "proof_type": "foundry_poc",
+      "title": "Pre-settlement tranche exits can shift junior-first losses to senior holders",
+      "witness_path": "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/.sc-auditor-work/pocs/HS-AE-001_poc.t.sol",
+      "attack_file": ".sc-auditor-work/checkpoints/attack-HS-AE-001.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-HS-AE-001-da.json"
+    },
+    {
+      "id": "HS-CB-001",
+      "status": "candidate",
+      "severity": "MEDIUM",
+      "confidence": "Likely",
+      "proof_type": "foundry_poc",
+      "title": "Withdraw hook fail-closes on bad strategy queue before idle withdrawal sizing",
+      "witness_path": "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/.sc-auditor-work/pocs/HS_CB_001.t.sol",
+      "attack_file": ".sc-auditor-work/checkpoints/attack-HS-CB-001.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-HS-CB-001-da.json"
+    },
+    {
+      "id": "HS-CB-002",
+      "status": "candidate",
+      "severity": "MEDIUM",
+      "confidence": "Likely",
+      "proof_type": "foundry_poc",
+      "title": "Synchronous reserve and main-vault calls can block loss settlement before tranche losses commit",
+      "witness_path": ".sc-auditor-work/pocs/hs_cb_002/HS_CB_002.t.sol",
+      "attack_file": ".sc-auditor-work/checkpoints/attack-HS-CB-002.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-HS-CB-002-da.json"
+    },
+    {
+      "id": "ED-003",
+      "status": "candidate",
+      "severity": "LOW",
+      "confidence": "Likely",
+      "proof_type": "foundry_poc",
+      "title": "Tranche withdraw limit overstates zero-loss exit capacity under latent main-vault loss",
+      "witness_path": ".sc-auditor-work/pocs/ed003/ED003WithdrawCapLossBound.t.sol",
+      "attack_file": ".sc-auditor-work/checkpoints/attack-ED-003.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-ED-003-da.json"
+    },
+    {
+      "id": "HS-AE-002",
+      "status": "candidate",
+      "severity": "MEDIUM",
+      "confidence": "Likely",
+      "proof_type": "foundry_poc",
+      "title": "Repeated settlement reallocates unassigned excess profit into tranche claims",
+      "witness_path": ".sc-auditor-work/pocs/hs_ae_002/RepeatedSettlementPoC.t.sol",
+      "attack_file": ".sc-auditor-work/checkpoints/attack-HS-AE-002.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-HS-AE-002-da.json"
+    },
+    {
+      "id": "HS-CB-003",
+      "status": "invalidated_by_attack",
+      "severity": "MEDIUM",
+      "confidence": "Possible",
+      "proof_type": "none",
+      "title": "Locked tranche withdrawal callback executes before cooldown state is consumed",
+      "witness_path": null,
+      "attack_file": ".sc-auditor-work/checkpoints/attack-HS-CB-003.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-HS-CB-003-da.json"
+    },
+    {
+      "id": "HS-SC-003",
+      "status": "candidate",
+      "severity": "LOW",
+      "confidence": "Likely",
+      "proof_type": "foundry_poc",
+      "title": "Unchecked cooldown share downcast truncates enforced cooldown amount",
+      "witness_path": "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/.sc-auditor-work/pocs/hs_sc_003/HS_SC_003_Truncation.t.sol",
+      "attack_file": ".sc-auditor-work/checkpoints/attack-HS-SC-003.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-HS-SC-003-da.json"
+    },
+    {
+      "id": "HS-TOS-001",
+      "status": "invalidated_by_attack",
+      "severity": "MEDIUM",
+      "confidence": "Possible",
+      "proof_type": "none",
+      "title": "ERC4626 share-price reads directly drive settlement profit and loss accounting",
+      "witness_path": ".sc-auditor-work/pocs/hs_tos_001/HS_TOS_001_DonationWitness.t.sol",
+      "attack_file": ".sc-auditor-work/checkpoints/attack-HS-TOS-001.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-HS-TOS-001-da.json"
+    },
+    {
+      "id": "HS-TOS-002",
+      "status": "candidate",
+      "severity": "MEDIUM",
+      "confidence": "Likely",
+      "proof_type": "foundry_poc",
+      "title": "Illiquid same-asset reserve vault can remain counted while tranches absorb settlement loss",
+      "witness_path": ".sc-auditor-work/pocs/hs_tos_002/HS_TOS_002.t.sol",
+      "attack_file": ".sc-auditor-work/checkpoints/attack-HS-TOS-002.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-HS-TOS-002-da.json"
+    },
+    {
+      "id": "HS-TOS-003",
+      "status": "candidate",
+      "severity": "LOW",
+      "confidence": "Likely",
+      "proof_type": "foundry_poc",
+      "title": "Exact reserve funding can consume loose controller assets or revert with fee-on-transfer assets",
+      "witness_path": ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol",
+      "attack_file": ".sc-auditor-work/checkpoints/attack-HS-TOS-003.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-HS-TOS-003-da.json"
+    },
+    {
+      "id": "HS-AE-004",
+      "status": "candidate",
+      "severity": "LOW",
+      "confidence": "Likely",
+      "proof_type": "foundry_poc",
+      "title": "Loose tranche balances bypass per-tranche deposit caps and desync controller accounting",
+      "witness_path": ".sc-auditor-work/pocs/hs_ae_004/HS_AE_004.t.sol",
+      "attack_file": ".sc-auditor-work/checkpoints/attack-HS-AE-004.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-HS-AE-004-da.json"
+    },
+    {
+      "id": "HS-CB-004",
+      "status": "candidate",
+      "severity": "LOW",
+      "confidence": "Likely",
+      "proof_type": "foundry_poc",
+      "title": "Batch keeper report loop rolls back settlement when any tranche report reverts",
+      "witness_path": ".sc-auditor-work/pocs/hs_cb_004/HS_CB_004.t.sol",
+      "attack_file": ".sc-auditor-work/checkpoints/attack-HS-CB-004.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-HS-CB-004-da.json"
+    },
+    {
+      "id": "HS-TOS-004",
+      "status": "invalidated_by_attack",
+      "severity": "LOW",
+      "confidence": "Possible",
+      "proof_type": "none",
+      "title": "Persistent maximum approvals expose all held underlying to immutable external spenders",
+      "witness_path": ".sc-auditor-work/pocs/hs_tos_004/HS_TOS_004_Invalidation.t.sol",
+      "attack_file": ".sc-auditor-work/checkpoints/attack-HS-TOS-004.json",
+      "da_file": ".sc-auditor-work/checkpoints/attack-HS-TOS-004-da.json"
+    }
+  ]
+}

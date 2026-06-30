@@ -1,0 +1,148 @@
+{
+  "title": "Locked tranche withdrawal callback executes before cooldown state is consumed",
+  "severity": "MEDIUM",
+  "confidence": "Possible",
+  "source": "manual",
+  "category": "callback_liveness",
+  "affected_files": [
+    "src/LockedTrancheStrategy.sol",
+    "src/TrancheStrategy.sol",
+    "src/Hook.sol"
+  ],
+  "affected_lines": {
+    "start": 196,
+    "end": 210
+  },
+  "description": "The hotspot claimed that LockedTrancheStrategy._postWithdrawHook invokes the inherited external hook before decrementing or deleting cooldowns[_owner], allowing a reverting or reentrant hook path to observe or strand stale cooldown state. The ordering is present, but the current in-repo Hook.post_withdraw does not make external calls and only consumes the caller-keyed withdraw bucket. If Hook._consume reverts, the entire withdrawal transaction reverts atomically, so neither the burn/asset transfer nor cooldown state changes persist. The only reentrancy path requires governance to rotate the strategy to an arbitrary custom hook outside current production code, which is not an unprivileged attacker capability under the audit privilege rule.",
+  "evidence_sources": [],
+  "status": "invalidated_by_attack",
+  "da_attack": {
+    "da_phase": "attack",
+    "da_verdict": "invalidated",
+    "da_total_score": -10,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": -1,
+        "evidence": "Locked withdrawals are bounded before the burn by TokenizedStrategy.withdraw/redeem calling _maxWithdraw/_maxRedeem, which delegates to LockedTrancheStrategy.availableWithdrawLimit; Hook._consume also fail-closes with require(next <= rateLimit). These guards do not reorder cooldown consumption before the hook, but they prevent a successful over-limit withdrawal and revert atomically on hook failure.",
+        "code_references": [
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:603",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:609",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:655",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:661",
+          "src/LockedTrancheStrategy.sol:130",
+          "src/Hook.sol:283"
+        ]
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": -1,
+        "evidence": "The in-repo Hook.post_withdraw has no external call and only updates its own withdraw bucket through _consume, so the current hook path cannot reenter. TokenizedStrategy's nonReentrant guard protects the delegatecalled withdraw/redeem body, but BaseHooks calls the custom post-withdraw hook after the delegatecall has returned, so a governance-installed arbitrary hook would not be fully covered by that guard.",
+        "code_references": [
+          "src/Hook.sol:249",
+          "src/Hook.sol:258",
+          "src/Hook.sol:277",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:301",
+          "lib/tokenized-strategy-periphery/src/Bases/Hooks/BaseHooks.sol:54",
+          "lib/tokenized-strategy-periphery/src/Bases/Hooks/BaseHooks.sol:76"
+        ]
+      },
+      {
+        "dimension": "access_control",
+        "score": -3,
+        "evidence": "An unprivileged attacker cannot install the only branch that would make stale cooldown state observable through reentrancy: TrancheStrategy.setHook requires msg.sender == GOVERNANCE, and the current deployed/factory wiring passes the in-repo Hook address. Under the privilege rule, malicious governance rotation to a reentrant hook is not a valid attacker capability.",
+        "code_references": [
+          "src/TrancheStrategy.sol:77",
+          "src/TrancheStrategy.sol:78",
+          "src/TrancheFactory.sol:75",
+          "src/test/utils/Setup.sol:128",
+          "src/test/utils/Setup.sol:129"
+        ]
+      },
+      {
+        "dimension": "by_design",
+        "score": -2,
+        "evidence": "The locked-tranche comments explicitly define cooldown windows and say expired records must be restarted; TrancheStrategy and Hook comments explicitly state withdrawals are bounded by the Hook's rolling rate limit and vault deliverable liquidity. With the current Hook, a hook revert is a fail-closed policy decision, not a consumed-cooldown inconsistency.",
+        "code_references": [
+          "src/LockedTrancheStrategy.sol:20",
+          "src/LockedTrancheStrategy.sol:23",
+          "src/LockedTrancheStrategy.sol:25",
+          "src/TrancheStrategy.sol:141",
+          "src/TrancheStrategy.sol:143",
+          "src/Hook.sol:183",
+          "src/Hook.sol:246"
+        ]
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": -1,
+        "evidence": "The only current-code liveness branch is rate-limit contention: another holder can consume tranche withdraw capacity only by burning their own shares and withdrawing their own assets. That may delay a near-expiry cooldown, but it does not transfer victim value or let the attacker redeem more than their balance under the in-repo Hook.",
+        "code_references": [
+          "src/Hook.sol:183",
+          "src/Hook.sol:189",
+          "src/Hook.sol:249",
+          "src/Hook.sol:258",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:1185"
+        ]
+      },
+      {
+        "dimension": "dry_run",
+        "score": -2,
+        "evidence": "Dry run on current code: redeem enters BaseHooks.redeem, delegatecalls TokenizedStrategy.redeem, checks availableWithdrawLimit, burns shares and transfers assets, returns to LockedTrancheStrategy._postWithdrawHook, calls the in-repo Hook.post_withdraw, then deletes/decrements cooldowns. If Hook._consume reverts, the EVM reverts the whole transaction, including the prior burn/transfer and any cooldown write, so no stale consumed state persists.",
+        "code_references": [
+          "lib/tokenized-strategy-periphery/src/Bases/Hooks/BaseHooks.sol:63",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:655",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:661",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:1185",
+          "src/LockedTrancheStrategy.sol:200",
+          "src/Hook.sol:283",
+          "src/LockedTrancheStrategy.sol:206"
+        ]
+      }
+    ],
+    "da_reasoning": "The stale-cooldown observation is real, but in current production code the callback target does not call out and cannot reenter; a reentrant hook requires governance to install an arbitrary non-repo hook. Hook reverts are atomic, so cooldown state is not consumed or stranded by a failed withdrawal."
+  },
+  "da_mitigation": [
+    {
+      "check": "guards",
+      "score": -1,
+      "evidence": "Pre-burn maxWithdraw/maxRedeem checks and Hook._consume fail-closed revert prevent successful over-limit withdrawal and atomically revert failed hook paths."
+    },
+    {
+      "check": "reentrancy_protection",
+      "score": -1,
+      "evidence": "Current Hook.post_withdraw has no external call, though TokenizedStrategy's reentrancy guard is reset before the custom post hook."
+    },
+    {
+      "check": "access_control",
+      "score": -3,
+      "evidence": "Only GOVERNANCE can rotate hook to a custom callback target; unprivileged users cannot install the reentrant branch."
+    },
+    {
+      "check": "by_design",
+      "score": -2,
+      "evidence": "Cooldown windows and hook-bounded withdrawals are documented behavior with no current-code stale-state persistence on revert."
+    },
+    {
+      "check": "economic_feasibility",
+      "score": -1,
+      "evidence": "Current-code rate-limit contention burns the attacker's own shares/assets and only delays other holders."
+    },
+    {
+      "check": "dry_run",
+      "score": -2,
+      "evidence": "Current-code withdraw/redeem either succeeds and then consumes cooldown, or Hook._consume reverts the entire transaction."
+    }
+  ],
+  "invalidation_reason": "The exploitable stale-cooldown branch is not reachable in current production code by an unprivileged attacker: the in-repo Hook.post_withdraw cannot reenter, hook rotation is governance-only, and hook reverts roll back the entire withdrawal atomically.",
+  "exploit_sketch": null,
+  "proof_type": "none",
+  "independence_count": 0,
+  "benchmark_mode_visible": false,
+  "impact": "No current-code asset-loss or cooldown-consumption exploit was proven. The remaining behavior is the documented fail-closed withdrawal rate-limit/cooldown tradeoff.",
+  "remediation": "No security fix is required for the current Hook path. If governance intends to support arbitrary hook implementations, consume cooldown state before calling the hook and/or wrap the entire BaseHooks withdraw/redeem surface in a reentrancy guard that remains active through post hooks.",
+  "attack_scenario": "Invalidated: a custom hook could observe stale cooldown state only after governance installs that hook; the current Hook cannot call back into the tranche strategy.",
+  "root_cause_key": "HS-CB-003-current-hook-no-reentrant-callback",
+  "witness_path": null,
+  "verification_notes": "DA checkpoint written to .sc-auditor-work/checkpoints/attack-HS-CB-003-da.json and validated with jq. Proof generation was not attempted after DA invalidation per attack.md Step 3. Focused command outcome: `forge test --match-path src/test/Cooldown.t.sol --match-test test_partialCooldown_onlyCooledRedeemable -vv` failed before executing the test because the Yearn V3 Vyper FFI deployer could not execute `vyper` for `lib/yearn-vaults-v3/contracts/VaultV3.vy` (0 passed, 1 failed in setUp)."
+}

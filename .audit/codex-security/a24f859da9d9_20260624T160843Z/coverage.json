@@ -1,0 +1,163 @@
+{
+  "completeness": "partial",
+  "deferred": [
+    {
+      "id": "YTRANCHE-008",
+      "paths": [
+        "src/TrancheController.sol",
+        "src/interfaces/IReserveVault.sol"
+      ],
+      "reason": "Determine whether the intended `RESERVE_VAULT` can report positive `convertToAssets` while `maxRedeem(controller)` is below the shares needed for current settlement loss.",
+      "surfaceIds": [
+        "rw-002",
+        "rw-009"
+      ]
+    }
+  ],
+  "documentType": "codex-security.coverage",
+  "excludePaths": [
+    "src/test/**",
+    "lib/**",
+    "out/**",
+    "cache/**",
+    "x-ray/**"
+  ],
+  "explicitExclusions": [
+    {
+      "pattern": "src/test/**",
+      "reason": "Tests were supporting evidence rather than deployed runtime."
+    },
+    {
+      "pattern": "lib/**",
+      "reason": "Vendored dependencies were reviewed only where first-party code relies on their exact runtime semantics."
+    },
+    {
+      "pattern": "out/**, cache/**",
+      "reason": "Generated build/cache artifacts are not source surfaces."
+    }
+  ],
+  "includePaths": [
+    "src/**/*.sol",
+    "script/Deploy.s.sol"
+  ],
+  "inventoryStrategy": "custom",
+  "mode": "repository",
+  "openQuestions": [
+    {
+      "followUpPrompt": "At commit a24f859da9d9b8ea344b65caed7daef0ed36a2e2, verify each intended ytranche reserve vault against `src/TrancheController.sol` settlement by checking `convertToAssets(balanceOf(controller))`, `maxRedeem(controller)`, and redeem behavior during pause/liquidity-limit states.",
+      "question": "Which concrete reserve vault classes are intended for production deployments, and can any become temporarily under-redeemable while still positive-valued?"
+    },
+    {
+      "followUpPrompt": "Install the repository's required Vyper binary and rerun focused Foundry regressions for the six final findings plus the deferred reserve candidate.",
+      "question": "Can runtime proofs be rerun in an environment with `vyper` available for the Yearn V3 vault FFI setup?"
+    }
+  ],
+  "scanId": "a24f859da9d9_20260624T160843Z",
+  "schemaVersion": "1.0",
+  "surfaces": [
+    {
+      "disposition": "no_issue_found",
+      "id": "rw-001",
+      "label": "Registered tranche to controller",
+      "notes": "Controller asset routing is gated by governance-registered `onlyTranche`; malicious governance registration is trusted-admin scope.",
+      "receiptRefs": [
+        "artifacts/03_coverage/repository_coverage_ledger.md"
+      ],
+      "riskArea": "Authz/accounting bypass"
+    },
+    {
+      "disposition": "needs_follow_up",
+      "id": "rw-002",
+      "label": "Keeper settlement and reserve loss handling",
+      "notes": "`YTRANCHE-001` was rejected as intended retained-excess resurfacing; `YTRANCHE-008` remains deployment-dependent reserve follow-up.",
+      "receiptRefs": [
+        "artifacts/05_findings/YTRANCHE-001/validation_report.md",
+        "artifacts/05_findings/YTRANCHE-008/validation_report.md"
+      ],
+      "riskArea": "Waterfall accounting"
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "rw-003",
+      "label": "External Yearn V3 vault boundary",
+      "notes": "Local withdraw-limit mirroring matched inspected Yearn queue/loss semantics; residual risk is external compatibility.",
+      "receiptRefs": [
+        "artifacts/03_coverage/repository_coverage_ledger.md"
+      ],
+      "riskArea": "Vault withdraw/deposit compatibility"
+    },
+    {
+      "disposition": "reported",
+      "id": "rw-004",
+      "label": "Hook policy",
+      "notes": "`YTRANCHE-004` and `YTRANCHE-005` became final findings.",
+      "receiptRefs": [
+        "artifacts/05_findings/YTRANCHE-004/attack_path_analysis_report.md",
+        "artifacts/05_findings/YTRANCHE-005/attack_path_analysis_report.md"
+      ],
+      "riskArea": "Deposit/withdraw caps and rate buckets"
+    },
+    {
+      "disposition": "reported",
+      "id": "rw-005",
+      "label": "Locked tranche cooldowns",
+      "notes": "`YTRANCHE-006` became a final finding.",
+      "receiptRefs": [
+        "artifacts/05_findings/YTRANCHE-006/attack_path_analysis_report.md"
+      ],
+      "riskArea": "Withdrawal-delay state machine"
+    },
+    {
+      "disposition": "reported",
+      "id": "rw-006",
+      "label": "Authorizer roles",
+      "notes": "`YTRANCHE-002`, `YTRANCHE-003`, and `YTRANCHE-004` became final findings.",
+      "receiptRefs": [
+        "artifacts/05_findings/YTRANCHE-002/attack_path_analysis_report.md",
+        "artifacts/05_findings/YTRANCHE-003/attack_path_analysis_report.md",
+        "artifacts/05_findings/YTRANCHE-004/attack_path_analysis_report.md"
+      ],
+      "riskArea": "Governance/default-admin handoff"
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "rw-007",
+      "label": "Emergency operations",
+      "notes": "Emergency entrypoints are role-gated locally and require external Yearn permissions for effect.",
+      "receiptRefs": [
+        "artifacts/03_coverage/repository_coverage_ledger.md"
+      ],
+      "riskArea": "Privileged action abuse"
+    },
+    {
+      "disposition": "reported",
+      "id": "rw-008",
+      "label": "Permissionless factory and deployment",
+      "notes": "`YTRANCHE-007` became a final finding; registry-only canonicality was rejected by governance-gated controller registration.",
+      "receiptRefs": [
+        "artifacts/05_findings/YTRANCHE-007/attack_path_analysis_report.md"
+      ],
+      "riskArea": "Initialization and canonicality"
+    },
+    {
+      "disposition": "needs_follow_up",
+      "id": "rw-009",
+      "label": "Reserve ERC4626 boundary",
+      "notes": "`YTRANCHE-008` remains follow-up until a supported reserve can be shown positive-valued but under-redeemable.",
+      "receiptRefs": [
+        "artifacts/05_findings/YTRANCHE-008/attack_path_analysis_report.md"
+      ],
+      "riskArea": "Reserve funding/draw/sweep"
+    },
+    {
+      "disposition": "not_applicable",
+      "id": "rw-010",
+      "label": "Classic web/runtime families",
+      "notes": "The first-party runtime is Solidity with no off-chain file, process, network, database, XML, template, or archive sink.",
+      "receiptRefs": [
+        "artifacts/03_coverage/repository_coverage_ledger.md"
+      ],
+      "riskArea": "RCE, injection, SSRF, path traversal, parser, and database classes"
+    }
+  ]
+}

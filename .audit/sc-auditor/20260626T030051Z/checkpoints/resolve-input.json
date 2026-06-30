@@ -1,0 +1,22 @@
+{
+  "rootDir": "/Users/dudesahn/Documents/GitHub/codex/review/ytranche",
+  "scopeFiles": [
+    "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheStrategy.sol",
+    "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/Hook.sol",
+    "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/libraries/VaultV3WithdrawLimit.sol",
+    "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/LockedTrancheStrategy.sol",
+    "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/periphery/Roles.sol",
+    "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/periphery/Authorizer.sol",
+    "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/periphery/Authorized.sol",
+    "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/periphery/EmergencyAdmin.sol",
+    "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/periphery/Keeper.sol",
+    "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/periphery/interfaces/IAuthorizer.sol",
+    "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol",
+    "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheFactory.sol",
+    "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/interfaces/ITrancheStrategy.sol",
+    "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/interfaces/ITrancheController.sol",
+    "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/interfaces/IHook.sol",
+    "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/interfaces/IReserveVault.sol"
+  ],
+  "framework": "foundry"
+}

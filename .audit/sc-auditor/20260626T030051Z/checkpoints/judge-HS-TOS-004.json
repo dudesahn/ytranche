@@ -1,0 +1,14 @@
+{
+  "judge_verdict": "discarded",
+  "benchmark_mode_visible": false,
+  "needs_reattack": false,
+  "da_chain": {
+    "attack_da_verdict": "invalidated",
+    "verify_da_verdict": "invalidated",
+    "conflict": false,
+    "resolution": "ATTACK and VERIFY both invalidated the finding.",
+    "verify_da_precedence_applied": false
+  },
+  "reasoning": "ATTACK and VERIFY both invalidated the finding.",
+  "confidence": 0.93
+}

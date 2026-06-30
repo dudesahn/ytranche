@@ -1,0 +1,91 @@
+{
+  "hotspot_id": "HS-CB-002",
+  "da_attack": {
+    "da_phase": "attack",
+    "da_verdict": "sustained",
+    "da_total_score": -1,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": 0,
+        "evidence": "settle() computes a positive reserve draw before entering the tranche loss-accounting loop, and _drawReserveToMain() performs maxRedeem, previewWithdraw, redeem, and main-vault deposit calls without try/catch or a local skip path.",
+        "code_references": [
+          "src/TrancheController.sol:523",
+          "src/TrancheController.sol:527",
+          "src/TrancheController.sol:540",
+          "src/TrancheController.sol:575",
+          "src/TrancheController.sol:578",
+          "src/TrancheController.sol:583"
+        ]
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "The affected path has no nonReentrant modifier or custom mutex; more importantly for this liveness hotspot, the reserve-vault and main-vault calls occur before the tranche loss writes that would reduce pendingExcess, baselineAssets, and set frozen.",
+        "code_references": [
+          "src/TrancheController.sol:482",
+          "src/TrancheController.sol:540",
+          "src/TrancheController.sol:548",
+          "src/TrancheController.sol:555",
+          "src/TrancheController.sol:574"
+        ]
+      },
+      {
+        "dimension": "access_control",
+        "score": -1,
+        "evidence": "settle() is restricted to KEEPER_ROLE or governance through isAuthorized, and the reserve vault is governance-set, but this only limits who triggers settlement/configuration; it does not prevent an honest keeper settlement from reverting when the configured external vault path reverts.",
+        "code_references": [
+          "src/TrancheController.sol:220",
+          "src/TrancheController.sol:482",
+          "src/periphery/Authorized.sol:27",
+          "src/periphery/Authorized.sol:29",
+          "src/periphery/Authorizer.sol:75",
+          "src/periphery/Authorizer.sol:77"
+        ]
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The reserve integration is documented as low-risk and synchronously redeemable, with async or delayed redemption disallowed, but TrancheController stores a generic IERC4626 reserveVault and setReserveVault only checks asset() equality and old reserve emptiness. The design therefore explicitly relies on external synchronous liveness rather than enforcing it locally.",
+        "code_references": [
+          "src/interfaces/IReserveVault.sol:4",
+          "src/interfaces/IReserveVault.sol:5",
+          "src/TrancheController.sol:6",
+          "src/TrancheController.sol:220",
+          "src/TrancheController.sol:222",
+          "src/TrancheController.sol:227"
+        ]
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": -1,
+        "evidence": "A direct unprivileged profit path is not established for this hotspot alone: the impact is settlement/loss-accounting liveness until the external dependency recovers or governance changes configuration. That is a partial economic mitigation but not a code guard against stale loss state.",
+        "code_references": [
+          "src/TrancheController.sol:482",
+          "src/TrancheController.sol:523",
+          "src/TrancheController.sol:527",
+          "src/TrancheController.sol:540",
+          "src/TrancheController.sol:548",
+          "src/TrancheController.sol:555"
+        ]
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "With totalClaim 100, vaultAssets 80, and reserveAssets 10, settle() computes loss 20 and fromReserve 10. If reserveVault.redeem or VAULT.deposit reverts inside _drawReserveToMain(), the transaction unwinds before baselineAssets is reduced to 90 or frozen is set true.",
+        "code_references": [
+          "src/TrancheController.sol:491",
+          "src/TrancheController.sol:495",
+          "src/TrancheController.sol:525",
+          "src/TrancheController.sol:527",
+          "src/TrancheController.sol:548",
+          "src/TrancheController.sol:555",
+          "src/TrancheController.sol:578",
+          "src/TrancheController.sol:583"
+        ]
+      }
+    ],
+    "da_reasoning": "No single guard makes the liveness failure impossible: access control and the documented synchronous-reserve assumption reduce likelihood, but the loss path still depends on external reserve/main-vault calls before committing tranche loss state. A concrete dry run sustains the hotspot as a candidate design-tradeoff/liveness issue rather than invalidating it."
+  },
+  "da_verdict": "sustained"
+}

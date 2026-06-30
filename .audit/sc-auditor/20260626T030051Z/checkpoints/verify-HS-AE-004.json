@@ -1,0 +1,164 @@
+{
+  "finding_id": "HS-AE-004",
+  "skeptic_verdict": "confirmed",
+  "da_verify": {
+    "da_phase": "verify",
+    "da_verdict": "sustained",
+    "da_total_score": -2,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": -1,
+        "evidence": "No current src guard caps TrancheController.depositFromTranche to the nominal user deposit amount. TrancheStrategy forwards the TokenizedStrategy-supplied _amount unchanged to CONTROLLER.depositFromTranche, while depositCap is computed from IVault(_target).totalAssets() and Hook.post_deposit consumes the _assets argument passed to the hook. The shared main-vault headroom remains a real partial blocker because depositCap also mins against the main vault limit and controller VAULT.deposit can be limited by the vault hook, but this does not enforce the per-tranche cap when main-vault headroom exists.",
+        "code_references": [
+          "src/TrancheStrategy.sol:89",
+          "src/TrancheStrategy.sol:90",
+          "src/TrancheStrategy.sol:97",
+          "src/TrancheStrategy.sol:98",
+          "src/TrancheStrategy.sol:136",
+          "src/TrancheStrategy.sol:138",
+          "src/Hook.sol:176",
+          "src/Hook.sol:180",
+          "src/Hook.sol:227",
+          "src/Hook.sol:243",
+          "src/Hook.sol:298",
+          "src/Hook.sol:301",
+          "src/TrancheController.sol:391",
+          "src/TrancheController.sol:397",
+          "src/TrancheController.sol:400",
+          "src/TrancheController.sol:401"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "The negation target is not a reentrant path: it is a direct ERC20 transfer followed by an ordinary tranche deposit that leads to _deployFunds and depositFromTranche. Searching the in-scope src files shows no reentrancy guard that would distinguish pre-existing loose assets from explicitly deposited assets, and the relevant state update in depositFromTranche simply credits the received _amount before pulling and depositing it.",
+        "code_references": [
+          "src/TrancheStrategy.sol:89",
+          "src/TrancheStrategy.sol:90",
+          "src/TrancheController.sol:391",
+          "src/TrancheController.sol:397",
+          "src/TrancheController.sol:400",
+          "src/TrancheController.sol:401"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "access_control",
+        "score": -1,
+        "evidence": "Controller entry is restricted to registered tranches via onlyTranche, and tranche registration is governance-controlled, so an attacker cannot call depositFromTranche directly from an arbitrary address. That is only a partial mitigation because the attack path uses a legitimate registered tranche: any depositor admitted by that tranche can trigger the tranche's normal deposit flow, while direct ERC20 transfers into the tranche address are not permissioned by Hook or TrancheController.",
+        "code_references": [
+          "src/TrancheController.sol:86",
+          "src/TrancheController.sol:87",
+          "src/TrancheController.sol:164",
+          "src/TrancheController.sol:166",
+          "src/TrancheController.sol:188",
+          "src/TrancheController.sol:196",
+          "src/Hook.sol:20",
+          "src/Hook.sol:23",
+          "src/Hook.sol:202",
+          "src/Hook.sol:204",
+          "src/TrancheStrategy.sol:136",
+          "src/TrancheStrategy.sol:138"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The in-scope documentation and comments describe Hook as the central security/policy gate and say it returns actual asset caps that strategies min with local constraints. The map invariant likewise states tranche deposit availability is bounded by tranche and shared main-vault caps. I found no current src comment documenting direct loose-balance sweep through a normal capped deposit as an accepted tradeoff.",
+        "code_references": [
+          "src/TrancheStrategy.sol:22",
+          "src/TrancheStrategy.sol:25",
+          "src/Hook.sol:15",
+          "src/Hook.sol:23",
+          "src/interfaces/IHook.sol:6",
+          "src/interfaces/IHook.sol:11",
+          "src/Hook.sol:173",
+          "src/Hook.sol:180"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": -1,
+        "evidence": "The path is not free value extraction because the attacker must supply the loose assets that are swept. However, once _amount is credited in depositFromTranche, baselineAssets and liveAssets include that amount, making it share-backed tranche NAV rather than an unclaimable donation. This sustains a risk-limit bypass impact even though theft/profit is weak.",
+        "code_references": [
+          "src/TrancheController.sol:65",
+          "src/TrancheController.sol:77",
+          "src/TrancheController.sol:316",
+          "src/TrancheController.sol:319",
+          "src/TrancheController.sol:391",
+          "src/TrancheController.sol:397",
+          "src/TrancheController.sol:593",
+          "src/TrancheController.sol:597"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "Manual dry run over current src: with tranche deposit limit and tranche rate limit at 1e18, main-vault headroom at least 10e18, current controller liveAssets for the tranche at 0, and 9e18 already sitting loose in the tranche, depositCap can return 1e18 because it subtracts IVault(tranche).totalAssets() and mins with the main-vault headroom. If _deployFunds receives the resulting 10e18 loose balance as described by the input finding, TrancheStrategy forwards 10e18, depositFromTranche adds 10e18 to baselineAssets, and Hook.post_deposit on the tranche consumes only the nominal _assets argument for the tranche bucket. The arithmetic has no rounding or overflow edge that negates the cap bypass.",
+        "code_references": [
+          "src/Hook.sol:176",
+          "src/Hook.sol:180",
+          "src/Hook.sol:277",
+          "src/Hook.sol:284",
+          "src/Hook.sol:289",
+          "src/Hook.sol:291",
+          "src/Hook.sol:298",
+          "src/Hook.sol:301",
+          "src/TrancheStrategy.sol:89",
+          "src/TrancheStrategy.sol:90",
+          "src/TrancheStrategy.sol:111",
+          "src/TrancheStrategy.sol:112",
+          "src/TrancheController.sol:391",
+          "src/TrancheController.sol:397"
+        ],
+        "attack_da_disagreement": "VERIFY did not read or rely on the prior PoC file; the dry run was recomputed from current src state transitions and the supplied input finding's _deployFunds amount premise."
+      }
+    ],
+    "da_reasoning": "Fresh skeptic analysis did not find a concrete guard that makes the loose-balance sweep impossible. The shared main-vault cap, registered-tranche gate, and attacker self-funding reduce severity, but the per-tranche cap/rate metering still applies to the nominal deposit path rather than the amount credited by the controller when main-vault headroom exists."
+  },
+  "da_chain_summary": {
+    "attack_da_verdict": "sustained",
+    "verify_da_verdict": "sustained",
+    "conflict": false,
+    "resolution": "ATTACK-DA and VERIFY-DA agree. The finding remains sustained because VERIFY found only partial mitigations and no hard code reference that blocks the capped-deposit-plus-loose-balance path under the stated preconditions."
+  },
+  "refutation_attempts": [
+    {
+      "claim": "The per-tranche aggregate cap blocks the extra loose balance because depositCap reads the tranche totalAssets.",
+      "evidence": "depositCap uses _vaultDepositLimit(_tranche), which subtracts IVault(_target).totalAssets(), but TrancheStrategy's in-scope NAV source is CONTROLLER.liveAssets(address(this)); direct loose ERC20 balance is not added to controller baseline before the sweep.",
+      "result": "refuted"
+    },
+    {
+      "claim": "The tranche post-deposit hook consumes the full swept amount.",
+      "evidence": "TrancheStrategy._postDepositHook passes the hook _assets argument through to Hook.post_deposit, and Hook consumes depositRateLimit[msg.sender] using that _assets value. The controller-side VAULT.deposit can meter the main-vault bucket, but not the tranche bucket.",
+      "result": "refuted"
+    },
+    {
+      "claim": "Controller access control prevents the attacker from increasing baselineAssets.",
+      "evidence": "onlyTranche prevents direct arbitrary calls to depositFromTranche, but the exploit path is a normal deposit through a registered tranche, whose _deployFunds calls depositFromTranche.",
+      "result": "refuted"
+    },
+    {
+      "claim": "Shared main-vault ingress limits can block the attack.",
+      "evidence": "depositCap mins against _vaultDepositLimit(address(VAULT)) and controller VAULT.deposit may be limited by the main-vault hook. This survives only as a precondition: the bypass still works when main-vault headroom is at least the full swept amount.",
+      "result": "survived"
+    },
+    {
+      "claim": "The attacker self-funds, so there is no security issue.",
+      "evidence": "Self-funding weakens theft/profit impact, but controller baselineAssets and liveAssets make the swept amount part of tranche NAV and exceed the configured per-tranche exposure cap.",
+      "result": "refuted"
+    }
+  ],
+  "contrastive_precedent": {
+    "confirmed_match": null,
+    "disputed_match": null,
+    "differentiator": "No search_findings tool was available in this worker. The differentiator from pure donation false positives is that current src credits the swept amount into TrancheController baselineAssets through depositFromTranche, while the tranche cap/rate-limit metering observed by Hook remains tied to totalAssets and the nominal hook _assets amount."
+  },
+  "confidence": 0.78,
+  "summary": "Skeptic NEGATE attempt failed. HS-AE-004 remains confirmed/sustained as a LOW-severity cap and accounting-meter bypass: current src has partial precondition guards, but no hard guard that forces the controller credit to match the nominal metered deposit or includes direct loose tranche balances in the per-tranche cap check."
+}

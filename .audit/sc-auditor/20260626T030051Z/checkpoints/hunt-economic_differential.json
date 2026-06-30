@@ -1,0 +1,150 @@
+[
+  {
+    "id": "ED-001",
+    "lane": "economic_differential",
+    "title": "Deposits between settlement and report can buy into already-recorded pending excess",
+    "priority": "high",
+    "affected_files": [
+      "src/TrancheController.sol",
+      "src/TrancheStrategy.sol",
+      "src/periphery/Keeper.sol"
+    ],
+    "affected_functions": [
+      "TrancheController.settle()",
+      "TrancheController.realizeExcess()",
+      "TrancheController.liveAssets(address)",
+      "TrancheStrategy._strategyTotalAssets()",
+      "TrancheStrategy._harvestAndReport()",
+      "Keeper.settleAndReport()"
+    ],
+    "related_invariants": [
+      "INV-003",
+      "INV-004",
+      "INV-006"
+    ],
+    "evidence": [
+      {
+        "source": "src/TrancheController.sol:510-514",
+        "detail": "A profitable settle records each tranche share of surplus into pendingExcess rather than baselineAssets.",
+        "confidence": "high"
+      },
+      {
+        "source": "src/TrancheController.sol:316-320, src/TrancheController.sol:592-598",
+        "detail": "liveAssets, which backs tranche totalAssets, returns only baselineAssets plus target accrual and excludes pendingExcess.",
+        "confidence": "high"
+      },
+      {
+        "source": "src/TrancheStrategy.sol:97-106",
+        "detail": "_strategyTotalAssets() reads CONTROLLER.liveAssets(address(this)); pending excess is only moved into baseline during _harvestAndReport via CONTROLLER.realizeExcess().",
+        "confidence": "high"
+      },
+      {
+        "source": "src/periphery/Keeper.sol:19-25",
+        "detail": "The helper reports immediately after settle, but TrancheController.settle() is also independently callable by an authorized keeper, leaving a possible inter-transaction window if settlement is not batched with reports.",
+        "confidence": "medium"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "A keeper calls TrancheController.settle(), which records positive PnL into a tranche's pendingExcess.",
+      "Before that tranche's report realizes the pendingExcess, an unprivileged user deposits or mints tranche shares while totalAssets still excludes the pending amount.",
+      "The tranche report later calls realizeExcess(), moving the already-recorded surplus into baselineAssets and Yearn profit accounting for the now-larger shareholder set.",
+      "The entrant exits after unlock or sufficient liquidity, capturing part of profit that was economically generated before their deposit."
+    ],
+    "root_cause_hypothesis": "The economic model records settlement surplus for a tranche before the tranche share-price source includes it, so the check-time value used for minting can lag the use-time value realized by report."
+  },
+  {
+    "id": "ED-002",
+    "lane": "economic_differential",
+    "title": "Unallocated excess compounds across repeated settlements when excess shares sum below 100%",
+    "priority": "medium",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_functions": [
+      "TrancheController.settle()",
+      "TrancheController.totalClaims()"
+    ],
+    "related_invariants": [
+      "INV-002",
+      "INV-004",
+      "INV-006"
+    ],
+    "evidence": [
+      {
+        "source": "src/TrancheController.sol:497-518",
+        "detail": "On every profitable settle, excess is recomputed as vaultAssets minus totalClaim, and each tranche receives excess * excessShareBps / MAX_BPS as new pendingExcess.",
+        "confidence": "high",
+        "hard_negative_match": "Fee compounding is documented"
+      },
+      {
+        "source": "src/TrancheController.sol:517-518",
+        "detail": "The code explicitly documents that any remainder when total excessShareBps is below MAX_BPS stays in the main vault and surfaces again on the next settlement as profit.",
+        "confidence": "high",
+        "hard_negative_match": "Fee compounding is documented"
+      },
+      {
+        "source": "src/TrancheController.sol:349-357",
+        "detail": "totalClaims includes liveAssets plus pendingExcess, so after one settlement only the allocated slice increases claims; the unallocated remainder remains positive PnL for the next settlement.",
+        "confidence": "high"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "Configure total excessShareBps below MAX_BPS, leaving some profitable PnL unallocated after a settlement.",
+      "Call settle again without any offsetting loss or withdrawal; totalClaim has increased only by the previously allocated slice.",
+      "The unallocated remainder is treated as fresh positive PnL and another share is allocated to tranches.",
+      "Repeating the process geometrically moves value that was expected to remain in the main vault into tranche pendingExcess."
+    ],
+    "root_cause_hypothesis": "The settlement formula does not mark unallocated excess as consumed or reserved, so repeated settlements apply the excess-share split to the same residual profit until it is nearly fully allocated."
+  },
+  {
+    "id": "ED-003",
+    "lane": "economic_differential",
+    "title": "Tranche withdrawal cap uses loss-tolerant vault redemption capacity rather than the caller's loss bound",
+    "priority": "medium",
+    "affected_files": [
+      "src/Hook.sol",
+      "src/TrancheController.sol",
+      "src/TrancheStrategy.sol",
+      "src/libraries/VaultV3WithdrawLimit.sol"
+    ],
+    "affected_functions": [
+      "Hook.withdrawCap(address)",
+      "TrancheController.vaultMaxWithdraw()",
+      "TrancheController.withdrawFromTranche(uint256)",
+      "TrancheStrategy.availableWithdrawLimit(address)",
+      "VaultV3WithdrawLimit.maxWithdraw(IVault,address,uint256,address[])"
+    ],
+    "related_invariants": [
+      "INV-010"
+    ],
+    "evidence": [
+      {
+        "source": "src/Hook.sol:183-190",
+        "detail": "Tranche withdrawCap returns min(rateLimitAvailable, CONTROLLER.vaultMaxWithdraw()) and has no maxLoss or strategy queue input.",
+        "confidence": "high"
+      },
+      {
+        "source": "src/TrancheController.sol:333-336",
+        "detail": "vaultMaxWithdraw converts VAULT.maxRedeem(address(this)) to assets, using the main vault's default maxRedeem behavior rather than the direct-vault hook path with caller-supplied maxLoss.",
+        "confidence": "high"
+      },
+      {
+        "source": "src/TrancheController.sol:430-436",
+        "detail": "withdrawFromTranche redeems min(VAULT.maxRedeem, VAULT.previewWithdraw(_amount)) and transfers only the assets actually received, so any main-vault loss becomes a tranche withdrawal under-delivery.",
+        "confidence": "high"
+      },
+      {
+        "source": "src/libraries/VaultV3WithdrawLimit.sol:17-70",
+        "detail": "The main-vault direct withdrawal hook has a separate maxWithdraw implementation that accepts _maxLoss and a strategy queue; tranche withdrawals do not use this path.",
+        "confidence": "medium"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "Main-vault strategies contain unrealized loss or queue-dependent liquidity so loss-tolerant maxRedeem capacity exceeds what a tranche user with a low maxLoss can safely receive.",
+      "TrancheStrategy.availableWithdrawLimit exposes hook.withdrawCap as the asset cap because Hook.withdrawCap cannot account for the caller's maxLoss.",
+      "A user or integrator attempts withdrawal based on the advertised cap; the controller redeems from the main vault with loss-tolerant defaults and may receive less than requested.",
+      "The tranche TokenizedStrategy either reverts after detecting loss above maxLoss or, for high maxLoss callers, burns shares against a route whose economic cap was not matched to the caller's loss preference."
+    ],
+    "root_cause_hypothesis": "The tranche withdrawal limit is computed from controller-level loss-tolerant vault redeemability, while the eventual user-facing withdrawal semantics depend on the caller's tranche maxLoss after funds are freed."
+  }
+]

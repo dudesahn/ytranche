@@ -1,0 +1,83 @@
+{
+  "hotspot_id": "HS-AD-001",
+  "da_attack": {
+    "da_phase": "attack",
+    "da_verdict": "escalated",
+    "da_total_score": 3,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": 1,
+        "evidence": "The withdrawal guard is based on the caller tranche's stale baseline and main-vault deliverability, not current waterfall coverage. withdrawFromTranche caps only to tranches[msg.sender].baselineAssets and Hook.withdrawCap returns min(rate limit, CONTROLLER.vaultMaxWithdraw()), while trancheCoverage exists but is not consulted by the exit path.",
+        "code_references": [
+          "src/TrancheController.sol:421",
+          "src/TrancheController.sol:426",
+          "src/TrancheController.sol:430",
+          "src/Hook.sol:183",
+          "src/Hook.sol:189",
+          "src/TrancheController.sol:363"
+        ]
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "The attack is a sequential stale-state exit after a reverted settlement, not a reentrant callback. The affected controller functions have no nonReentrant modifier, and the state gap remains even without any callback into the system.",
+        "code_references": [
+          "src/TrancheController.sol:413",
+          "src/TrancheController.sol:482",
+          "src/TrancheController.sol:574"
+        ]
+      },
+      {
+        "dimension": "access_control",
+        "score": 0,
+        "evidence": "settle() is keeper/governance-gated, but the attack only needs an honest keeper attempt to revert before loss writes. withdrawFromTranche is onlyTranche, but a legitimate tranche strategy reaches it from _freeFunds during a user withdrawal/redeem, so a matured tranche holder can trigger the relevant exit path without privileged access.",
+        "code_references": [
+          "src/TrancheController.sol:86",
+          "src/TrancheController.sol:413",
+          "src/TrancheController.sol:482",
+          "src/TrancheStrategy.sol:93",
+          "src/LockedTrancheStrategy.sol:130"
+        ]
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The code documents that withdrawals are not allow-list gated and that reserve assets are a settlement-time backstop, but it does not document or safely absorb the case where settlement reverts before loss assignment and at-risk tranches can exit against stale baselines.",
+        "code_references": [
+          "src/Hook.sol:20",
+          "src/Hook.sol:23",
+          "src/Hook.sol:183",
+          "src/TrancheController.sol:404",
+          "src/TrancheController.sol:410"
+        ]
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": 1,
+        "evidence": "The attacker only needs to already hold a junior/equity tranche position whose cooldown window is open. In the Foundry proof, the junior tranche has 20 assets of stale baseline and zero post-waterfall coverage, yet withdraws 20 assets before settlement can later reduce senior claims.",
+        "code_references": [
+          "src/LockedTrancheStrategy.sol:137",
+          "src/LockedTrancheStrategy.sol:140",
+          "src/LockedTrancheStrategy.sol:144",
+          ".sc-auditor-work/pocs/HS_AD_001_BlockedSettlementStaleWithdrawal.t.sol:171",
+          ".sc-auditor-work/pocs/HS_AD_001_BlockedSettlementStaleWithdrawal.t.sol:181"
+        ]
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "Foundry PoC test_exploit_HS_AD_001 passed. It creates senior and junior tranches, applies a 30 asset vault loss plus 10 asset reserve, blocks reserve redemption so settle() reverts before loss writes, proves junior coverage is zero, then withdraws the junior's stale 20 asset baseline and later shows the senior baseline is reduced.",
+        "code_references": [
+          ".sc-auditor-work/pocs/HS_AD_001_BlockedSettlementStaleWithdrawal.t.sol:171",
+          ".sc-auditor-work/pocs/HS_AD_001_BlockedSettlementStaleWithdrawal.t.sol:176",
+          ".sc-auditor-work/pocs/HS_AD_001_BlockedSettlementStaleWithdrawal.t.sol:180",
+          ".sc-auditor-work/pocs/HS_AD_001_BlockedSettlementStaleWithdrawal.t.sol:185",
+          ".sc-auditor-work/pocs/HS_AD_001_BlockedSettlementStaleWithdrawal.t.sol:188"
+        ]
+      }
+    ],
+    "da_reasoning": "No single guard forces settlement freshness or trancheCoverage before withdrawal. The existing deliverability cap becomes the enabling condition: a junior/equity holder with zero post-waterfall coverage can still redeem while a reserve draw blocks loss-state writes."
+  },
+  "da_verdict": "escalated"
+}

@@ -1,0 +1,87 @@
+{
+  "hotspot_id": "HS-AE-001",
+  "da_attack": {
+    "da_phase": "attack",
+    "da_verdict": "sustained",
+    "da_total_score": 2,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": 0,
+        "evidence": "The withdrawal path has amount, rate-limit, and optional cooldown gates, but no guard forces or simulates settlement and no guard compares the withdrawing tranche's claim to trancheCoverage before debiting baselineAssets and redeeming from the main vault.",
+        "code_references": [
+          "src/TrancheController.sol:413",
+          "src/TrancheController.sol:421",
+          "src/TrancheController.sol:426",
+          "src/Hook.sol:183",
+          "src/Hook.sol:189",
+          "src/LockedTrancheStrategy.sol:130"
+        ]
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "The path does not require reentrancy. TrancheController debits baseline before the external vault redeem and final asset transfer, but that ordering does not enforce the junior-first waterfall before a normal exit.",
+        "code_references": [
+          "src/TrancheController.sol:426",
+          "src/TrancheController.sol:430",
+          "src/TrancheController.sol:433",
+          "src/TrancheController.sol:436"
+        ]
+      },
+      {
+        "dimension": "access_control",
+        "score": 0,
+        "evidence": "The tranche strategy is designed for atomic user withdrawals and its _freeFunds hook calls CONTROLLER.withdrawFromTranche. TrancheController.withdrawFromTranche is onlyTranche, but that is reached honestly through the registered tranche strategy; the keeper-only settle function is not required before withdrawal.",
+        "code_references": [
+          "src/TrancheStrategy.sol:17",
+          "src/TrancheStrategy.sol:93",
+          "src/TrancheController.sol:86",
+          "src/TrancheController.sol:413",
+          "src/TrancheController.sol:482"
+        ]
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "Source comments document that holders can always exit, solvency is not a Hook-level exit gate, and the reserve is a settlement-time backstop rather than a redemption source. That is a documented risky tradeoff because it leaves pre-settlement exits outside the waterfall.",
+        "code_references": [
+          "src/Hook.sol:22",
+          "src/Hook.sol:25",
+          "src/Hook.sol:184",
+          "src/Hook.sol:187",
+          "src/TrancheController.sol:410",
+          "src/TrancheController.sol:475"
+        ]
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": 1,
+        "evidence": "A holder of a tranche expected to absorb the next loss can avoid that loss by exiting before the keeper settles, limited only by configured rate limits, optional cooldown maturity, and main-vault deliverable liquidity. The benefit is the avoided waterfall loss shifted to remaining tranches.",
+        "code_references": [
+          "src/Hook.sol:189",
+          "src/LockedTrancheStrategy.sol:137",
+          "src/LockedTrancheStrategy.sol:140",
+          "src/LockedTrancheStrategy.sol:142",
+          "src/TrancheController.sol:430",
+          "src/TrancheController.sol:531"
+        ]
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "With senior baseline 100, junior baseline 100, reserve 0, and vaultAssets 150, junior withdrawal of 100 debits junior baseline to 0 and redeems 100 from the main vault, leaving vaultAssets 50. Later settle sees only senior claim 100, so the remaining 50 loss is imposed on senior; without the pre-settlement withdrawal, the 50 loss would be absorbed by junior first.",
+        "code_references": [
+          "src/TrancheController.sol:352",
+          "src/TrancheController.sol:413",
+          "src/TrancheController.sol:426",
+          "src/TrancheController.sol:494",
+          "src/TrancheController.sol:531",
+          "src/TrancheController.sol:546"
+        ]
+      }
+    ],
+    "da_reasoning": "No single guard makes the attack impossible: exits are intentionally bounded by liquidity and rate/cooldown policy rather than settlement coverage. A concrete dry run shows a junior holder can exit before settlement and leave the junior-first loss to remaining tranches."
+  },
+  "da_verdict": "sustained"
+}

@@ -1,0 +1,127 @@
+{
+  "skeptic_verdict": "confirmed",
+  "da_verify": {
+    "da_phase": "verify",
+    "da_verdict": "sustained",
+    "da_total_score": -1,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": -1,
+        "evidence": "Hook.withdrawCap is capped by the tranche rolling bucket and controller.vaultMaxWithdraw, and TrancheController.withdrawFromTranche caps the requested amount to the tranche baseline before redeeming. These are partial guards only: withdrawCap has no owner, maxLoss, or queue parameter, while the direct main-vault hook surface does receive maxLoss and strategies for VaultV3WithdrawLimit.maxWithdraw.",
+        "code_references": [
+          "src/Hook.sol:183",
+          "src/Hook.sol:189",
+          "src/Hook.sol:211",
+          "src/Hook.sol:218",
+          "src/TrancheController.sol:421",
+          "src/TrancheController.sol:430"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "The verified path is a view/action cap mismatch rather than a reentrant callback. The relevant production source does not add a reentrancy-specific guard to make Hook.withdrawCap maxLoss-aware, and Hook.post_withdraw only consumes the same rolling bucket after withdrawal accounting.",
+        "code_references": [
+          "src/TrancheStrategy.sol:148",
+          "src/TrancheStrategy.sol:157",
+          "src/TrancheStrategy.sol:118",
+          "src/TrancheStrategy.sol:123",
+          "src/Hook.sol:249",
+          "src/Hook.sol:258"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "access_control",
+        "score": 0,
+        "evidence": "Direct controller withdrawals are restricted to registered tranche contracts, but the advertised cap path is public/view through the tranche and hook surfaces. The onlyTranche guard prevents arbitrary direct controller calls; it does not prevent a legitimate tranche holder or integrator from receiving a maxLoss-blind tranche availability value.",
+        "code_references": [
+          "src/TrancheController.sol:86",
+          "src/TrancheController.sol:413",
+          "src/TrancheStrategy.sol:148",
+          "src/TrancheStrategy.sol:157",
+          "src/Hook.sol:183",
+          "src/interfaces/IHook.sol:18",
+          "src/interfaces/IHook.sol:19"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The code comments explicitly state that tranche withdrawals are never allow-list gated and that controller withdrawals pass vault loss to the redeemer's maxLoss, but the Hook comment also claims withdrawCap uses the controller's main-vault deliverable. Because Hook.withdrawCap calls controller.vaultMaxWithdraw, which is VAULT.convertToAssets(VAULT.maxRedeem(address(this))), this is best classified as a risky documented tradeoff or documentation mismatch, not a safe-by-design dismissal.",
+        "code_references": [
+          "src/Hook.sol:183",
+          "src/Hook.sol:189",
+          "src/TrancheController.sol:333",
+          "src/TrancheController.sol:335",
+          "src/TrancheController.sol:404",
+          "src/TrancheController.sol:410"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": -1,
+        "evidence": "The path requires a latent vault-loss state and a non-binding tranche withdraw bucket, and it does not create a direct profit opportunity. The impact is still reachable as failed zero-loss exits or intentional loss-tolerant under-delivery because the reserve is settlement-time only and withdrawFromTranche transfers exactly what the vault redemption delivered.",
+        "code_references": [
+          "src/Hook.sol:95",
+          "src/Hook.sol:141",
+          "src/Hook.sol:143",
+          "src/Hook.sol:189",
+          "src/TrancheController.sol:410",
+          "src/TrancheController.sol:428",
+          "src/TrancheController.sol:436"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "A verifier-only Foundry test using production Hook and TrancheController reproduced the mismatch: the direct Hook.available_withdraw_limit(owner, 0, queue) returned 0, max-loss-tolerant direct availability returned 100e18, controller.vaultMaxWithdraw and Hook.withdrawCap still returned 100e18 for the tranche, and withdrawFromTranche transferred only 90e18 after the mocked lossy vault redemption.",
+        "code_references": [
+          ".sc-auditor-work/pocs/verify_ed003/ED003VerifyWithdrawCapLossBound.t.sol:159",
+          ".sc-auditor-work/pocs/verify_ed003/ED003VerifyWithdrawCapLossBound.t.sol:160",
+          ".sc-auditor-work/pocs/verify_ed003/ED003VerifyWithdrawCapLossBound.t.sol:161",
+          ".sc-auditor-work/pocs/verify_ed003/ED003VerifyWithdrawCapLossBound.t.sol:162",
+          ".sc-auditor-work/pocs/verify_ed003/ED003VerifyWithdrawCapLossBound.t.sol:164",
+          ".sc-auditor-work/pocs/verify_ed003/ED003VerifyWithdrawCapLossBound.t.sol:165"
+        ],
+        "attack_da_disagreement": null
+      }
+    ],
+    "da_reasoning": "The independent VERIFY pass found only partial mitigations: rate limits, registered-tranche routing, and baseline capping narrow the conditions but do not make the tranche availability cap maxLoss-aware. The verifier dry run reproduced the over-advertised tranche cap and under-delivery path, so the ATTACK sustained verdict holds."
+  },
+  "da_chain_summary": {
+    "attack_da_verdict": "sustained",
+    "verify_da_verdict": "sustained",
+    "conflict": false,
+    "resolution": "ATTACK and VERIFY both sustain the finding. VERIFY independently reproduced the cap mismatch and found no concrete guard that blocks it under the stated latent-loss preconditions."
+  },
+  "refutation_attempts": [
+    {
+      "claim": "The tranche cap is maxLoss-aware through the same Hook surface used by direct main-vault withdrawals.",
+      "evidence": "Direct main-vault withdrawals call Hook.available_withdraw_limit(owner, maxLoss, strategies), but TrancheStrategy.availableWithdrawLimit calls hook.withdrawCap(address(this)), whose interface and implementation accept only the tranche address.",
+      "result": "refuted"
+    },
+    {
+      "claim": "Controller-side withdrawal guards prevent under-delivery before the user-visible tranche cap matters.",
+      "evidence": "TrancheController caps the request to baselineAssets and shares to min(maxRedeem, previewWithdraw), but then redeems and transfers only the assets actually received. The verifier PoC observed 90e18 received after a 100e18 advertised cap.",
+      "result": "refuted"
+    },
+    {
+      "claim": "Rolling withdraw buckets remove the issue.",
+      "evidence": "A zero or exhausted bucket can reduce withdrawCap, but when management configures a non-binding bucket the cap still falls through to controller.vaultMaxWithdraw without maxLoss awareness.",
+      "result": "survived"
+    }
+  ],
+  "contrastive_precedent": {
+    "confirmed_match": null,
+    "disputed_match": null,
+    "differentiator": "No search_findings tool was available in this worker. The local differentiator is that the direct hook path has maxLoss-aware VaultV3WithdrawLimit logic while the tranche cap path does not carry owner, maxLoss, or queue inputs."
+  },
+  "confidence": 0.86,
+  "summary": "ED-003 is confirmed by the VERIFY skeptic as a sustained low-severity availability/accounting mismatch. The finding is not profit-seeking and depends on latent main-vault loss plus a non-binding withdraw bucket, but current production code can advertise a loss-tolerant tranche withdrawal cap while the direct zero-loss main-vault limit is zero and the controller passes lossy redemption proceeds through."
+}

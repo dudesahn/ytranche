@@ -1,0 +1,145 @@
+{
+  "documentType": "codex-security.scan-manifest",
+  "scan": {
+    "artifacts": [
+      {
+        "mediaType": "application/json",
+        "path": "findings.json",
+        "sha256": "ad761a3e1c3976ee851f16b6439515c63dc4d579fb092f6808263023dc41f7ef"
+      },
+      {
+        "mediaType": "application/json",
+        "path": "coverage.json",
+        "sha256": "49963b08453bbc25037331419337e7de3385e3a4d3f367e1a89ce2be15939fb6"
+      },
+      {
+        "mediaType": "application/octet-stream",
+        "path": "artifacts/03_coverage/repository_coverage_ledger.md",
+        "sha256": "59efc406fc2351d6f1a8a7dc9c0705247ea0b4c4615901ede1a13eac12408ec4"
+      },
+      {
+        "mediaType": "application/octet-stream",
+        "path": "artifacts/05_findings/YTRANCHE-001/validation_report.md",
+        "sha256": "a5c1d8d47134aa6b90941dbad9a6d5a3b090f47b164ebe9aabafccec0c342530"
+      },
+      {
+        "mediaType": "application/octet-stream",
+        "path": "artifacts/05_findings/YTRANCHE-002/attack_path_analysis_report.md",
+        "sha256": "3a2f79cabf75aed5060f25c10faa2e160c9a5913eaf477ca483b6e3a3a24775f"
+      },
+      {
+        "mediaType": "application/octet-stream",
+        "path": "artifacts/05_findings/YTRANCHE-003/attack_path_analysis_report.md",
+        "sha256": "de5dbd5ce6389365d5745c19605f42bb64c9d555bee6327a4a7e467ec97973dd"
+      },
+      {
+        "mediaType": "application/octet-stream",
+        "path": "artifacts/05_findings/YTRANCHE-004/attack_path_analysis_report.md",
+        "sha256": "b848fa443f6e3fe4c1eeb951b9ab952a92094f44e524a178057d3526eb8b9c7f"
+      },
+      {
+        "mediaType": "application/octet-stream",
+        "path": "artifacts/05_findings/YTRANCHE-005/attack_path_analysis_report.md",
+        "sha256": "60dd1ae8dd280cad04ddb3a9fd374eae738bd72a29d2dd93a88b9fcfdb75ab46"
+      },
+      {
+        "mediaType": "application/octet-stream",
+        "path": "artifacts/05_findings/YTRANCHE-006/attack_path_analysis_report.md",
+        "sha256": "00d86f1efbf72ab4314dd98c1ac3e020b5579a5adca88bf3d4b2a176f86bb646"
+      },
+      {
+        "mediaType": "application/octet-stream",
+        "path": "artifacts/05_findings/YTRANCHE-007/attack_path_analysis_report.md",
+        "sha256": "a094ba32cb151132d62e0c96427ce7bab008c0af9389205929e91a52a4c9cbdf"
+      },
+      {
+        "mediaType": "application/octet-stream",
+        "path": "artifacts/05_findings/YTRANCHE-008/attack_path_analysis_report.md",
+        "sha256": "ebcb049fffb0e0852ae96a979ee0398406eb8614955602def8ed79ae0a50b5ae"
+      },
+      {
+        "mediaType": "application/octet-stream",
+        "path": "artifacts/05_findings/YTRANCHE-008/validation_report.md",
+        "sha256": "7622f5d70b2b611c247a26270f31ed33507bda5b5758ff42f4f73d1831317ea8"
+      }
+    ],
+    "completedAt": "2026-06-24T16:34:55Z",
+    "coverageRef": "coverage.json",
+    "findingsRef": "findings.json",
+    "id": "a24f859da9d9_20260624T160843Z",
+    "producer": {
+      "name": "codex-security-plugin",
+      "version": "0.1.10"
+    },
+    "scope": {
+      "artifactsReviewed": [
+        "artifacts/01_context/threat_model.md",
+        "artifacts/02_discovery/finding_discovery_report.md",
+        "artifacts/03_coverage/repository_coverage_ledger.md",
+        "artifacts/05_findings/validation_summary.md",
+        "artifacts/05_findings/attack_path_analysis_report.md"
+      ],
+      "context": "The threat model was generated during scan phase 1 and persisted under the scan artifacts.",
+      "excludePaths": [
+        "src/test/**",
+        "lib/**",
+        "out/**",
+        "cache/**",
+        "x-ray/**"
+      ],
+      "includePaths": [
+        "src/**/*.sol",
+        "script/Deploy.s.sol"
+      ],
+      "limitations": [
+        "The bundled rank-input helper did not include `.sol` as source-like input, so the first-party Solidity worklist was generated deterministically by the scan coordinator.",
+        "One reserve-vault settlement candidate is deferred because reportability depends on the concrete production reserve vault's redeemability behavior."
+      ],
+      "runtimeStatus": "`forge test` was attempted but failed during setup because `vyper` is missing for the Yearn V3 vault FFI deployment.",
+      "summary": "The scan reviewed first-party Solidity runtime code under `src/**/*.sol` excluding tests, plus `script/Deploy.s.sol`. Vendored dependencies were used as supporting evidence only where first-party code relies on their exact semantics.",
+      "validationMode": "Static source/control/sink tracing with existing tests and docs; runtime proof blocked by missing `vyper`."
+    },
+    "sealedAt": "2026-06-24T16:34:55Z",
+    "startedAt": "2026-06-24T16:08:43Z",
+    "status": "completed",
+    "target": {
+      "displayName": "dudesahn/ytranche",
+      "kind": "git_revision",
+      "remote": "https://github.com/dudesahn/ytranche.git",
+      "revision": "a24f859da9d9b8ea344b65caed7daef0ed36a2e2",
+      "targetId": "ytranche-a24f859da9d9"
+    },
+    "threatModel": {
+      "assets": [
+        "Underlying ERC20 assets held through the shared Yearn V3 vault.",
+        "Tranche holder strategy shares and tranche NAV accounting in `TrancheController`.",
+        "Reserve vault shares held by the controller.",
+        "Governance, default-admin, management, keeper, and emergency roles in `Authorizer`."
+      ],
+      "assumptions": [
+        "Governance and management are trusted, but handoff, setup, and stale-authority mistakes are in scope when they expand privileges beyond the intended model.",
+        "The reserve vault is intended to be same-asset and synchronously redeemable unless a concrete deployment proves otherwise.",
+        "Vendored dependencies are reviewed only where first-party code relies on their exact behavior."
+      ],
+      "attackerCapabilities": [
+        "Untrusted users can deposit, withdraw, redeem, start cooldowns, transfer shares, fund reserves, and deploy factory tranches.",
+        "Pending core-role holders can call public role-management entrypoints during handoff.",
+        "A former governance address may remain available after an `Authorizer` handoff unless all local gates follow the live role."
+      ],
+      "securityObjectives": [
+        "Only governance-registered tranches may mutate controller accounting or route shared vault assets.",
+        "Governance and default-admin handoffs must not create stale or extra authority.",
+        "Hook rate limits and cooldowns must preserve intended exit liveness and lockup policy.",
+        "Factory-created tranches must be safe when activated through normal production setup."
+      ],
+      "summary": "ytranche is a Solidity protocol that layers multiple Yearn TokenizedStrategy-style tranche strategies over one shared Yearn V3 vault. Security depends on controller tranche accounting, hook-based flow limits, locked-tranche cooldowns, reserve-vault behavior, and `Authorizer` governance/default-admin handoffs.",
+      "trustBoundaries": [
+        "Registered tranche strategies to `TrancheController.onlyTranche` asset-routing and accounting calls.",
+        "Tranche strategy flow controls to the settable hook and main Yearn vault hook semantics.",
+        "Live `Authorizer` roles versus immutable or inherited access-control paths.",
+        "External Yearn V3 vault and optional ERC4626 reserve vault behavior."
+      ]
+    }
+  },
+  "schemaVersion": "1.0"
+}

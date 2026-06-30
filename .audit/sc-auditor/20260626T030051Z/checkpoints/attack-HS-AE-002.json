@@ -1,0 +1,173 @@
+{
+  "title": "Repeated settlement reallocates unassigned excess profit into tranche claims",
+  "severity": "MEDIUM",
+  "confidence": "Likely",
+  "source": "manual",
+  "category": "design_tradeoff",
+  "affected_files": [
+    "src/TrancheController.sol",
+    "src/periphery/Keeper.sol"
+  ],
+  "affected_lines": {
+    "start": 482,
+    "end": 518
+  },
+  "description": "TrancheController.settle() computes pnl as vaultAssets() minus the sum of tranche baselineAssets plus pendingExcess. On positive pnl it credits each tranche pendingExcess by its configured excessShareBps, but when the sum of excessShareBps is below MAX_BPS the unassigned remainder stays in the main vault rather than being checkpointed in a residual bucket. Because totalClaims only increases by the allocated slice, a later settlement sees the same residual as fresh positive pnl and allocates another slice into pendingExcess. This repeats across direct keeper settlement and also across settle/report cycles, because report realization moves pendingExcess into baselineAssets but still only increases totalClaims by the prior allocated slice. Over time, value intended to remain unassigned in the main vault can be progressively converted into tranche claims.",
+  "evidence_sources": [
+    {
+      "type": "static_analysis",
+      "tool": "sc-auditor-hunt",
+      "detector_id": "HS-AE-002",
+      "detail": "Current-run hotspot identified the missing residual checkpoint in TrancheController.settle() and the repeated allocation path through pendingExcess."
+    },
+    {
+      "type": "static_analysis",
+      "tool": "foundry_poc",
+      "detector_id": "HS-AE-002",
+      "detail": "RepeatedSettlementPoC proves totalClaims increases from 50 to 75 while vaultAssets remains fixed at 100 after two settlements with a 50% excess share."
+    }
+  ],
+  "exploit_sketch": {
+    "attacker": "Failure path benefiting tranche holders; the trigger is an authorized keeper/governance or normal keeper automation performing repeated settlement/report cycles.",
+    "capabilities": [
+      "Hold shares in a tranche with nonzero excessShareBps",
+      "Wait for or cause a positive main-vault surplus while total excessShareBps is below MAX_BPS",
+      "Have an authorized keeper/governance path call settle() repeatedly, either directly or through recurring settle/report operations"
+    ],
+    "preconditions": [
+      "At least one registered tranche has excessShareBps > 0",
+      "The sum of registered tranche excessShareBps is less than MAX_BPS",
+      "vaultAssets() exceeds totalClaims()",
+      "The unassigned residual remains in the main vault across more than one settlement"
+    ],
+    "tx_sequence": [
+      "Keeper/governance calls TrancheController.settle() when vaultAssets is 100 and totalClaims is 0 with one tranche at 5000 bps",
+      "The tranche report path calls TrancheController.realizeExcess(), moving the 50 pendingExcess into baselineAssets",
+      "Keeper/governance calls TrancheController.settle() again with vaultAssets still 100 and totalClaims now only 50"
+    ],
+    "state_deltas": [
+      "First settle: pendingExcess increases from 0 to 50 and totalClaims becomes 50; 50 remains unassigned in the main vault",
+      "Realization: pendingExcess decreases from 50 to 0 and baselineAssets increases from 0 to 50",
+      "Second settle: pendingExcess increases from 0 to 25 and totalClaims becomes 75, despite unchanged vaultAssets"
+    ],
+    "broken_invariant": "INV-006-related entitlement: totalClaims remains mechanically equal to liveAssets plus pendingExcess, but repeated settlements let totalClaims grow against unchanged vaultAssets by reclassifying the same residual surplus as new distributable pnl.",
+    "numeric_example": "With vaultAssets = 100, total excessShareBps = 5000, and no target accrual: settle #1 allocates 50 and leaves 50 residual; after realization, settle #2 allocates 25 more from that residual, so claims become 75 with no new profit.",
+    "same_fix_test": "Track unassigned residual profit in a controller-level bucket, or subtract previously-unassigned residual from future pnl, so a second settlement after the numeric example leaves pendingExcess at 0 and totalClaims at 50 until new vault profit occurs."
+  },
+  "da_attack": {
+    "da_phase": "attack",
+    "da_verdict": "sustained",
+    "da_total_score": 0,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": -1,
+        "evidence": "settle() is protected by isAuthorized(KEEPER_ROLE), which blocks arbitrary callers, but the guard does not prevent an authorized keeper/governance path from settling the same residual surplus repeatedly.",
+        "code_references": [
+          "src/TrancheController.sol:482",
+          "src/periphery/Authorized.sol:28",
+          "src/periphery/Authorizer.sol:75"
+        ]
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "No nonReentrant or mutex is present, but the path is a sequential repeated-settlement accounting issue rather than a reentrant callback issue; this neither blocks nor enables the claim.",
+        "code_references": [
+          "src/TrancheController.sol:482",
+          "src/TrancheController.sol:497",
+          "src/TrancheController.sol:511"
+        ]
+      },
+      {
+        "dimension": "access_control",
+        "score": -1,
+        "evidence": "Unprivileged users cannot call settle() directly. However, KEEPER_ROLE or governance can call TrancheController.settle(), and Keeper.settleAndReport() exposes the intended keeper workflow that settles then reports tranches, so honest repeated operation remains reachable.",
+        "code_references": [
+          "src/TrancheController.sol:482",
+          "src/periphery/Keeper.sol:19",
+          "src/periphery/Keeper.sol:20",
+          "src/periphery/Keeper.sol:25",
+          "src/periphery/Authorizer.sol:76"
+        ]
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The controller comments document that any remainder from sum(excessShareBps) < MAX_BPS stays in the main vault and surfaces again on the next settlement. Because that documented behavior can move unassigned surplus into tranche claims over repeated settlements, it is a risky tradeoff rather than safe-by-design.",
+        "code_references": [
+          "src/TrancheController.sol:464",
+          "src/TrancheController.sol:474",
+          "src/TrancheController.sol:517",
+          "src/TrancheController.sol:518"
+        ]
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": 1,
+        "evidence": "Once a positive vault surplus exists and total excessShareBps is below 100%, repeated settlement/report cycles require no new vault profit to increase tranche claims. The PoC shows a 100 asset surplus with a 50% tranche share becoming 75 assets of total claims after two settlements.",
+        "code_references": [
+          "src/TrancheController.sol:511",
+          "src/TrancheController.sol:513",
+          "src/TrancheController.sol:517",
+          ".sc-auditor-work/pocs/hs_ae_002/RepeatedSettlementPoC.t.sol:47",
+          ".sc-auditor-work/pocs/hs_ae_002/RepeatedSettlementPoC.t.sol:60"
+        ]
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "Foundry witness passes: first settle records 50 pendingExcess, realization moves it to baseline, second settle records another 25 pendingExcess while vaultAssets remains 100.",
+        "code_references": [
+          ".sc-auditor-work/pocs/hs_ae_002/RepeatedSettlementPoC.t.sol:50",
+          ".sc-auditor-work/pocs/hs_ae_002/RepeatedSettlementPoC.t.sol:54",
+          ".sc-auditor-work/pocs/hs_ae_002/RepeatedSettlementPoC.t.sol:58",
+          ".sc-auditor-work/pocs/hs_ae_002/RepeatedSettlementPoC.t.sol:61"
+        ]
+      }
+    ],
+    "da_reasoning": "The keeper/gov access guard prevents arbitrary direct triggering but does not block repeated normal settlement. The arithmetic dry run proves the same unassigned remainder can be progressively converted into tranche claims, while the documented remainder behavior keeps this as a risky tradeoff rather than an undocumented surprise."
+  },
+  "da_mitigation": [
+    {
+      "check": "guards",
+      "score": -1,
+      "evidence": "KEEPER_ROLE authorization blocks arbitrary callers but not repeated authorized settlement."
+    },
+    {
+      "check": "reentrancy_protection",
+      "score": 0,
+      "evidence": "No reentrancy-specific mitigation applies to this sequential accounting path."
+    },
+    {
+      "check": "access_control",
+      "score": -1,
+      "evidence": "Only keeper/governance can trigger settlement, but keeper settlement/report workflows are intended reachable operations."
+    },
+    {
+      "check": "by_design",
+      "score": 0,
+      "evidence": "The residual surfacing on the next settlement is documented but creates the accounting tradeoff."
+    },
+    {
+      "check": "economic_feasibility",
+      "score": 1,
+      "evidence": "After surplus exists, no additional vault profit is needed for the second allocation."
+    },
+    {
+      "check": "dry_run",
+      "score": 1,
+      "evidence": "Foundry PoC demonstrates claims rising from 50 to 75 while vaultAssets stays 100."
+    }
+  ],
+  "status": "candidate",
+  "proof_type": "foundry_poc",
+  "independence_count": 1,
+  "benchmark_mode_visible": true,
+  "impact": "Repeated keeper settlement can progressively transfer an unassigned main-vault surplus into tranche pendingExcess and then baselineAssets, increasing tranche holder claims and reducing the residual surplus that was configured not to be distributed by excessShareBps.",
+  "remediation": "Persist unassigned excess in a residual accounting bucket or include previously-unassigned residual in totalClaim/pnl calculation so it is not repeatedly treated as new profit. Alternatively require total excessShareBps to equal MAX_BPS if all positive surplus is intended to be distributed.",
+  "attack_scenario": "A system has one tranche with 5000 bps excess share and a 100 asset vault surplus. The first settlement gives the tranche 50 pendingExcess. After report realization, totalClaims is 50 and the unassigned 50 remains in the vault. A second settlement, with no new vault profit, treats that 50 as pnl and allocates 25 more to pendingExcess.",
+  "root_cause_key": "accounting_entitlement:repeated_unassigned_excess_settlement",
+  "witness_path": ".sc-auditor-work/pocs/hs_ae_002/RepeatedSettlementPoC.t.sol",
+  "verification_notes": "Foundry PoC passed with repo-matching compiler: `forge test --root .sc-auditor-work/pocs/hs_ae_002 -C . --use 0.8.23 --remappings @openzeppelin/=lib/openzeppelin-contracts/ --remappings @yearn-vaults/=lib/yearn-vaults-v3/contracts/ --match-test test_exploit_HS_AE_002_repeatedSettlementReallocatesSameProfit -vvv` => 1 passed, 0 failed. Earlier default-root run compiled but did not discover hidden-path tests; broader -C . run was abandoned because it swept unrelated dependency/prior PoC sources. Solodit contrastive searches for confirmed and invalid repeated-profit-allocation findings returned empty result sets."
+}

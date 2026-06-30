@@ -1,0 +1,154 @@
+{
+  "skeptic_verdict": "confirmed",
+  "da_verify": {
+    "da_phase": "verify",
+    "da_verdict": "sustained",
+    "da_total_score": -2,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": -1,
+        "evidence": "The strongest guard I found is narrow: during a reserve settlement deposit, Hook.available_deposit_limit returns unlimited capacity for the controller and Hook.post_deposit skips rate-limit consumption when reserveDepositInProgress is true. That prevents the hook's deposit caps/rate limits from blocking this specific deposit. It does not guard reserveVault.maxRedeem, reserveVault.previewWithdraw, reserveVault.redeem, or other VAULT.deposit revert modes, and TrancheController has no try/catch, fallback branch, or pre-commit state machine around _drawReserveToMain before tranche loss writes.",
+        "code_references": [
+          "src/Hook.sol:196",
+          "src/Hook.sol:198",
+          "src/Hook.sol:199",
+          "src/Hook.sol:227",
+          "src/Hook.sol:237",
+          "src/Hook.sol:238",
+          "src/Hook.sol:240",
+          "src/TrancheController.sol:525",
+          "src/TrancheController.sol:527",
+          "src/TrancheController.sol:540",
+          "src/TrancheController.sol:548",
+          "src/TrancheController.sol:555",
+          "src/TrancheController.sol:575",
+          "src/TrancheController.sol:578",
+          "src/TrancheController.sol:583"
+        ],
+        "attack_da_disagreement": "ATTACK scored guards as 0. VERIFY credits the Hook reserve-deposit bypass as a partial mitigation for cap/rate-limit failures, but it is not a complete guard against reserve-vault or main-vault reverts."
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "No nonReentrant modifier, custom mutex, or equivalent liveness-safe checks-effects-interactions pattern exists on settle or _drawReserveToMain. The reserve and main-vault external calls occur before pendingExcess, baselineAssets, and frozen are updated in the loss loop.",
+        "code_references": [
+          "src/TrancheController.sol:482",
+          "src/TrancheController.sol:527",
+          "src/TrancheController.sol:540",
+          "src/TrancheController.sol:548",
+          "src/TrancheController.sol:555",
+          "src/TrancheController.sol:574",
+          "src/TrancheController.sol:578",
+          "src/TrancheController.sol:583"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "access_control",
+        "score": -1,
+        "evidence": "settle is restricted by isAuthorized(KEEPER_ROLE), and governance also satisfies that check through Authorizer.isAuthorized. Reserve-vault configuration is governance-only. This lowers the chance of arbitrary triggering or malicious configuration, but it does not prevent an honest keeper from hitting a reverting configured reserve/main-vault path after a loss.",
+        "code_references": [
+          "src/TrancheController.sol:220",
+          "src/TrancheController.sol:482",
+          "src/periphery/Authorized.sol:27",
+          "src/periphery/Authorized.sol:29",
+          "src/periphery/Authorizer.sol:75",
+          "src/periphery/Authorizer.sol:77",
+          "src/periphery/Keeper.sol:19",
+          "src/periphery/Keeper.sol:20"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The reserve interface documents a same-asset, low-risk, synchronously redeemable vault and disallows async/delayed redemption by intent. The production setter, however, only checks asset equality for a new reserve vault and that the old reserve balance is zero before replacement; it does not enforce non-reverting maxRedeem, previewWithdraw, redeem, or main-vault deposit behavior. This is a documented but risky external-liveness tradeoff, not a safe-by-design mitigation.",
+        "code_references": [
+          "src/interfaces/IReserveVault.sol:4",
+          "src/interfaces/IReserveVault.sol:5",
+          "src/TrancheController.sol:216",
+          "src/TrancheController.sol:220",
+          "src/TrancheController.sol:222",
+          "src/TrancheController.sol:225",
+          "src/TrancheController.sol:227"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": -1,
+        "evidence": "A standalone unprivileged profit path is not established. The direct impact is settlement liveness and stale loss accounting until the dependency recovers or governance intervenes. Governance has a partial recovery path by transferring reserve-vault shares out and then changing/clearing the reserve once the controller's old reserve balance is zero, but this intervention sacrifices the reserve-first settlement path and itself depends on reserve share transfer liveness.",
+        "code_references": [
+          "src/TrancheController.sol:220",
+          "src/TrancheController.sol:224",
+          "src/TrancheController.sol:225",
+          "src/TrancheController.sol:284",
+          "src/TrancheController.sol:286",
+          "src/TrancheController.sol:525",
+          "src/TrancheController.sol:527",
+          "src/TrancheController.sol:540",
+          "src/TrancheController.sol:548",
+          "src/TrancheController.sol:555"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "Concrete code-path dry run: with totalClaim 100, vaultAssets 80, and reserveAssets 10, settle computes pnl = -20, loss = 20, fromReserve = 10, and enters _drawReserveToMain before the loss loop. If reserveVault.redeem or VAULT.deposit reverts, the EVM unwinds before loss is reduced, before tranche.pendingExcess or tranche.baselineAssets are debited, before frozen is set, and before Settled is emitted. The Hook bypass can make a normal reserve deposit pass caps, but it does not change revert atomicity for reserve-vault or main-vault failures.",
+        "code_references": [
+          "src/TrancheController.sol:491",
+          "src/TrancheController.sol:495",
+          "src/TrancheController.sol:521",
+          "src/TrancheController.sol:525",
+          "src/TrancheController.sol:527",
+          "src/TrancheController.sol:528",
+          "src/TrancheController.sol:540",
+          "src/TrancheController.sol:548",
+          "src/TrancheController.sol:555",
+          "src/TrancheController.sol:562",
+          "src/TrancheController.sol:578",
+          "src/TrancheController.sol:583"
+        ],
+        "attack_da_disagreement": null
+      }
+    ],
+    "da_reasoning": "VERIFY found one partial mitigation ATTACK did not emphasize: reserve settlement deposits bypass the Hook's cap/rate-limit checks. That does not make the attack impossible because the loss path still depends on synchronous reserve-vault and main-vault external calls before committing tranche loss accounting, so the finding remains sustained."
+  },
+  "da_chain_summary": {
+    "attack_da_verdict": "sustained",
+    "verify_da_verdict": "sustained",
+    "conflict": false,
+    "resolution": "ATTACK and VERIFY both sustain the finding. VERIFY gives partial credit for the Hook reserve-deposit bypass, but no complete guard was found; ATTACK's sustained verdict therefore holds."
+  },
+  "refutation_attempts": [
+    {
+      "claim": "The Hook reserve-deposit bypass prevents the main-vault deposit from reverting during settlement.",
+      "evidence": "Hook.available_deposit_limit returns type(uint256).max for controller reserve deposits and Hook.post_deposit returns before consuming rate limits when reserveDepositInProgress is true, but these checks only bypass hook caps/rate limits and do not catch reserveVault.redeem or VAULT.deposit failures.",
+      "result": "refuted"
+    },
+    {
+      "claim": "The reserve-vault interface requirement for synchronous redemption makes the reserve draw non-reverting by design.",
+      "evidence": "IReserveVault documents synchronous redeemability, but TrancheController.setReserveVault enforces only asset equality and old reserve emptiness. It does not test or enforce maxRedeem, previewWithdraw, redeem, or ongoing deposit liveness.",
+      "result": "refuted"
+    },
+    {
+      "claim": "Keeper/governance access control prevents the loss-settlement block from mattering.",
+      "evidence": "settle is keeper/gov gated, but the failing scenario uses an honest keeper calling the intended settlement function after the configured external dependency is already reverting. Access control limits triggerers; it does not commit the tranche loss state if _drawReserveToMain reverts.",
+      "result": "refuted"
+    },
+    {
+      "claim": "Governance can recover by sweeping reserve shares and clearing or changing the reserve vault.",
+      "evidence": "withdrawReserve can transfer reserve shares out and setReserveVault can replace the reserve only after the old balance is zero. This is a partial recovery path, not a transaction-level settlement guard, and it depends on share-transfer liveness while abandoning reserve-first absorption for that settlement.",
+      "result": "survived"
+    }
+  ],
+  "contrastive_precedent": {
+    "confirmed_match": null,
+    "disputed_match": null,
+    "differentiator": "search_findings was not available in this worker. Local differentiation: the case is stronger than a generic external-call-before-state-warning because INV-005 specifically requires reserve-first loss settlement, while the implementation places the reserve-vault/main-vault calls before the loss-loop writes; it is weaker than a direct theft finding because no standalone profit path was established and governance can sometimes intervene."
+  },
+  "confidence": 0.78,
+  "summary": "NEGATE attempt failed. The finding remains confirmed/sustained as a medium-confidence design-tradeoff liveness issue: hook caps are bypassed for reserve deposits and privileged roles reduce likelihood, but current production code has no complete guard or fallback that commits tranche loss accounting when reserveVault or VAULT deposit calls revert before the loss loop."
+}

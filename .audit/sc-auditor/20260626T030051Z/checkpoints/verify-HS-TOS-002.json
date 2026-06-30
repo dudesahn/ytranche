@@ -1,0 +1,149 @@
+{
+  "skeptic_verdict": "confirmed",
+  "da_verify": {
+    "da_phase": "verify",
+    "da_verdict": "sustained",
+    "da_total_score": -1,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": 0,
+        "evidence": "Fresh code review found no full guard enforcing synchronous reserve liquidity. setReserveVault only checks nonzero vault asset equality and old reserve emptiness; reserveAssets counts convertToAssets(balanceOf(controller)); settle subtracts only the actual received draw before charging residual loss to tranches; _drawReserveToMain caps redemption by maxRedeem and previewWithdraw without requiring the requested amount to be received.",
+        "code_references": [
+          "src/TrancheController.sol:220",
+          "src/TrancheController.sol:222",
+          "src/TrancheController.sol:225",
+          "src/TrancheController.sol:339",
+          "src/TrancheController.sol:341",
+          "src/TrancheController.sol:525",
+          "src/TrancheController.sol:527",
+          "src/TrancheController.sol:528",
+          "src/TrancheController.sol:574",
+          "src/TrancheController.sol:575",
+          "src/TrancheController.sol:579"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "The verified path is an accounting/liquidity semantic mismatch, not a reentrancy path. No nonReentrant or mutex prevents an illiquid same-asset reserve from being counted, and reserveDepositInProgress only bypasses Hook deposit limits after assets are actually received for a main-vault deposit.",
+        "code_references": [
+          "src/TrancheController.sol:118",
+          "src/TrancheController.sol:574",
+          "src/TrancheController.sol:578",
+          "src/TrancheController.sol:581",
+          "src/TrancheController.sol:582",
+          "src/TrancheController.sol:584",
+          "src/Hook.sol:196",
+          "src/Hook.sol:198",
+          "src/Hook.sol:237",
+          "src/Hook.sol:238"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "access_control",
+        "score": -1,
+        "evidence": "Access control narrows the path but does not fully block it. setReserveVault is governance-gated and settle is keeper-gated, while governance satisfies keeper authorization. Under the privilege rule, an honest governance configuration of a same-asset but non-synchronously-redeemable ERC4626 plus an honest keeper settlement remains in scope.",
+        "code_references": [
+          "src/TrancheController.sol:220",
+          "src/TrancheController.sol:482",
+          "src/periphery/Authorized.sol:27",
+          "src/periphery/Authorized.sol:29",
+          "src/periphery/Authorizer.sol:75",
+          "src/periphery/Authorizer.sol:77",
+          "src/periphery/Keeper.sol:19",
+          "src/periphery/Keeper.sol:20"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The intended reserve semantics are documented as same-asset and synchronously redeemable with async or delayed redemption disallowed, but TrancheController stores the reserve as a generic IERC4626 and only enforces asset equality. That makes the behavior a risky integration assumption rather than safe-by-design behavior with no security impact.",
+        "code_references": [
+          "src/interfaces/IReserveVault.sol:4",
+          "src/interfaces/IReserveVault.sol:5",
+          "src/TrancheController.sol:113",
+          "src/TrancheController.sol:115",
+          "src/TrancheController.sol:220",
+          "src/TrancheController.sol:222"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": -1,
+        "evidence": "The scenario requires a funded reserve, a main-vault loss, a same-asset reserve whose maxRedeem is lower than the amount counted by convertToAssets, and an authorized settlement call. This materially reduces arbitrary-user exploitability and no direct attacker profit path was proven, but the code path can still allocate real settlement loss to tranche claims while reserve backing remains counted.",
+        "code_references": [
+          "src/TrancheController.sol:271",
+          "src/TrancheController.sol:275",
+          "src/TrancheController.sol:339",
+          "src/TrancheController.sol:341",
+          "src/TrancheController.sol:519",
+          "src/TrancheController.sol:525",
+          "src/TrancheController.sol:527",
+          "src/TrancheController.sol:546",
+          "src/TrancheController.sol:548",
+          "src/TrancheController.sol:555"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "Independent verification PoC passed with `forge test --contracts .sc-auditor-work/pocs/verify_hs_tos_002 --match-test test_verify_attack_path_survives_reserve_underdraw -vv`. The test configured a 100e18 tranche claim, 10e18 reserve counted by convertToAssets, 0.9e18 main-vault share price, and reserve maxRedeem=0; after settle, reserveAssets remained 10e18, liveAssets fell to 90e18, the tranche was frozen, and backingAssets still included the reserve.",
+        "code_references": [
+          ".sc-auditor-work/pocs/verify_hs_tos_002/Verify_HS_TOS_002.t.sol:121",
+          ".sc-auditor-work/pocs/verify_hs_tos_002/Verify_HS_TOS_002.t.sol:127",
+          ".sc-auditor-work/pocs/verify_hs_tos_002/Verify_HS_TOS_002.t.sol:132",
+          ".sc-auditor-work/pocs/verify_hs_tos_002/Verify_HS_TOS_002.t.sol:137",
+          ".sc-auditor-work/pocs/verify_hs_tos_002/Verify_HS_TOS_002.t.sol:138",
+          ".sc-auditor-work/pocs/verify_hs_tos_002/Verify_HS_TOS_002.t.sol:139",
+          ".sc-auditor-work/pocs/verify_hs_tos_002/Verify_HS_TOS_002.t.sol:141",
+          ".sc-auditor-work/pocs/verify_hs_tos_002/Verify_HS_TOS_002.t.sol:142",
+          ".sc-auditor-work/pocs/verify_hs_tos_002/Verify_HS_TOS_002.t.sol:143",
+          ".sc-auditor-work/pocs/verify_hs_tos_002/Verify_HS_TOS_002.t.sol:144"
+        ],
+        "attack_da_disagreement": null
+      }
+    ],
+    "da_reasoning": "The same-asset check and role gates are only partial mitigations; the settlement code still treats convertToAssets reserve value as first-loss backing while tolerating a lower actual draw. A fresh Foundry witness confirms that an illiquid reserve can remain counted after tranche claims absorb the loss, so the ATTACK sustained verdict survives skeptic review."
+  },
+  "da_chain_summary": {
+    "attack_da_verdict": "sustained",
+    "verify_da_verdict": "sustained",
+    "conflict": false,
+    "resolution": "VERIFY agrees with ATTACK: no full mitigation was found, and the independent dry run confirms the underdraw path. ATTACK's sustained DA prevails."
+  },
+  "refutation_attempts": [
+    {
+      "claim": "The same-asset check in setReserveVault prevents the reserve mismatch.",
+      "evidence": "setReserveVault requires IERC4626(asset)==ASSET but does not check maxRedeem, maxWithdraw, IReserveVault compatibility, allowlisting, or synchronous redemption behavior.",
+      "result": "refuted"
+    },
+    {
+      "claim": "The settlement draw reverts or blocks loss allocation when the reserve cannot deliver the counted amount.",
+      "evidence": "_drawReserveToMain redeems min(maxRedeem, previewWithdraw(amount)); settle subtracts min(loss, drawn) and continues into the tranche loss loop. The fresh PoC used maxRedeem=0 and settle completed.",
+      "result": "refuted"
+    },
+    {
+      "claim": "Keeper/governance authorization invalidates the issue.",
+      "evidence": "The path still exists with honest governance selecting a same-asset ERC4626 and an honest keeper or governance account calling settle during reserve illiquidity and main-vault loss.",
+      "result": "survived"
+    },
+    {
+      "claim": "Hook deposit limits or reserveDepositInProgress prevent the accounting mismatch.",
+      "evidence": "reserveDepositInProgress only bypasses Hook deposit limits for received reserve assets deposited into the main vault. It does not affect reserveAssets counting or require a full reserve draw.",
+      "result": "refuted"
+    }
+  ],
+  "contrastive_precedent": {
+    "confirmed_match": null,
+    "disputed_match": null,
+    "differentiator": "No external precedent search tool was available in this worker. Local differentiation is that the production controller accepts generic same-asset IERC4626 reserves but the documented reserve interface requires synchronous redeemability; the fresh test shows the generic ERC4626 behavior is enough to break the reserve-first settlement assumption."
+  },
+  "confidence": 0.86,
+  "summary": "Skeptic review confirms HS-TOS-002. The finding is not fully negated by guards, reentrancy protections, or access control, and the independently created verification PoC reproduces the claimed reserve-counted/tranche-loss state transition against current production code."
+}

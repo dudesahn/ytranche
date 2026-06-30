@@ -1,0 +1,1039 @@
+{
+  "documentType": "codex-security.findings",
+  "findings": [
+    {
+      "attackPath": {
+        "dataflow": {
+          "outcome": "Governance or default-admin recovery is bricked through public APIs.",
+          "sink": "Inherited `AccessControl.revokeRole` and enumerable role removal.",
+          "source": "A nominated or compromised pending governance/default-admin holder.",
+          "summary": "`grantRole(PENDING_*_ROLE, pending)` -> inherited `revokeRole(liveRole, oldHolder)` -> enumerable role removal -> zero live governance or default-admin members."
+        },
+        "evidenceRefs": [
+          "pending-admins",
+          "inherited-revoke"
+        ],
+        "finalPolicyDecision": "report",
+        "impact": {
+          "level": "high",
+          "why": "The impact is high because governance or default-admin recovery can be bricked, but exploitation requires nomination or compromise of a pending core-role holder rather than any public user."
+        },
+        "likelihood": {
+          "level": "medium",
+          "why": "The path is reachable during a normal core-role handoff. The attacker must control the pending holder, which is lower than arbitrary public access but is still a distinct handoff trust boundary."
+        },
+        "reachability": {
+          "attacker": "Pending governance or pending default-admin holder.",
+          "entrypoint": "`revokeRole` inherited by `Authorizer`.",
+          "outcome": "Zero live core-role members and loss of normal governance or admin recovery.",
+          "preconditions": [
+            "A live holder nominates the attacker's account or the nominated pending key is compromised."
+          ],
+          "summary": "The path is reachable during a normal core-role handoff. The attacker must control the pending holder, which is lower than arbitrary public access but is still a distinct handoff trust boundary."
+        },
+        "summary": "`grantRole(PENDING_*_ROLE, pending)` -> inherited `revokeRole(liveRole, oldHolder)` -> enumerable role removal -> zero live governance or default-admin members."
+      },
+      "codeEvidence": [
+        {
+          "code": "        _setRoleAdmin(PENDING_GOVERNANCE_ROLE, GOVERNANCE_ROLE);\n        _setRoleAdmin(GOVERNANCE_ROLE, PENDING_GOVERNANCE_ROLE);\n        _setRoleAdmin(PENDING_DEFAULT_ADMIN_ROLE, DEFAULT_ADMIN_ROLE);\n        _setRoleAdmin(DEFAULT_ADMIN_ROLE, PENDING_DEFAULT_ADMIN_ROLE);",
+          "endLine": 67,
+          "explanation": "The pending governance and pending default-admin roles are configured as the admins of the live core roles.",
+          "id": "pending-admins",
+          "label": "Pending roles administer live core roles",
+          "language": "solidity",
+          "path": "src/periphery/Authorizer.sol",
+          "startLine": 64
+        },
+        {
+          "code": "    function grantRole(bytes32 role, address account) public override(AccessControl, IAccessControl) {\n        if (role == GOVERNANCE_ROLE) {\n            _grantTwoStepRole(role, account, PENDING_GOVERNANCE_ROLE);\n            return;\n        }\n        if (role == DEFAULT_ADMIN_ROLE) {\n            _grantTwoStepRole(role, account, PENDING_DEFAULT_ADMIN_ROLE);\n            return;",
+          "endLine": 100,
+          "explanation": "`Authorizer` overrides core-role grants, but does not override the inherited revoke path.",
+          "id": "grant-override",
+          "label": "Core grants are special-cased but revokes are not",
+          "language": "solidity",
+          "path": "src/periphery/Authorizer.sol",
+          "startLine": 93
+        },
+        {
+          "code": "    function revokeRole(bytes32 role, address account) public virtual override onlyRole(getRoleAdmin(role)) {\n        _revokeRole(role, account);\n    }",
+          "endLine": 162,
+          "explanation": "`revokeRole` authorizes whoever has the admin role, so a pending holder passes this check for the live role.",
+          "id": "inherited-revoke",
+          "label": "Inherited revoke checks only the role admin",
+          "language": "solidity",
+          "path": "lib/openzeppelin-contracts/contracts/access/AccessControl.sol",
+          "startLine": 160
+        },
+        {
+          "code": "    function _revokeRole(bytes32 role, address account) internal virtual override {\n        super._revokeRole(role, account);\n        _roleMembers[role].remove(account);",
+          "endLine": 62,
+          "explanation": "The inherited state change really removes the only live holder from the role member set.",
+          "id": "enumerable-revoke",
+          "label": "Revocation removes enumerable membership",
+          "language": "solidity",
+          "path": "lib/openzeppelin-contracts/contracts/access/AccessControlEnumerable.sol",
+          "startLine": 60
+        }
+      ],
+      "confidence": {
+        "level": "high",
+        "rationale": "Static validation directly traces the inherited `revokeRole` admin check and no local override blocks it."
+      },
+      "extensions": {
+        "candidateId": "YTRANCHE-002",
+        "ledgerRows": [
+          "RW-006"
+        ],
+        "validationSource": "artifacts/05_findings/validation_access_control.md"
+      },
+      "findingId": "csf_40b9992e33f557e1063024fc",
+      "fingerprints": {
+        "algorithm": "codex-security/v1",
+        "primary": "codex-security/v1:sha256:fa198f877eb02e508b102bb633b520d9fef924094b8c1b706afc378f05d40dcb"
+      },
+      "identity": {
+        "anchor": "pending-core-role-holder-can-revoke-live-core-role",
+        "instance": "src-periphery-authorizer-sol-64"
+      },
+      "locations": [
+        {
+          "endLine": 67,
+          "path": "src/periphery/Authorizer.sol",
+          "role": "root_control",
+          "startLine": 64
+        },
+        {
+          "endLine": 100,
+          "path": "src/periphery/Authorizer.sol",
+          "role": "entrypoint",
+          "startLine": 93
+        },
+        {
+          "endLine": 162,
+          "path": "lib/openzeppelin-contracts/contracts/access/AccessControl.sol",
+          "role": "sink",
+          "startLine": 160
+        },
+        {
+          "endLine": 62,
+          "path": "lib/openzeppelin-contracts/contracts/access/AccessControlEnumerable.sol",
+          "role": "state_change",
+          "startLine": 60
+        }
+      ],
+      "occurrenceId": "occ_399eda6bab66bddef7ffff76",
+      "preventiveControls": [
+        "Keep core-role handoff invariants in one override path for grant, revoke, and renounce.",
+        "Add invariant tests that core roles never have zero or more than one live holder."
+      ],
+      "provenance": {
+        "source": "codex-security repository scan"
+      },
+      "remediation": "Override `revokeRole` for `GOVERNANCE_ROLE` and `DEFAULT_ADMIN_ROLE` so pending-role holders cannot revoke the live holder directly, or enforce the same one-live-holder invariant before and after any revoke.",
+      "remediationTests": [
+        "Add an `Authorizer.t.sol` regression where the pending holder attempts to revoke the live holder and assert it reverts."
+      ],
+      "rootCause": {
+        "evidenceRefs": [
+          "pending-admins",
+          "grant-override",
+          "inherited-revoke"
+        ],
+        "summary": "A pending core-role holder should be able to complete the handoff, not destroy the live role set. `Authorizer` makes the pending role the admin of the live role and special-cases grants, but it leaves inherited `revokeRole` available, so the pending holder can remove the only live holder."
+      },
+      "ruleId": "access-control.pending-core-role-revoke",
+      "severity": {
+        "changeConditions": "Severity would rise if pending handoffs are routinely granted to lower-trust operational accounts, and would fall if the pending role is treated as fully equivalent to the live role before nomination.",
+        "level": "medium",
+        "rationale": "The impact is high because governance or default-admin recovery can be bricked, but exploitation requires nomination or compromise of a pending core-role holder rather than any public user."
+      },
+      "summary": "During a two-step `Authorizer` handoff, the pending governance or default-admin role is made the admin of the live core role, but inherited `revokeRole` remains callable. A pending holder can revoke the only live holder, leaving the core role with zero members and blocking the normal recovery path.",
+      "taxonomy": {
+        "category": "Access control / privilege management",
+        "cwe": [
+          "CWE-269",
+          "CWE-284"
+        ]
+      },
+      "title": "Pending core-role holder can revoke the live core role and brick recovery",
+      "validation": {
+        "counterEvidence": [
+          "A pending core-role holder is trusted enough to complete the handoff, so the issue is scoped to destructive authority during the pending phase rather than an arbitrary public takeover."
+        ],
+        "evidence": [
+          "The live core-role member count starts at one and `_grantTwoStepRole` later requires exactly one live holder, so a zero-holder state breaks public recovery.",
+          "Existing tests cover normal pending claims and disabled renounce, but no test asserts that pending holders cannot revoke live core roles."
+        ],
+        "evidenceRefs": [
+          "pending-admins",
+          "inherited-revoke",
+          "enumerable-revoke"
+        ],
+        "method": "static source trace plus existing test and documentation review; runtime Foundry validation was blocked by missing `vyper` for Yearn V3 FFI setup",
+        "summary": "A nominated pending holder can call inherited `revokeRole` against the live governance or default-admin holder. The disabled `renounceRole` path and happy-path two-step tests do not cover or block this inherited revoke path."
+      }
+    },
+    {
+      "attackPath": {
+        "dataflow": {
+          "outcome": "An unapproved third party becomes live governance/default admin, while the pending caller can retain replacement power.",
+          "sink": "`_grantTwoStepRole` grants the live core role and revokes pending from the wrong account.",
+          "source": "A pending governance/default-admin holder controls the `account` argument.",
+          "summary": "Pending role nomination -> pending caller invokes live-role `grantRole` with third-party grantee -> inherited grant succeeds -> old live holder is revoked while pending remains on the caller."
+        },
+        "evidenceRefs": [
+          "core-grant-entry",
+          "unbound-two-step"
+        ],
+        "finalPolicyDecision": "report",
+        "impact": {
+          "level": "high",
+          "why": "The bug crosses the intended handoff boundary and can install an unapproved live governance/default-admin holder, but the attacker must already be the nominated pending holder."
+        },
+        "likelihood": {
+          "level": "medium",
+          "why": "The entrypoint is public `grantRole` during a normal two-step handoff. Only the nominated pending holder can exercise it because that holder has the required role admin."
+        },
+        "reachability": {
+          "attacker": "Pending governance or pending default-admin holder.",
+          "entrypoint": "`grantRole(GOVERNANCE_ROLE, account)` or `grantRole(DEFAULT_ADMIN_ROLE, account)`.",
+          "outcome": "Unauthorized successor installation and retained pending authority.",
+          "preconditions": [
+            "A live holder nominates the attacker's account as pending for a core role."
+          ],
+          "summary": "The entrypoint is public `grantRole` during a normal two-step handoff. Only the nominated pending holder can exercise it because that holder has the required role admin."
+        },
+        "summary": "Pending role nomination -> pending caller invokes live-role `grantRole` with third-party grantee -> inherited grant succeeds -> old live holder is revoked while pending remains on the caller."
+      },
+      "codeEvidence": [
+        {
+          "code": "    function grantRole(bytes32 role, address account) public override(AccessControl, IAccessControl) {\n        if (role == GOVERNANCE_ROLE) {\n            _grantTwoStepRole(role, account, PENDING_GOVERNANCE_ROLE);\n            return;\n        }\n        if (role == DEFAULT_ADMIN_ROLE) {\n            _grantTwoStepRole(role, account, PENDING_DEFAULT_ADMIN_ROLE);\n            return;",
+          "endLine": 100,
+          "explanation": "`grantRole` forwards the caller-supplied grantee into `_grantTwoStepRole`.",
+          "id": "core-grant-entry",
+          "label": "Core grant entrypoint accepts arbitrary account",
+          "language": "solidity",
+          "path": "src/periphery/Authorizer.sol",
+          "startLine": 93
+        },
+        {
+          "code": "    function _grantTwoStepRole(bytes32 role, address account, bytes32 pendingRole) internal {\n        require(account != address(0), \"ZERO_ADDRESS\");\n        require(getRoleMemberCount(role) == 1, \"bad core role count\");\n\n        address previous = getRoleMember(role, 0);\n        require(previous != account, \"already live role\");\n\n        super.grantRole(role, account);\n        _revokeRole(pendingRole, account);\n        _revokeRole(role, previous);",
+          "endLine": 123,
+          "explanation": "`_grantTwoStepRole` never requires `account == msg.sender` and revokes the pending role from `account` rather than from the caller.",
+          "id": "unbound-two-step",
+          "label": "Two-step grant is not bound to the pending caller",
+          "language": "solidity",
+          "path": "src/periphery/Authorizer.sol",
+          "startLine": 114
+        },
+        {
+          "code": "    function grantRole(bytes32 role, address account) public virtual override onlyRole(getRoleAdmin(role)) {\n        _grantRole(role, account);",
+          "endLine": 146,
+          "explanation": "The inherited grant checks the caller's admin role and does not require the grantee to hold the pending role.",
+          "id": "oz-grant-admin-check",
+          "label": "OpenZeppelin checks caller admin only",
+          "language": "solidity",
+          "path": "lib/openzeppelin-contracts/contracts/access/AccessControl.sol",
+          "startLine": 145
+        }
+      ],
+      "confidence": {
+        "level": "high",
+        "rationale": "The source trace shows no binding between the pending caller and the grantee, and the pending clear targets the grantee rather than the caller."
+      },
+      "extensions": {
+        "candidateId": "YTRANCHE-003",
+        "ledgerRows": [
+          "RW-006"
+        ],
+        "validationSource": "artifacts/05_findings/validation_access_control.md"
+      },
+      "findingId": "csf_bf147808ead0d4c06835ca7c",
+      "fingerprints": {
+        "algorithm": "codex-security/v1",
+        "primary": "codex-security/v1:sha256:fb505d8a7eea35a87373fe805d36d987eb1c9a4c5f56c86df614548c9617e8a4"
+      },
+      "identity": {
+        "anchor": "pending-core-role-holder-can-redirect-handoff",
+        "instance": "src-periphery-authorizer-sol-114"
+      },
+      "locations": [
+        {
+          "endLine": 123,
+          "path": "src/periphery/Authorizer.sol",
+          "role": "root_control",
+          "startLine": 114
+        },
+        {
+          "endLine": 100,
+          "path": "src/periphery/Authorizer.sol",
+          "role": "entrypoint",
+          "startLine": 93
+        },
+        {
+          "endLine": 146,
+          "path": "lib/openzeppelin-contracts/contracts/access/AccessControl.sol",
+          "role": "admin_check",
+          "startLine": 145
+        }
+      ],
+      "occurrenceId": "occ_60587ece1e6c5caf64117550",
+      "preventiveControls": [
+        "Assert postconditions that the new live holder is the former pending holder and that no pending holder remains after handoff."
+      ],
+      "provenance": {
+        "source": "codex-security repository scan"
+      },
+      "remediation": "Require `account == msg.sender` for core-role acceptance, require the grantee to hold the matching pending role, and clear the pending role from `msg.sender` after a successful handoff.",
+      "remediationTests": [
+        "Add a test where a pending holder attempts to claim the live role for a third party and assert it reverts or clears the caller's pending role."
+      ],
+      "rootCause": {
+        "evidenceRefs": [
+          "core-grant-entry",
+          "unbound-two-step"
+        ],
+        "summary": "A two-step core-role claim should promote the nominated pending account and then clear that pending account. `_grantTwoStepRole` authorizes the caller through OpenZeppelin's admin check, but grants the live role to an arbitrary `account` argument and clears pending from that grantee instead of from `msg.sender`."
+      },
+      "ruleId": "access-control.pending-core-role-redirect",
+      "severity": {
+        "changeConditions": "Severity would rise if pending roles are delegated to automations or multisigs with weaker controls than live governance, and would fall if protocol policy treats a pending holder as free to choose any successor.",
+        "level": "medium",
+        "rationale": "The bug crosses the intended handoff boundary and can install an unapproved live governance/default-admin holder, but the attacker must already be the nominated pending holder."
+      },
+      "summary": "`_grantTwoStepRole` lets the pending caller grant the live governance or default-admin role to any `account`. It never requires `account == msg.sender`, and then clears the pending role from `account` instead of from the caller, allowing the pending holder to install a third party and retain latent replacement authority.",
+      "taxonomy": {
+        "category": "Access control / role handoff bypass",
+        "cwe": [
+          "CWE-269",
+          "CWE-284"
+        ]
+      },
+      "title": "Pending core-role holder can redirect handoff to an arbitrary account",
+      "validation": {
+        "counterEvidence": [
+          "The pending holder is already trusted to become the live holder if the current holder does not cancel, so impact is the redirect and retained latent authority rather than a fully public takeover."
+        ],
+        "evidence": [
+          "Normal self-claim tests only prove the happy path clears pending when the grantee is the caller.",
+          "The single pending-holder invariant limits the number of pending holders, but not the account that the pending holder can promote."
+        ],
+        "evidenceRefs": [
+          "unbound-two-step",
+          "oz-grant-admin-check"
+        ],
+        "method": "static source trace plus existing test and documentation review; runtime Foundry validation was blocked by missing `vyper` for Yearn V3 FFI setup",
+        "summary": "A pending holder can call `grantRole(GOVERNANCE_ROLE, thirdParty)` or `grantRole(DEFAULT_ADMIN_ROLE, thirdParty)`. The inherited admin check authorizes the caller, and the local code never verifies the grantee is the pending caller."
+      }
+    },
+    {
+      "attackPath": {
+        "dataflow": {
+          "outcome": "Stale authority can freeze flows, bypass local caps, or install broken hook accounting on tranches.",
+          "sink": "Strategy-local hook reference used by deposit and withdrawal limits.",
+          "source": "Former governance address or compromised old governance key.",
+          "summary": "Initial governance deploys tranche -> `Authorizer` governance moves to a new address -> old address calls `TrancheStrategy.setHook(newHook)` -> tranche deposit/withdraw policy uses the replaced hook."
+        },
+        "evidenceRefs": [
+          "immutable-hook-check",
+          "authorizer-handoff"
+        ],
+        "finalPolicyDecision": "report",
+        "impact": {
+          "level": "high",
+          "why": "A stale governance key can control deposit and withdrawal policy on existing tranches, but the path depends on a governance handoff or old-key compromise and does not by itself prove direct asset theft."
+        },
+        "likelihood": {
+          "level": "medium",
+          "why": "The entrypoint remains externally callable by the old immutable governance address for every affected tranche after governance handoff."
+        },
+        "reachability": {
+          "attacker": "Old governance key after handoff, or an attacker that compromises it.",
+          "entrypoint": "`TrancheStrategy.setHook`.",
+          "outcome": "Unauthorized hook rotation despite demotion in live `Authorizer` governance.",
+          "preconditions": [
+            "The protocol has completed an `Authorizer` governance handoff or wants the old key demoted."
+          ],
+          "summary": "The entrypoint remains externally callable by the old immutable governance address for every affected tranche after governance handoff."
+        },
+        "summary": "Initial governance deploys tranche -> `Authorizer` governance moves to a new address -> old address calls `TrancheStrategy.setHook(newHook)` -> tranche deposit/withdraw policy uses the replaced hook."
+      },
+      "codeEvidence": [
+        {
+          "code": "    /// @notice Address allowed to rotate the Hook.\n    address public immutable GOVERNANCE;\n\n    /*//////////////////////////////////////////////////////////////\n                               STORAGE\n    //////////////////////////////////////////////////////////////*/\n\n    /// @notice Settable Hook contract \u2014 security / policy gate.\n    IHook public hook;\n\n    /*//////////////////////////////////////////////////////////////\n                             CONSTRUCTOR\n    //////////////////////////////////////////////////////////////*/\n\n    constructor(address _asset, string memory _name, address _controller, address _hook, address _governance)\n        BaseHealthCheck(_asset, _name)\n    {\n        require(_controller != address(0) && _hook != address(0) && _governance != address(0), \"ZERO\");\n        CONTROLLER = ITrancheController(_controller);\n        GOVERNANCE = _governance;\n        hook = IHook(_hook);",
+          "endLine": 66,
+          "explanation": "The strategy stores a constructor-supplied immutable governance address separate from `Authorizer`.",
+          "id": "immutable-governance",
+          "label": "Tranche stores immutable governance",
+          "language": "solidity",
+          "path": "src/TrancheStrategy.sol",
+          "startLine": 46
+        },
+        {
+          "code": "    function setHook(address _newHook) external {\n        require(msg.sender == GOVERNANCE, \"!governance\");\n        require(_newHook != address(0), \"ZERO hook\");\n        hook = IHook(_newHook);",
+          "endLine": 80,
+          "explanation": "`setHook` authorizes only the immutable `GOVERNANCE` address.",
+          "id": "immutable-hook-check",
+          "label": "Hook rotation checks the immutable address",
+          "language": "solidity",
+          "path": "src/TrancheStrategy.sol",
+          "startLine": 77
+        },
+        {
+          "code": "    function grantRole(bytes32 role, address account) public override(AccessControl, IAccessControl) {\n        if (role == GOVERNANCE_ROLE) {\n            _grantTwoStepRole(role, account, PENDING_GOVERNANCE_ROLE);\n            return;\n        }\n        if (role == DEFAULT_ADMIN_ROLE) {\n            _grantTwoStepRole(role, account, PENDING_DEFAULT_ADMIN_ROLE);\n            return;\n        }\n\n        // Pending roles are single-holder.\n        if (role == PENDING_GOVERNANCE_ROLE || role == PENDING_DEFAULT_ADMIN_ROLE) {\n            require(getRoleMemberCount(role) == 0, \"pending role set\");\n        }\n\n        super.grantRole(role, account);\n    }\n\n    /// @dev Claim a single-holder role through its pending role. The pending\n    ///      role is the admin for `role`, so `super.grantRole` still enforces\n    ///      that only the nominated account can complete the handoff.\n    function _grantTwoStepRole(bytes32 role, address account, bytes32 pendingRole) internal {\n        require(account != address(0), \"ZERO_ADDRESS\");\n        require(getRoleMemberCount(role) == 1, \"bad core role count\");\n\n        address previous = getRoleMember(role, 0);\n        require(previous != account, \"already live role\");\n\n        super.grantRole(role, account);\n        _revokeRole(pendingRole, account);\n        _revokeRole(role, previous);",
+          "endLine": 123,
+          "explanation": "The `Authorizer` two-step flow updates live governance/default-admin membership for `isAuthorized` contracts, not immutable strategy fields.",
+          "id": "authorizer-handoff",
+          "label": "Authorizer handoff updates live core roles only",
+          "language": "solidity",
+          "path": "src/periphery/Authorizer.sol",
+          "startLine": 93
+        },
+        {
+          "code": "        TrancheStrategy aTranche = new TrancheStrategy(asset, \"Tranche A\", address(controller), address(hook), gov);\n        LockedTrancheStrategy bTranche =\n            new LockedTrancheStrategy(asset, \"Tranche B\", address(controller), address(hook), gov, 14 days, 7 days);\n        LockedTrancheStrategy eTranche =\n            new LockedTrancheStrategy(asset, \"Tranche E\", address(controller), address(hook), gov, 14 days, 7 days);",
+          "endLine": 51,
+          "explanation": "The deployment script binds tranches to the initial governance address at construction.",
+          "id": "deploy-initial-gov",
+          "label": "Deployment passes the initial governance address to tranches",
+          "language": "solidity",
+          "path": "script/Deploy.s.sol",
+          "startLine": 47
+        }
+      ],
+      "confidence": {
+        "level": "high",
+        "rationale": "The immutable authority check and the separate live `Authorizer` handoff path are both explicit in source."
+      },
+      "extensions": {
+        "candidateId": "YTRANCHE-004",
+        "ledgerRows": [
+          "RW-004",
+          "RW-006"
+        ],
+        "validationSource": "artifacts/05_findings/validation_access_control.md"
+      },
+      "findingId": "csf_60a17eb920f96c1a893b5573",
+      "fingerprints": {
+        "algorithm": "codex-security/v1",
+        "primary": "codex-security/v1:sha256:be6ddbeb51d707a8e23191b22e8bda38a9f0760bfdfe115796147776854a7995"
+      },
+      "identity": {
+        "anchor": "old-immutable-governance-can-rotate-tranche-hooks",
+        "instance": "src-tranchestrategy-sol-78"
+      },
+      "locations": [
+        {
+          "endLine": 80,
+          "path": "src/TrancheStrategy.sol",
+          "role": "root_control",
+          "startLine": 77
+        },
+        {
+          "endLine": 66,
+          "path": "src/TrancheStrategy.sol",
+          "role": "authority_binding",
+          "startLine": 46
+        },
+        {
+          "endLine": 123,
+          "path": "src/periphery/Authorizer.sol",
+          "role": "live_governance_handoff",
+          "startLine": 93
+        },
+        {
+          "endLine": 51,
+          "path": "script/Deploy.s.sol",
+          "role": "deployment_binding",
+          "startLine": 47
+        }
+      ],
+      "occurrenceId": "occ_799ed78f74b675a72cf05206",
+      "preventiveControls": [
+        "Avoid immutable operational authorities when the rest of the protocol supports role handoff.",
+        "Add drift tests for every privileged path after governance/default-admin transfer."
+      ],
+      "provenance": {
+        "source": "codex-security repository scan"
+      },
+      "remediation": "Route hook rotation through `Authorizer` live governance or add a handoff-aware governance reference to tranches. Existing deployments need a migration or a governance-controlled hook-owner update path.",
+      "remediationTests": [
+        "Transfer `Authorizer` governance to a new address, assert the old address cannot call `setHook`, and assert the new governance address can."
+      ],
+      "rootCause": {
+        "evidenceRefs": [
+          "immutable-governance",
+          "immutable-hook-check"
+        ],
+        "summary": "Tranche hook rotation should follow the same current governance authority as the rest of the protocol. `TrancheStrategy` instead pins constructor-time `GOVERNANCE` in an immutable field, so `Authorizer` governance handoffs do not update the hook owner for existing tranches."
+      },
+      "ruleId": "access-control.stale-hook-governance",
+      "severity": {
+        "changeConditions": "Severity would rise if hook rotation can be used to bypass loss controls or mint/redeem against user funds beyond caps; it would fall if old immutable governance is intentionally retained as the hook owner after handoff.",
+        "level": "medium",
+        "rationale": "A stale governance key can control deposit and withdrawal policy on existing tranches, but the path depends on a governance handoff or old-key compromise and does not by itself prove direct asset theft."
+      },
+      "summary": "`TrancheStrategy` stores an immutable `GOVERNANCE` address and uses it for `setHook`, while the rest of the protocol follows the live `Authorizer` governance role. After an `Authorizer` governance handoff, the old governance address is demoted for `isAuthorized` contracts but can still replace each tranche's policy hook.",
+      "taxonomy": {
+        "category": "Stale authority / access control drift",
+        "cwe": [
+          "CWE-269",
+          "CWE-284"
+        ]
+      },
+      "title": "Old immutable governance can still rotate tranche hooks after governance handoff",
+      "validation": {
+        "counterEvidence": [
+          "The finding does not prove the old address can rotate the main Yearn vault hook or directly drain funds; impact is control of tranche-local policy and availability."
+        ],
+        "evidence": [
+          "Hook policy gates tranche deposits, withdrawals, and post-flow accounting through the strategy-local hook reference.",
+          "Factory and deployment paths pass the initial governance address into tranche constructors, so the stale authority applies to factory and script-created tranches."
+        ],
+        "evidenceRefs": [
+          "immutable-hook-check",
+          "authorizer-handoff",
+          "deploy-initial-gov"
+        ],
+        "method": "static source trace plus existing test and documentation review; runtime Foundry validation was blocked by missing `vyper` for Yearn V3 FFI setup",
+        "summary": "After a live `Authorizer` governance handoff, existing tranches still require the old immutable governance address for hook rotation. `TrancheStrategy` does not inherit `Authorized` or query live governance."
+      }
+    },
+    {
+      "attackPath": {
+        "dataflow": {
+          "outcome": "Temporary denial or throttling of tranche withdrawals until the rate-limit window rolls.",
+          "sink": "Shared main-vault withdraw bucket used inside tranche exit caps.",
+          "source": "A direct main-vault share holder controls withdrawal timing and amount.",
+          "summary": "Direct main-vault holder withdraws -> `Hook.post_withdraw` consumes `withdrawRateLimit[address(VAULT)]` -> `VAULT.maxRedeem(controller)` falls -> `Hook.withdrawCap(tranche)` returns zero or less for all tranches."
+        },
+        "evidenceRefs": [
+          "withdraw-cap",
+          "vault-bucket-read",
+          "post-withdraw-consumes"
+        ],
+        "finalPolicyDecision": "report",
+        "impact": {
+          "level": "medium",
+          "why": "The impact is a protocol-level exit-liveness denial for tranche holders, and likelihood is meaningful whenever direct main-vault deposits are open or allow-listed with a finite main-vault withdraw bucket."
+        },
+        "likelihood": {
+          "level": "high",
+          "why": "The path is reachable when direct main-vault deposits are open or the attacker is allow-listed and the main-vault withdraw bucket is finite."
+        },
+        "reachability": {
+          "attacker": "Direct Yearn main-vault share holder.",
+          "entrypoint": "Yearn vault `withdraw` or `redeem` through the configured hook.",
+          "outcome": "All tranche holders inherit the depleted shared bucket through `vaultMaxWithdraw`.",
+          "preconditions": [
+            "Direct main-vault deposits are open or allow-listed.",
+            "`withdrawRateLimit[address(VAULT)]` is finite and can be filled."
+          ],
+          "summary": "The path is reachable when direct main-vault deposits are open or the attacker is allow-listed and the main-vault withdraw bucket is finite."
+        },
+        "summary": "Direct main-vault holder withdraws -> `Hook.post_withdraw` consumes `withdrawRateLimit[address(VAULT)]` -> `VAULT.maxRedeem(controller)` falls -> `Hook.withdrawCap(tranche)` returns zero or less for all tranches."
+      },
+      "codeEvidence": [
+        {
+          "code": "    function withdrawCap(address _tranche) external view returns (uint256) {\n        // Withdrawals are never allow-list gated \u2014 holders can always exit, so\n        // there is no owner to check. Bound by the rolling rate limit and the\n        // controller's main-vault deliverable so a redemption never out-runs\n        // main-vault liquidity (the reserve is a settlement-time backstop, not\n        // a redemption source).\n        return _min(_rateLimitAvailable(withdrawRateLimit[_tranche]), CONTROLLER.vaultMaxWithdraw());\n    }",
+          "endLine": 190,
+          "explanation": "`withdrawCap` takes the minimum of the tranche bucket and `CONTROLLER.vaultMaxWithdraw()`.",
+          "id": "withdraw-cap",
+          "label": "Tranche withdraw cap also depends on controller deliverability",
+          "language": "solidity",
+          "path": "src/Hook.sol",
+          "startLine": 183
+        },
+        {
+          "code": "    /// @notice Maximum amount the controller can currently pull out of the vault.\n    function vaultMaxWithdraw() external view returns (uint256) {\n        return VAULT.convertToAssets(VAULT.maxRedeem(address(this)));\n    }",
+          "endLine": 336,
+          "explanation": "The controller converts `VAULT.maxRedeem(controller)` into assets for tranche exit capacity.",
+          "id": "controller-max-withdraw",
+          "label": "Controller deliverability uses hook-aware vault maxRedeem",
+          "language": "solidity",
+          "path": "src/TrancheController.sol",
+          "startLine": 333
+        },
+        {
+          "code": "    function available_withdraw_limit(address _owner, uint256 _maxLoss, address[] calldata _strategies)\n        external\n        view\n        returns (uint256)\n    {\n        return _min(\n            _rateLimitAvailable(withdrawRateLimit[address(VAULT)]),\n            VaultV3WithdrawLimit.maxWithdraw(VAULT, _owner, _maxLoss, _strategies)\n        );",
+          "endLine": 219,
+          "explanation": "`available_withdraw_limit` includes `withdrawRateLimit[address(VAULT)]`.",
+          "id": "vault-bucket-read",
+          "label": "Main-vault bucket constrains Yearn vault withdrawals",
+          "language": "solidity",
+          "path": "src/Hook.sol",
+          "startLine": 211
+        },
+        {
+          "code": "    function post_withdraw(\n        address, /*_sender*/\n        address, /*_receiver*/\n        address, /*_owner*/\n        uint256 _assets,\n        uint256 /*_shares*/\n    )\n        external\n    {\n        _consume(withdrawRateLimit[msg.sender], _assets);",
+          "endLine": 258,
+          "explanation": "`post_withdraw` consumes `withdrawRateLimit[msg.sender]`; for Yearn vault redemptions the caller is the vault.",
+          "id": "post-withdraw-consumes",
+          "label": "Post-withdraw consumes the caller bucket",
+          "language": "solidity",
+          "path": "src/Hook.sol",
+          "startLine": 249
+        }
+      ],
+      "confidence": {
+        "level": "medium",
+        "rationale": "The static source path is direct, but runtime proof is blocked locally by the missing `vyper` dependency and product policy around shared egress is ambiguous."
+      },
+      "extensions": {
+        "candidateId": "YTRANCHE-005",
+        "ledgerRows": [
+          "RW-004"
+        ],
+        "validationSource": "artifacts/05_findings/validation_hook_cooldown.md"
+      },
+      "findingId": "csf_43ad1ba857bfbe2469235f0c",
+      "fingerprints": {
+        "algorithm": "codex-security/v1",
+        "primary": "codex-security/v1:sha256:b05a515b4741ba55160c436835506610cd57a1e3628ec5fc7b99d212fc0493ea"
+      },
+      "identity": {
+        "anchor": "direct-main-vault-withdrawals-can-block-tranche-exits",
+        "instance": "src-hook-sol-189"
+      },
+      "locations": [
+        {
+          "endLine": 190,
+          "path": "src/Hook.sol",
+          "role": "root_control",
+          "startLine": 183
+        },
+        {
+          "endLine": 219,
+          "path": "src/Hook.sol",
+          "role": "shared_bucket_read",
+          "startLine": 211
+        },
+        {
+          "endLine": 258,
+          "path": "src/Hook.sol",
+          "role": "sink",
+          "startLine": 249
+        },
+        {
+          "endLine": 336,
+          "path": "src/TrancheController.sol",
+          "role": "deliverability_check",
+          "startLine": 333
+        }
+      ],
+      "occurrenceId": "occ_5573b1a1ce99662da2abdcc3",
+      "preventiveControls": [
+        "Document whether main-vault direct users intentionally share egress with tranches.",
+        "Keep direct deposits closed when finite shared withdraw buckets are configured."
+      ],
+      "provenance": {
+        "source": "codex-security repository scan"
+      },
+      "remediation": "Separate direct main-vault egress accounting from controller deliverability for tranche exits, or explicitly reserve a controller-only bucket so direct holders cannot consume tranche exit capacity.",
+      "remediationTests": [
+        "In a Vyper-enabled environment, fill `withdrawRateLimit[address(VAULT)]` through a direct vault withdrawal and assert tranche `maxWithdraw` is not unexpectedly zeroed."
+      ],
+      "rootCause": {
+        "evidenceRefs": [
+          "withdraw-cap",
+          "controller-max-withdraw",
+          "vault-bucket-read"
+        ],
+        "summary": "A direct main-vault user's withdrawal budget should not unexpectedly consume the capacity used to keep tranche exits live. `withdrawCap` combines tranche-local capacity with `CONTROLLER.vaultMaxWithdraw()`, and that controller path includes the same `address(VAULT)` withdraw bucket that direct vault withdrawals consume."
+      },
+      "ruleId": "rate-limit.shared-main-vault-withdraw-bucket",
+      "severity": {
+        "changeConditions": "Severity would rise if direct deposits are expected to be broadly open with tight withdrawal windows, and would fall if operators intentionally document one shared global egress bucket and keep direct deposits closed.",
+        "level": "medium",
+        "rationale": "The impact is a protocol-level exit-liveness denial for tranche holders, and likelihood is meaningful whenever direct main-vault deposits are open or allow-listed with a finite main-vault withdraw bucket."
+      },
+      "summary": "Tranche withdrawal caps call `CONTROLLER.vaultMaxWithdraw()`, which depends on the main Yearn vault's hook-aware `maxRedeem(controller)`. Direct main-vault withdrawals consume `withdrawRateLimit[address(VAULT)]`, and that same bucket is consulted for controller deliverability, so a direct vault holder can temporarily deny all tranche exits under a finite main-vault withdraw limit.",
+      "taxonomy": {
+        "category": "Denial of service / rate-limit scope coupling",
+        "cwe": [
+          "CWE-400",
+          "CWE-770"
+        ]
+      },
+      "title": "Direct main-vault withdrawals can consume the bucket used to cap all tranche exits",
+      "validation": {
+        "counterEvidence": [
+          "A finite `withdrawRateLimit[address(VAULT)]` could be intended as a global egress cap; the repo does not clearly document direct vault holders blocking tranche exits as intended policy."
+        ],
+        "evidence": [
+          "Tests and setup demonstrate direct main-vault deposits can be opened or allow-listed.",
+          "Runtime reproduction was not completed because the Foundry setup requires a missing `vyper` binary."
+        ],
+        "evidenceRefs": [
+          "withdraw-cap",
+          "controller-max-withdraw",
+          "vault-bucket-read",
+          "post-withdraw-consumes"
+        ],
+        "method": "static source trace plus existing test and documentation review; runtime Foundry validation was blocked by missing `vyper` for Yearn V3 FFI setup",
+        "summary": "The same `address(VAULT)` withdraw bucket is consumed by direct main-vault withdrawals and later read through the controller deliverability path for every tranche exit."
+      }
+    },
+    {
+      "attackPath": {
+        "dataflow": {
+          "outcome": "Withdrawal delay is bypassed for current or reacquired shares during the old valid window.",
+          "sink": "`availableWithdrawLimit` authorizes assets from a stale `cooldowns[owner].shares` bucket.",
+          "source": "A locked-tranche shareholder controls cooldown start, transfers, and later withdrawal timing.",
+          "summary": "User starts cooldown -> management disables cooldown -> user transfers shares away without cleanup -> management re-enables -> user holds or reacquires shares -> old cooldown authorizes withdrawal."
+        },
+        "evidenceRefs": [
+          "start-cooldown",
+          "transfer-hook-disabled",
+          "available-withdraw-limit"
+        ],
+        "finalPolicyDecision": "report",
+        "impact": {
+          "level": "medium",
+          "why": "The finding bypasses the locked tranche withdrawal-delay policy, but it is time-bounded and requires a management toggle to zero plus current or reacquired shares."
+        },
+        "likelihood": {
+          "level": "medium",
+          "why": "The attack is reachable for any shareholder during a management disable period if cooldowns are re-enabled before the old window expires."
+        },
+        "reachability": {
+          "attacker": "Locked-tranche shareholder.",
+          "entrypoint": "`startCooldown`, ERC20 transfer hooks, and later `redeem` or `withdraw`.",
+          "outcome": "Stale cooldown capacity applies to shares that were not continuously locked in the account.",
+          "preconditions": [
+            "Management sets `cooldownDuration` to zero and later re-enables it before the attacker's old window expires.",
+            "The attacker currently holds or reacquires shares."
+          ],
+          "summary": "The attack is reachable for any shareholder during a management disable period if cooldowns are re-enabled before the old window expires."
+        },
+        "summary": "User starts cooldown -> management disables cooldown -> user transfers shares away without cleanup -> management re-enables -> user holds or reacquires shares -> old cooldown authorizes withdrawal."
+      },
+      "codeEvidence": [
+        {
+          "code": "    function setCooldownDuration(uint256 _newCooldownDuration) external onlyManagement {\n        require(_newCooldownDuration <= MAX_COOLDOWN_DURATION, \"cooldown too long\");\n        cooldownDuration = _newCooldownDuration;\n\n        emit CooldownDurationUpdated(_newCooldownDuration);",
+          "endLine": 111,
+          "explanation": "`setCooldownDuration` assigns the new duration but does not invalidate existing cooldown records.",
+          "id": "set-cooldown-duration",
+          "label": "Management can disable cooldowns without clearing records",
+          "language": "solidity",
+          "path": "src/LockedTrancheStrategy.sol",
+          "startLine": 107
+        },
+        {
+          "code": "    function startCooldown(uint256 _shares) external {\n        require(_shares > 0, \"Invalid shares\");\n        require(cooldownDuration > 0, \"no cooldown\");\n\n        uint256 bal = TokenizedStrategy.balanceOf(msg.sender);\n        require(_shares <= bal, \"Insufficient balance for cooldown\");\n\n        uint256 cooldownEnd = block.timestamp + cooldownDuration;\n        uint256 windowEnd = cooldownEnd + withdrawalWindow;\n\n        cooldowns[msg.sender] =\n            UserCooldown({cooldownEnd: uint64(cooldownEnd), windowEnd: uint64(windowEnd), shares: uint128(_shares)});\n\n        emit CooldownStarted(msg.sender, _shares, cooldownEnd, windowEnd);",
+          "endLine": 169,
+          "explanation": "`startCooldown` stores share count and withdrawal window for the caller.",
+          "id": "start-cooldown",
+          "label": "User records cooled shares",
+          "language": "solidity",
+          "path": "src/LockedTrancheStrategy.sol",
+          "startLine": 156
+        },
+        {
+          "code": "    function _preTransferHook(address _from, address _to, uint256 _amount) internal view override {\n        if (_from == address(0) || _to == address(0)) {\n            return;\n        }\n\n        if (cooldownDuration == 0 || TokenizedStrategy.isShutdown()) {\n            return;\n        }\n\n        UserCooldown memory cooldown = cooldowns[_from];\n        if (cooldown.shares == 0) {\n            return;\n        }\n\n        uint256 userBalance = TokenizedStrategy.balanceOf(_from);\n        uint256 nonCooldownShares = userBalance > cooldown.shares ? userBalance - cooldown.shares : 0;\n\n        require(_amount <= nonCooldownShares, \"Cannot transfer shares in cooldown\");",
+          "endLine": 231,
+          "explanation": "`_preTransferHook` returns early while disabled and cannot clean stale state.",
+          "id": "transfer-hook-disabled",
+          "label": "Disabled cooldown skips transfer enforcement",
+          "language": "solidity",
+          "path": "src/LockedTrancheStrategy.sol",
+          "startLine": 214
+        },
+        {
+          "code": "    function availableWithdrawLimit(address _owner) public view override returns (uint256) {\n        uint256 baseLimit = hook.withdrawCap(address(this));\n\n        if (cooldownDuration == 0 || TokenizedStrategy.isShutdown()) {\n            return baseLimit;\n        }\n\n        UserCooldown memory cooldown = cooldowns[_owner];\n        if (cooldown.shares == 0) return 0;\n\n        if (block.timestamp < cooldown.cooldownEnd) return 0;\n\n        if (block.timestamp > cooldown.windowEnd) return 0;\n\n        uint256 cooldownAssets = TokenizedStrategy.convertToAssets(cooldown.shares);\n        return baseLimit < cooldownAssets ? baseLimit : cooldownAssets;",
+          "endLine": 145,
+          "explanation": "After re-enable, `availableWithdrawLimit` reads the old share bucket and window.",
+          "id": "available-withdraw-limit",
+          "label": "Withdraw limit trusts the stored cooldown record",
+          "language": "solidity",
+          "path": "src/LockedTrancheStrategy.sol",
+          "startLine": 130
+        }
+      ],
+      "confidence": {
+        "level": "high",
+        "rationale": "The state-machine trace is explicit: disabling cooldowns skips the transfer guard, and re-enabled withdrawals trust the stale record."
+      },
+      "extensions": {
+        "candidateId": "YTRANCHE-006",
+        "ledgerRows": [
+          "RW-005"
+        ],
+        "validationSource": "artifacts/05_findings/validation_hook_cooldown.md"
+      },
+      "findingId": "csf_9269571e7bf70e51bb1e94e6",
+      "fingerprints": {
+        "algorithm": "codex-security/v1",
+        "primary": "codex-security/v1:sha256:b110cb666fca960c5214d8f50aef2b84c1c761568e73901d965f016ed39c3544"
+      },
+      "identity": {
+        "anchor": "stale-cooldown-record-reused-after-disabled-transfer",
+        "instance": "src-lockedtranchestrategy-sol-219"
+      },
+      "locations": [
+        {
+          "endLine": 231,
+          "path": "src/LockedTrancheStrategy.sol",
+          "role": "root_control",
+          "startLine": 214
+        },
+        {
+          "endLine": 111,
+          "path": "src/LockedTrancheStrategy.sol",
+          "role": "config",
+          "startLine": 107
+        },
+        {
+          "endLine": 145,
+          "path": "src/LockedTrancheStrategy.sol",
+          "role": "sink",
+          "startLine": 130
+        },
+        {
+          "endLine": 169,
+          "path": "src/LockedTrancheStrategy.sol",
+          "role": "source",
+          "startLine": 156
+        }
+      ],
+      "occurrenceId": "occ_d2559e80f8189e65a522553f",
+      "preventiveControls": [
+        "Add state-machine invariants that cooled capacity cannot outlive the shares it was started for across management toggles."
+      ],
+      "provenance": {
+        "source": "codex-security repository scan"
+      },
+      "remediation": "Invalidate cooldown records when cooldowns are disabled, or clear/decrement sender cooldown state during transfers made while cooldowns are disabled.",
+      "remediationTests": [
+        "Add a regression for start cooldown, disable, transfer out, re-enable, reacquire, and assert withdrawal remains blocked without a new cooldown."
+      ],
+      "rootCause": {
+        "evidenceRefs": [
+          "set-cooldown-duration",
+          "transfer-hook-disabled"
+        ],
+        "summary": "Cooldown withdrawal capacity should remain bound to shares that stayed locked for the cooldown window, or be invalidated when that binding is broken. Disabling cooldowns makes `_preTransferHook` skip enforcement without clearing records, then re-enabled withdrawals trust the stale `cooldowns[owner]` bucket."
+      },
+      "ruleId": "cooldown.stale-record-after-disabled-transfer",
+      "severity": {
+        "changeConditions": "Severity would rise if cooldowns are expected to be toggled during stressed exits or if locked-tranche delay is a primary risk control; it would fall if old cooldown windows are intentionally honored after any disable period.",
+        "level": "medium",
+        "rationale": "The finding bypasses the locked tranche withdrawal-delay policy, but it is time-bounded and requires a management toggle to zero plus current or reacquired shares."
+      },
+      "summary": "When management sets `cooldownDuration` to zero, `_preTransferHook` returns before enforcing or cleaning cooldown state. A holder can start a cooldown, transfer shares while cooldowns are disabled, later reacquire shares before the old window expires, and use the stale record to withdraw without a fresh cooldown.",
+      "taxonomy": {
+        "category": "State machine bypass / stale authorization",
+        "cwe": [
+          "CWE-693",
+          "CWE-672"
+        ]
+      },
+      "title": "Stale cooldown record can be reused after cooldown is temporarily disabled",
+      "validation": {
+        "counterEvidence": [
+          "Trusted management must toggle cooldowns to zero, so the issue is conditional on an operator action; it is still an untrusted-user bypass once that state occurs."
+        ],
+        "evidence": [
+          "The bypass remains capped by the user's current share balance and the old withdrawal window.",
+          "Existing cooldown tests cover normal transfer blocks and stale-after-window behavior, but not disable-transfer-reenable."
+        ],
+        "evidenceRefs": [
+          "start-cooldown",
+          "transfer-hook-disabled",
+          "available-withdraw-limit"
+        ],
+        "method": "static source trace plus existing test and documentation review; runtime Foundry validation was blocked by missing `vyper` for Yearn V3 FFI setup",
+        "summary": "Normal transfers of cooled shares are blocked while cooldowns are enabled, but disabling cooldowns skips the guard without clearing per-user records. Re-enable then makes `availableWithdrawLimit` trust the stale record."
+      }
+    },
+    {
+      "attackPath": {
+        "dataflow": {
+          "outcome": "User share dilution and fee shares minted to a factory contract that may not have a recovery path.",
+          "sink": "Yearn TokenizedStrategy performance-fee minting.",
+          "source": "Factory-created tranche later activated by operators.",
+          "summary": "Anyone deploys factory tranche -> factory config omits fee settings -> governance/management registers and opens tranche -> report accrues profit -> TokenizedStrategy mints default fee shares to the factory."
+        },
+        "evidenceRefs": [
+          "factory-config-omits-fees",
+          "tokenized-default-fee",
+          "fee-minting"
+        ],
+        "finalPolicyDecision": "report",
+        "impact": {
+          "level": "high",
+          "why": "The impact can be meaningful value dilution and stranded fee shares, but exposure requires governance/management to activate a factory-created tranche without applying the same zero-fee setup used in direct deployments."
+        },
+        "likelihood": {
+          "level": "medium",
+          "why": "The bug is reachable only after trusted operators make a factory-created tranche part of the live protocol, but deployment and operational setup are in scope for this scan."
+        },
+        "reachability": {
+          "attacker": "Operator mistake or integration relying on official factory output.",
+          "entrypoint": "`newTrancheStrategy` or `newLockedTrancheStrategy`, followed by management acceptance and tranche use.",
+          "outcome": "Unexpected default fees and delayed profit unlock for users.",
+          "preconditions": [
+            "A factory-created tranche is registered/opened without manual calls to set fee recipient, zero performance fee, and zero profit unlock."
+          ],
+          "summary": "The bug is reachable only after trusted operators make a factory-created tranche part of the live protocol, but deployment and operational setup are in scope for this scan."
+        },
+        "summary": "Anyone deploys factory tranche -> factory config omits fee settings -> governance/management registers and opens tranche -> report accrues profit -> TokenizedStrategy mints default fee shares to the factory."
+      },
+      "codeEvidence": [
+        {
+          "code": "    address public management;\n    address public performanceFeeRecipient;\n    address public keeper;\n",
+          "endLine": 29,
+          "explanation": "The factory stores `performanceFeeRecipient`, but this value is not applied in `_configureStrategy`.",
+          "id": "factory-stored-settings",
+          "label": "Factory stores fee-recipient settings",
+          "language": "solidity",
+          "path": "src/TrancheFactory.sol",
+          "startLine": 26
+        },
+        {
+          "code": "    function _configureStrategy(ITrancheStrategy _strategy) internal {\n        _strategy.setKeeper(keeper);\n        _strategy.setEmergencyAdmin(EMERGENCY_ADMIN);\n        _strategy.setPendingManagement(management);",
+          "endLine": 100,
+          "explanation": "`_configureStrategy` sets keeper, emergency admin, and pending management only.",
+          "id": "factory-config-omits-fees",
+          "label": "Factory configuration omits fee repair",
+          "language": "solidity",
+          "path": "src/TrancheFactory.sol",
+          "startLine": 97
+        },
+        {
+          "code": "    constructor(address _asset, string memory _name) {\n        asset = ERC20(_asset);\n        _initialize(_asset, _name, msg.sender, msg.sender, msg.sender);\n    }",
+          "endLine": 134,
+          "explanation": "The inherited constructor initializes management, fee recipient, and keeper to `msg.sender`, which is the factory during deployment.",
+          "id": "base-strategy-init",
+          "label": "Factory becomes initial fee recipient",
+          "language": "solidity",
+          "path": "lib/tokenized-strategy/src/BaseStrategy.sol",
+          "startLine": 131
+        },
+        {
+          "code": "        // Default to a 10 day profit unlock period.\n        S.profitMaxUnlockTime = 10 days;\n        // Set address to receive performance fees.\n        // Can't be address(0) or we will be burning fees.\n        require(_performanceFeeRecipient != address(0), \"ZERO ADDRESS\");\n        // Can't mint shares to its self because of profit locking.\n        require(_performanceFeeRecipient != address(this), \"self\");\n        S.performanceFeeRecipient = _performanceFeeRecipient;\n        // Default to a 10% performance fee.\n        S.performanceFee = 1_000;",
+          "endLine": 491,
+          "explanation": "TokenizedStrategy defaults to 10 days unlock and 1000 bps performance fee.",
+          "id": "tokenized-default-fee",
+          "label": "TokenizedStrategy applies default fee settings",
+          "language": "solidity",
+          "path": "lib/tokenized-strategy/src/TokenizedStrategy.sol",
+          "startLine": 482
+        },
+        {
+          "code": "        uint16 fee = S.performanceFee;\n        if (fee == 0 || S.totalSupply == 0) return (0, 0, 0);\n\n        // Asses performance fees.\n        unchecked {\n            // Get in `asset` for the event.\n            totalFees = (profit * fee) / MAX_BPS;\n        }\n\n        // Get fee shares based on PPS that the txn will end on.\n        // During live accrual or when profit unlock is 0,\n        // we use the new diluted PPS. During locked-profit\n        // reports we need to use the old PPS since it does not change.\n        totalFeeShares = _convertToSharesFromTotals(\n            totalFees,\n            _totalSupply(S),\n            useNewPps ? newTotalAssets - totalFees : S.lastTotalAssets,\n            Math.Rounding.Down\n        );\n\n        (uint16 protocolFeeBps, address protocolFeesRecipient) = IFactory(\n            FACTORY\n        ).protocol_fee_config();\n\n        uint256 protocolFeeShares;\n        // Check if there is a protocol fee to charge.\n        if (protocolFeeBps != 0) {\n            unchecked {\n                // Calculate protocol fees based on the performance Fees.\n                protocolFeeShares = (totalFeeShares * protocolFeeBps) / MAX_BPS;\n                // Need amount in underlying for event.\n                protocolFees = (totalFees * protocolFeeBps) / MAX_BPS;\n            }\n\n            // Mint the protocol fees to the recipient.\n            _mint(S, protocolFeesRecipient, protocolFeeShares);\n        }\n\n        // Mint the difference to the strategy fee recipient.\n        unchecked {\n            _mint(\n                S,\n                S.performanceFeeRecipient,\n                totalFeeShares - protocolFeeShares\n            );",
+          "endLine": 1312,
+          "explanation": "When profit is reported, fee shares are minted to `performanceFeeRecipient` if performance fee is nonzero.",
+          "id": "fee-minting",
+          "label": "Reports mint fee shares to the configured recipient",
+          "language": "solidity",
+          "path": "lib/tokenized-strategy/src/TokenizedStrategy.sol",
+          "startLine": 1268
+        }
+      ],
+      "confidence": {
+        "level": "medium",
+        "rationale": "The static initialization path is direct, but user exposure depends on operational activation and runtime profit accrual."
+      },
+      "extensions": {
+        "candidateId": "YTRANCHE-007",
+        "ledgerRows": [
+          "RW-008"
+        ],
+        "validationSource": "artifacts/05_findings/validation_factory.md"
+      },
+      "findingId": "csf_86bcf403a4b3f74fb66cb263",
+      "fingerprints": {
+        "algorithm": "codex-security/v1",
+        "primary": "codex-security/v1:sha256:960c1a990cb8de0fb1fb28489af9c1653931ea2b7ee5dd7f7bc06ff09050a95a"
+      },
+      "identity": {
+        "anchor": "factory-created-tranches-keep-yearn-default-fees",
+        "instance": "src-tranchefactory-sol-97"
+      },
+      "locations": [
+        {
+          "endLine": 100,
+          "path": "src/TrancheFactory.sol",
+          "role": "root_control",
+          "startLine": 97
+        },
+        {
+          "endLine": 29,
+          "path": "src/TrancheFactory.sol",
+          "role": "stored_configuration",
+          "startLine": 26
+        },
+        {
+          "endLine": 134,
+          "path": "lib/tokenized-strategy/src/BaseStrategy.sol",
+          "role": "initializer",
+          "startLine": 131
+        },
+        {
+          "endLine": 491,
+          "path": "lib/tokenized-strategy/src/TokenizedStrategy.sol",
+          "role": "default_fee_config",
+          "startLine": 482
+        },
+        {
+          "endLine": 1312,
+          "path": "lib/tokenized-strategy/src/TokenizedStrategy.sol",
+          "role": "fee_mint_sink",
+          "startLine": 1268
+        }
+      ],
+      "occurrenceId": "occ_35aa59aaaeed7cd5da71571d",
+      "preventiveControls": [
+        "Add deployment checklists or automated post-deploy assertions for every Yearn TokenizedStrategy setting that direct deployments configure manually."
+      ],
+      "provenance": {
+        "source": "codex-security repository scan"
+      },
+      "remediation": "Have `_configureStrategy` set the intended performance fee recipient, set performance fee to zero, and set profit max unlock time to zero, or enforce an activation check that these values match production policy.",
+      "remediationTests": [
+        "Extend `TrancheFactory.t.sol` to assert the deployed tranche's `performanceFeeRecipient`, `performanceFee`, and `profitMaxUnlockTime` after factory configuration."
+      ],
+      "rootCause": {
+        "evidenceRefs": [
+          "factory-stored-settings",
+          "factory-config-omits-fees"
+        ],
+        "summary": "Factory-created tranches should receive the same production fee configuration as directly deployed tranches before they can be activated. `_configureStrategy` omits fee recipient, performance-fee, and profit-unlock setup, leaving inherited Yearn defaults in place."
+      },
+      "ruleId": "initialization.factory-yearn-default-fees",
+      "severity": {
+        "changeConditions": "Severity would rise if the factory is the intended production path for user-facing tranches, and would fall if factory-created tranches are never registered or are always repaired before deposits.",
+        "level": "medium",
+        "rationale": "The impact can be meaningful value dilution and stranded fee shares, but exposure requires governance/management to activate a factory-created tranche without applying the same zero-fee setup used in direct deployments."
+      },
+      "summary": "`TrancheFactory` stores a `performanceFeeRecipient`, but `_configureStrategy` only sets keeper, emergency admin, and pending management. Since `BaseStrategy` initializes the Yearn TokenizedStrategy with the factory as fee recipient and TokenizedStrategy defaults to a 10 percent performance fee and 10 day profit unlock, an activated factory-created tranche can dilute users and strand fee shares at the factory unless management manually repairs the settings.",
+      "taxonomy": {
+        "category": "Improper initialization / unsafe default configuration",
+        "cwe": [
+          "CWE-665",
+          "CWE-266"
+        ]
+      },
+      "title": "Factory-created tranches retain Yearn default fees unless manually repaired",
+      "validation": {
+        "counterEvidence": [
+          "Management can repair the settings before user deposits, so the finding is an operational setup hazard rather than a direct permissionless exploit."
+        ],
+        "evidence": [
+          "Direct deployment setup scripts explicitly set zero performance fee and zero profit unlock, showing the intended production configuration differs from factory defaults.",
+          "Factory tests assert keeper, emergency admin, pending management, and registry behavior but do not assert fee recipient, performance fee, or profit unlock settings."
+        ],
+        "evidenceRefs": [
+          "factory-config-omits-fees",
+          "base-strategy-init",
+          "tokenized-default-fee",
+          "fee-minting"
+        ],
+        "method": "static source trace plus existing test and documentation review; runtime Foundry validation was blocked by missing `vyper` for Yearn V3 FFI setup",
+        "summary": "Factory entrypoints are permissionless, but user exposure requires governance registration and management activation. Once activated without repair, inherited Yearn defaults remain and fee shares can mint to the factory."
+      }
+    }
+  ],
+  "scanId": "a24f859da9d9_20260624T160843Z",
+  "schemaVersion": "1.0"
+}

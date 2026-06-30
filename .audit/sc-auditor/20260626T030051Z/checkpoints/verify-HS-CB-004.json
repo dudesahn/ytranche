@@ -1,0 +1,136 @@
+{
+  "skeptic_verdict": "confirmed",
+  "da_verify": {
+    "da_phase": "verify",
+    "da_verdict": "sustained",
+    "da_total_score": -1,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": 0,
+        "evidence": "No complete guard or failure-isolation mechanism was found. Keeper.settleAndReport calls CONTROLLER.settle(), fetches the full priority array, and calls report() for every tranche in a plain loop with no try/catch, bounded range, skip list, or per-tranche failure handling; a report revert therefore bubbles out of the helper.",
+        "code_references": [
+          "src/periphery/Keeper.sol:19",
+          "src/periphery/Keeper.sol:20",
+          "src/periphery/Keeper.sol:22",
+          "src/periphery/Keeper.sol:24",
+          "src/periphery/Keeper.sol:25",
+          "src/TrancheController.sol:300"
+        ],
+        "attack_da_disagreement": "ATTACK scored guards +1; VERIFY scores 0 because this is absence of a mitigation rather than a mitigation with a bypass. The underlying no-isolation conclusion is the same."
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "No relevant reentrancy mitigation negates the claim. The finding is about atomic revert propagation across sequential external calls, not recursive entry; Keeper has no wrapper that commits settlement before later report calls or catches later report reverts.",
+        "code_references": [
+          "src/periphery/Keeper.sol:19",
+          "src/periphery/Keeper.sol:20",
+          "src/periphery/Keeper.sol:24",
+          "src/periphery/Keeper.sol:25"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "access_control",
+        "score": -1,
+        "evidence": "Access control materially limits who can trigger the helper and settlement: settleAndReport is isAuthorized(KEEPER_ROLE), controller.settle is also isAuthorized(KEEPER_ROLE), and Authorizer only admits the role holder or governance. This does not fully block the finding because the intended honest batch keeper path remains reachable when the Keeper contract is granted the role and configured as tranche keeper/management.",
+        "code_references": [
+          "src/periphery/Keeper.sol:19",
+          "src/periphery/Authorized.sol:27",
+          "src/periphery/Authorized.sol:28",
+          "src/periphery/Authorized.sol:29",
+          "src/periphery/Authorizer.sol:75",
+          "src/periphery/Authorizer.sol:76",
+          "src/periphery/Authorizer.sol:77",
+          "src/TrancheController.sol:482",
+          "src/TrancheFactory.sol:97",
+          "src/TrancheFactory.sol:98"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The in-scope comments describe Keeper as a batch helper for settlement plus per-tranche reports and describe pendingExcess as realized during report, but they do not document all-or-nothing rollback of settlement as an intentional safe design tradeoff.",
+        "code_references": [
+          "src/periphery/Keeper.sol:8",
+          "src/TrancheController.sol:30",
+          "src/TrancheController.sol:31",
+          "src/TrancheController.sol:32",
+          "src/TrancheController.sol:439",
+          "src/TrancheController.sol:447",
+          "src/TrancheController.sol:471",
+          "src/TrancheController.sol:473"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": -1,
+        "evidence": "The impact remains operational liveness, not direct value extraction. Operators can bypass the helper by calling TrancheController.settle directly and can remediate or separately target the failing report path, so severity is reduced. However settlement itself performs real accounting updates across tranches and the batch helper can fail to make those updates when a later report reverts.",
+        "code_references": [
+          "src/TrancheController.sol:482",
+          "src/TrancheController.sol:488",
+          "src/TrancheController.sol:491",
+          "src/TrancheController.sol:501",
+          "src/TrancheController.sol:513",
+          "src/TrancheController.sol:534",
+          "src/TrancheController.sol:555",
+          "src/TrancheController.sol:562",
+          "src/periphery/Keeper.sol:20",
+          "src/periphery/Keeper.sol:25"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "A fresh targeted Foundry witness under the permitted verify scratchpad passed. The witness uses production Keeper with a mock controller and two mock tranches; the second tranche report reverts, and the post-revert assertions show both the prior mock settlement count and the first report count rolled back to zero. Command run: forge test --contracts .sc-auditor-work/pocs/verify_hs_cb_004_rerun --match-test test_batchReportRevertRollsBackPriorSettlementAndReports -vv.",
+        "code_references": [
+          ".sc-auditor-work/pocs/verify_hs_cb_004_rerun/Verify_HS_CB_004.t.sol:57",
+          ".sc-auditor-work/pocs/verify_hs_cb_004_rerun/Verify_HS_CB_004.t.sol:58",
+          ".sc-auditor-work/pocs/verify_hs_cb_004_rerun/Verify_HS_CB_004.t.sol:60",
+          ".sc-auditor-work/pocs/verify_hs_cb_004_rerun/Verify_HS_CB_004.t.sol:61"
+        ],
+        "attack_da_disagreement": null
+      }
+    ],
+    "da_reasoning": "Fresh code review and a targeted witness found no guard that isolates settlement from a later report revert in Keeper.settleAndReport. Access control and operational bypasses reduce the issue to low-severity liveness, but do not negate the all-or-nothing rollback behavior."
+  },
+  "da_chain_summary": {
+    "attack_da_verdict": "sustained",
+    "verify_da_verdict": "sustained",
+    "conflict": false,
+    "resolution": "VERIFY agrees with ATTACK on the core claim. The only scoring difference is guards 0 instead of +1, which still leaves the DA result sustained because no complete mitigation blocks revert propagation."
+  },
+  "refutation_attempts": [
+    {
+      "claim": "Authorization invalidates the finding because arbitrary users cannot trigger the helper.",
+      "evidence": "Keeper.settleAndReport and TrancheController.settle are keeper-authorized, but the finding is framed around an intended honest keeper call after the Keeper contract is granted the needed role. The access control limits griefing but does not block the helper failure mode.",
+      "result": "refuted"
+    },
+    {
+      "claim": "The controller's tranche registry provides a way to skip the failing tranche.",
+      "evidence": "getTranchesByPriority returns the full tranchesByPriority array, and Keeper loops from zero to trancheCount over every returned address without range selection or skip logic.",
+      "result": "refuted"
+    },
+    {
+      "claim": "Settlement progress is durable because CONTROLLER.settle executes before the report loop.",
+      "evidence": "The successful fresh witness shows that a later report revert reverts the whole transaction, including the earlier mock settlement write and earlier successful report write.",
+      "result": "refuted"
+    },
+    {
+      "claim": "The helper's all-or-nothing behavior is explicitly documented as safe by design.",
+      "evidence": "In-scope comments identify the helper and report-realization flow, but no in-scope code comment or artifact documents rollback coupling as an intentional safe tradeoff.",
+      "result": "refuted"
+    }
+  ],
+  "contrastive_precedent": {
+    "confirmed_match": null,
+    "disputed_match": null,
+    "differentiator": "No external precedent search tool was used in this clean verifier context. Local scanner output corroborates calls-loop shape, while the final decision rests on current-run code references and the fresh targeted witness."
+  },
+  "confidence": 0.84,
+  "summary": "HS-CB-004 is confirmed as a low-severity keeper liveness issue. No complete negation was found: a reverting tranche report bubbles through Keeper.settleAndReport and rolls back prior settlement/report effects in the same transaction, while authorization and direct settlement/remediation paths reduce impact rather than eliminating the behavior."
+}

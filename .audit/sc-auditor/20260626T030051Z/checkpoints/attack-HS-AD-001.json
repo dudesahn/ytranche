@@ -1,0 +1,167 @@
+{
+  "title": "Blocked settlement lets junior tranches exit before loss waterfall",
+  "severity": "HIGH",
+  "confidence": "Confirmed",
+  "source": "manual",
+  "category": "state_machine_gap",
+  "affected_files": [
+    "src/TrancheController.sol",
+    "src/Hook.sol",
+    "src/LockedTrancheStrategy.sol",
+    "src/TrancheStrategy.sol"
+  ],
+  "affected_lines": {
+    "start": 413,
+    "end": 585
+  },
+  "description": "Loss assignment is not a precondition to tranche withdrawal. In the loss branch, settle() computes a deficit and, if reserve assets exist, calls _drawReserveToMain() before writing tranche loss state. _drawReserveToMain() performs reserveVault.redeem() and VAULT.deposit(); if either external path reverts, the whole settlement reverts before pendingExcess, baselineAssets, or frozen are updated. During that stale window, a junior or equity tranche holder whose cooldown window is open can redeem through the normal tranche withdrawal path. Hook.withdrawCap only checks the tranche's rolling bucket and CONTROLLER.vaultMaxWithdraw(), and TrancheController.withdrawFromTranche() only caps to the caller tranche's stale baseline before redeeming main-vault shares. It does not call settle(), require a successful recent settlement, or bound the withdrawal by trancheCoverage(). The exiting junior holder can therefore receive main-vault assets even when current backing would give that tranche zero coverage, shifting the eventual junior-first loss to remaining senior or tranche holders once settlement later succeeds.",
+  "evidence_sources": [
+    {
+      "type": "static_analysis",
+      "tool": "manual",
+      "detail": "TrancheController.withdrawFromTranche() accrues and debits only the caller tranche baseline, then redeems from the main vault and transfers received assets; it does not require settlement freshness or trancheCoverage."
+    },
+    {
+      "type": "static_analysis",
+      "tool": "manual",
+      "detail": "TrancheController.settle() calls _drawReserveToMain() before loss writes, and _drawReserveToMain() calls reserveVault.redeem() and VAULT.deposit(), so a revert leaves tranche loss accounting unchanged."
+    },
+    {
+      "type": "static_analysis",
+      "tool": "foundry",
+      "detail": "forge test --contracts .sc-auditor-work/pocs/HS_AD_001_BlockedSettlementStaleWithdrawal.t.sol --match-test test_exploit_HS_AD_001 -vvv passed with 1 test."
+    }
+  ],
+  "exploit_sketch": {
+    "attacker": "A legitimate holder of the most junior or equity tranche, with any LockedTrancheStrategy cooldown already matured and still inside its withdrawal window.",
+    "capabilities": [
+      "Hold junior/equity tranche shares",
+      "Wait for a loss state where current backing no longer covers that tranche",
+      "Submit a normal redeem or withdraw while settlement is blocked"
+    ],
+    "preconditions": [
+      "The main vault has suffered a loss such that senior claims consume all current backing before the attacker's junior/equity claim is reached.",
+      "reserveAssets() is positive and the reserve draw path or follow-on main-vault deposit path reverts before settle() writes tranche losses.",
+      "Hook withdrawRateLimit for the tranche and CONTROLLER.vaultMaxWithdraw() are positive.",
+      "For a locked tranche, the attacker's cooldownEnd has passed and windowEnd has not expired."
+    ],
+    "tx_sequence": [
+      "Keeper or governance calls TrancheController.settle(); _drawReserveToMain() reverts before tranches[].pendingExcess, tranches[].baselineAssets, and tranches[].frozen are updated.",
+      "The junior/equity holder calls redeem/withdraw on the tranche strategy during the stale window.",
+      "LockedTrancheStrategy.availableWithdrawLimit() returns min(hook.withdrawCap(tranche), cooldownAssets), and Hook.withdrawCap() returns a positive cap based on CONTROLLER.vaultMaxWithdraw().",
+      "TrancheStrategy._freeFunds() calls TrancheController.withdrawFromTranche(amount).",
+      "TrancheController.withdrawFromTranche() debits stale junior/equity baselineAssets and redeems main-vault shares, transferring received assets to the tranche strategy for the user withdrawal.",
+      "After reserve/main-vault liveness is restored, settle() succeeds and applies the remaining loss to holders who did not exit."
+    ],
+    "state_deltas": [
+      "Failed settle: no persistent tranche loss state changes because the transaction reverts before baselineAssets, pendingExcess, or frozen writes.",
+      "Attacker withdrawal: tranches[attackerTranche].baselineAssets is reduced by the requested amount even though trancheCoverage(attackerTranche).covered is zero.",
+      "Attacker withdrawal: VAULT shares held by the controller decrease and assets are transferred to the tranche strategy for the redeeming holder.",
+      "Later settle: reserve shares are redeemed, reserveDepositInProgress toggles only during VAULT.deposit, and the remaining loss is applied to still-present tranche baselineAssets in reverse priority."
+    ],
+    "broken_invariant": "INV-005: Loss settlement consumes reserve assets first, then tranche claims from junior to senior, reducing pendingExcess before baselineAssets and freezing any tranche that absorbs loss.",
+    "numeric_example": "PoC state: senior claim 80, junior claim 20, main-vault assets 70, reserve assets 10. Current backing is 80, so senior consumes all coverage and junior coverage is 0. A reserve redeem revert blocks settle(), but Hook.withdrawCap(junior) is at least 20 due to main-vault deliverability. Junior withdraws 20 before settlement. Once reserve redeem works, settlement applies the shifted loss to senior, reducing the senior claim below 80.",
+    "same_fix_test": "Before allowing tranche withdrawal, require up-to-date loss settlement or cap withdrawals by trancheCoverage(msg.sender).covered; additionally make settlement record tranche losses before optional reserve/main-vault plumbing or handle reserve draw failure without reverting loss assignment."
+  },
+  "da_attack": {
+    "da_phase": "attack",
+    "da_verdict": "escalated",
+    "da_total_score": 3,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": 1,
+        "evidence": "The withdrawal guard is based on the caller tranche's stale baseline and main-vault deliverability, not current waterfall coverage. withdrawFromTranche caps only to tranches[msg.sender].baselineAssets and Hook.withdrawCap returns min(rate limit, CONTROLLER.vaultMaxWithdraw()), while trancheCoverage exists but is not consulted by the exit path.",
+        "code_references": [
+          "src/TrancheController.sol:421",
+          "src/TrancheController.sol:426",
+          "src/TrancheController.sol:430",
+          "src/Hook.sol:183",
+          "src/Hook.sol:189",
+          "src/TrancheController.sol:363"
+        ]
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "The attack is a sequential stale-state exit after a reverted settlement, not a reentrant callback. The affected controller functions have no nonReentrant modifier, and the state gap remains even without any callback into the system.",
+        "code_references": [
+          "src/TrancheController.sol:413",
+          "src/TrancheController.sol:482",
+          "src/TrancheController.sol:574"
+        ]
+      },
+      {
+        "dimension": "access_control",
+        "score": 0,
+        "evidence": "settle() is keeper/governance-gated, but the attack only needs an honest keeper attempt to revert before loss writes. withdrawFromTranche is onlyTranche, but a legitimate tranche strategy reaches it from _freeFunds during a user withdrawal/redeem, so a matured tranche holder can trigger the relevant exit path without privileged access.",
+        "code_references": [
+          "src/TrancheController.sol:86",
+          "src/TrancheController.sol:413",
+          "src/TrancheController.sol:482",
+          "src/TrancheStrategy.sol:93",
+          "src/LockedTrancheStrategy.sol:130"
+        ]
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The code documents that withdrawals are not allow-list gated and that reserve assets are a settlement-time backstop, but it does not document or safely absorb the case where settlement reverts before loss assignment and at-risk tranches can exit against stale baselines.",
+        "code_references": [
+          "src/Hook.sol:20",
+          "src/Hook.sol:23",
+          "src/Hook.sol:183",
+          "src/TrancheController.sol:404",
+          "src/TrancheController.sol:410"
+        ]
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": 1,
+        "evidence": "The attacker only needs to already hold a junior/equity tranche position whose cooldown window is open. In the Foundry proof, the junior tranche has 20 assets of stale baseline and zero post-waterfall coverage, yet withdraws 20 assets before settlement can later reduce senior claims.",
+        "code_references": [
+          "src/LockedTrancheStrategy.sol:137",
+          "src/LockedTrancheStrategy.sol:140",
+          "src/LockedTrancheStrategy.sol:144",
+          ".sc-auditor-work/pocs/HS_AD_001_BlockedSettlementStaleWithdrawal.t.sol:171",
+          ".sc-auditor-work/pocs/HS_AD_001_BlockedSettlementStaleWithdrawal.t.sol:181"
+        ]
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "Foundry PoC test_exploit_HS_AD_001 passed. It creates senior and junior tranches, applies a 30 asset vault loss plus 10 asset reserve, blocks reserve redemption so settle() reverts before loss writes, proves junior coverage is zero, then withdraws the junior's stale 20 asset baseline and later shows the senior baseline is reduced.",
+        "code_references": [
+          ".sc-auditor-work/pocs/HS_AD_001_BlockedSettlementStaleWithdrawal.t.sol:171",
+          ".sc-auditor-work/pocs/HS_AD_001_BlockedSettlementStaleWithdrawal.t.sol:176",
+          ".sc-auditor-work/pocs/HS_AD_001_BlockedSettlementStaleWithdrawal.t.sol:180",
+          ".sc-auditor-work/pocs/HS_AD_001_BlockedSettlementStaleWithdrawal.t.sol:185",
+          ".sc-auditor-work/pocs/HS_AD_001_BlockedSettlementStaleWithdrawal.t.sol:188"
+        ]
+      }
+    ],
+    "da_reasoning": "No single guard forces settlement freshness or trancheCoverage before withdrawal. The existing deliverability cap becomes the enabling condition: a junior/equity holder with zero post-waterfall coverage can still redeem while a reserve draw blocks loss-state writes."
+  },
+  "da_mitigation": [
+    {
+      "check": "guards",
+      "score": 1,
+      "evidence": "Hook and controller guard withdrawal by rate limit, vaultMaxWithdraw, and stale baseline, which does not mitigate and instead permits exits whenever main-vault liquidity is deliverable."
+    },
+    {
+      "check": "access_control",
+      "score": 0,
+      "evidence": "onlyTranche restricts the controller entry point, but legitimate user withdrawals reach it through the tranche strategy."
+    }
+  ],
+  "status": "candidate",
+  "proof_type": "foundry_poc",
+  "independence_count": 1,
+  "benchmark_mode_visible": true,
+  "impact": "At-risk junior/equity holders can avoid losses that the waterfall would assign to them, extracting main-vault liquidity and shifting those losses to remaining tranche holders. The amount is bounded by the stale tranche baseline, the open cooldown bucket, the tranche withdraw rate limit, and CONTROLLER.vaultMaxWithdraw().",
+  "remediation": "Make loss freshness a withdrawal precondition. For example, store a settlement freshness marker and require withdrawals to occur only after successful settlement for the current loss state, or cap withdrawFromTranche by trancheCoverage(msg.sender).covered instead of stale baselineAssets. Consider restructuring settlement so local loss assignment cannot be blocked by optional reserve draw or main-vault deposit failures.",
+  "attack_scenario": "A vault loss leaves senior claim 80, junior claim 20, main-vault assets 70, and reserve assets 10. The junior tranche has zero current coverage after senior claims. The reserve vault temporarily reverts on redeem, so settle() reverts before recording the junior loss. The junior holder redeems while Hook.withdrawCap is positive because the main vault can still deliver assets. Later settlement succeeds and the loss is applied to remaining holders instead of the exited junior holder.",
+  "root_cause_key": "loss-settlement-external-call-before-withdrawal-freshness",
+  "witness_path": ".sc-auditor-work/pocs/HS_AD_001_BlockedSettlementStaleWithdrawal.t.sol",
+  "verification_notes": "Proof command: forge test --contracts .sc-auditor-work/pocs/HS_AD_001_BlockedSettlementStaleWithdrawal.t.sol --match-test test_exploit_HS_AD_001 -vvv. Result: PASS, 1 test. Solodit contrastive searches for confirmed and disputed stale-withdrawal/loss-settlement patterns returned no matching results, so no Solodit slug was added."
+}

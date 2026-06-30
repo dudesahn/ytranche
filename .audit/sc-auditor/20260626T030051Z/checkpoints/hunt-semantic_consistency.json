@@ -1,0 +1,143 @@
+[
+  {
+    "id": "HS-SC-001",
+    "lane": "semantic_consistency",
+    "title": "Tranche deposit ceiling uses live totalAssets while controller claims include pendingExcess",
+    "priority": "medium",
+    "affected_files": [
+      "src/Hook.sol",
+      "src/TrancheStrategy.sol",
+      "src/TrancheController.sol"
+    ],
+    "affected_functions": [
+      "Hook.depositCap(address)",
+      "Hook._vaultDepositLimit(address)",
+      "TrancheStrategy._strategyTotalAssets()",
+      "TrancheController.settle()",
+      "TrancheController.realizeExcess()"
+    ],
+    "related_invariants": [
+      "INV-004",
+      "INV-006",
+      "INV-009"
+    ],
+    "evidence": [
+      {
+        "source": "system_map:config_semantics",
+        "detail": "Hook.depositLimits is mapped as an aggregate asset ceiling in wei, while TrancheController.pendingExcess is explicitly excluded from liveAssets until a tranche report realizes it.",
+        "confidence": "high"
+      },
+      {
+        "source": "code_analysis",
+        "detail": "Hook._vaultDepositLimit subtracts IVault(_target).totalAssets() from depositLimits[_target]. For a tranche, TrancheStrategy._strategyTotalAssets returns CONTROLLER.liveAssets(address(this)), but TrancheController.totalClaims and trancheCoverage treat the claim as liveAssets plus pendingExcess.",
+        "confidence": "high"
+      },
+      {
+        "source": "hard_negative_partial",
+        "detail": "Pending excess exclusion is documented as intentional profit-locking behavior, but the Hook deposit-cap boundary does not convert from live NAV to full claim NAV or document that the configured aggregate ceiling ignores pendingExcess.",
+        "confidence": "medium"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. A profitable settlement records a tranche's profit as pendingExcess instead of immediately increasing liveAssets.",
+      "2. Before that tranche reports and calls realizeExcess, Hook.depositCap computes remaining headroom from the tranche's totalAssets, which maps to liveAssets only.",
+      "3. A depositor is admitted because depositLimits[_tranche] appears to have room that would not exist if pendingExcess were counted.",
+      "4. The tranche later reports, pendingExcess moves into baselineAssets, and the tranche claim can exceed the configured aggregate deposit ceiling.",
+      "5. The cap no longer enforces the intended aggregate exposure during the pendingExcess interval."
+    ],
+    "root_cause_hypothesis": "The codebase uses two asset semantics for a tranche: ERC4626 totalAssets/liveAssets for current share pricing, and controller claim assets equal to liveAssets plus pendingExcess. Hook deposit caps use the former even though the configured depositLimits are described as aggregate asset ceilings."
+  },
+  {
+    "id": "HS-SC-002",
+    "lane": "semantic_consistency",
+    "title": "Tranche withdraw cap drops maxLoss semantics used by the direct vault hook path",
+    "priority": "medium",
+    "affected_files": [
+      "src/interfaces/IHook.sol",
+      "src/Hook.sol",
+      "src/TrancheController.sol",
+      "src/libraries/VaultV3WithdrawLimit.sol",
+      "src/TrancheStrategy.sol"
+    ],
+    "affected_functions": [
+      "IHook.available_withdraw_limit(address,uint256,address[])",
+      "IHook.withdrawCap(address)",
+      "Hook.available_withdraw_limit(address,uint256,address[])",
+      "Hook.withdrawCap(address)",
+      "TrancheController.vaultMaxWithdraw()",
+      "TrancheController.withdrawFromTranche(uint256)",
+      "TrancheStrategy.availableWithdrawLimit(address)"
+    ],
+    "related_invariants": [
+      "INV-010"
+    ],
+    "evidence": [
+      {
+        "source": "system_map:external_surfaces",
+        "detail": "The direct Yearn-vault hook surface carries _maxLoss into Hook.available_withdraw_limit, while the tranche-facing surface is Hook.withdrawCap(address) with no maxLoss parameter.",
+        "confidence": "high"
+      },
+      {
+        "source": "code_analysis",
+        "detail": "Hook.available_withdraw_limit forwards _maxLoss to VaultV3WithdrawLimit.maxWithdraw, but Hook.withdrawCap bounds tranche withdrawals with CONTROLLER.vaultMaxWithdraw(). The controller view uses VAULT.maxRedeem(address(this)) and convertToAssets without any caller-supplied maxLoss value.",
+        "confidence": "high"
+      },
+      {
+        "source": "code_analysis",
+        "detail": "TrancheController.withdrawFromTranche debits the tranche baseline by the requested amount, then redeems min(VAULT.maxRedeem(address(this)), VAULT.previewWithdraw(_amount)) and transfers only the assets actually received. This makes the cap's advertised asset availability depend on a different loss convention than the direct vault hook path.",
+        "confidence": "medium"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. The main Yearn vault has strategy liquidity where a strict maxLoss setting would reduce direct withdraw availability.",
+      "2. Direct vault withdrawals ask Hook.available_withdraw_limit(owner, maxLoss, strategies), so the cap is computed under the caller's basis-point loss tolerance.",
+      "3. A tranche holder instead sees TrancheStrategy.availableWithdrawLimit, which calls Hook.withdrawCap and cannot pass any maxLoss semantics through to the controller.",
+      "4. Integrations or users treat the tranche cap as an asset amount withdrawable now, but the later controller redemption can realize less than requested or rely on a different downstream loss check.",
+      "5. Withdrawal liveness and cap accounting diverge between direct-vault and tranche-routed exits under unrealized-loss conditions."
+    ],
+    "root_cause_hypothesis": "The codebase has two withdraw-limit semantics for the same main vault liquidity: direct vault limits are maxLoss-parameterized in basis points, while tranche limits collapse that parameter and use a maxRedeem-based controller view."
+  },
+  {
+    "id": "HS-SC-003",
+    "lane": "semantic_consistency",
+    "title": "Cooldown share amounts are accepted as uint256 but stored and enforced as uint128",
+    "priority": "medium",
+    "affected_files": [
+      "src/LockedTrancheStrategy.sol"
+    ],
+    "affected_functions": [
+      "LockedTrancheStrategy.startCooldown(uint256)",
+      "LockedTrancheStrategy.availableWithdrawLimit(address)",
+      "LockedTrancheStrategy._postWithdrawHook(uint256,uint256,address,address,uint256)",
+      "LockedTrancheStrategy._preTransferHook(address,address,uint256)"
+    ],
+    "related_invariants": [
+      "INV-012"
+    ],
+    "evidence": [
+      {
+        "source": "static_findings:aderyn",
+        "detail": "Aderyn reports an Unsafe Casting of integers category; the local anchor is LockedTrancheStrategy.startCooldown casting cooldownEnd, windowEnd, and shares down to uint64/uint128.",
+        "confidence": "medium"
+      },
+      {
+        "source": "code_analysis",
+        "detail": "startCooldown validates _shares > 0 and _shares <= TokenizedStrategy.balanceOf(msg.sender), then stores shares: uint128(_shares). The stored cooldown.shares is what availableWithdrawLimit, _postWithdrawHook, and _preTransferHook enforce.",
+        "confidence": "high"
+      },
+      {
+        "source": "system_map:audit_units",
+        "detail": "The startCooldown audit unit is tied to INV-012, which expects cooled shares to remain transfer-restricted and withdrawable only after cooldownEnd and before windowEnd.",
+        "confidence": "high"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. A holder in a high-supply or high-decimal tranche obtains more than type(uint128).max strategy shares.",
+      "2. The holder calls startCooldown with a uint256 share amount above the uint128 range.",
+      "3. The cooldown event reports the full amount, but cooldowns[user].shares stores only the truncated uint128 value.",
+      "4. availableWithdrawLimit and _preTransferHook enforce the truncated amount, leaving the high bits outside the cooldown accounting.",
+      "5. The holder can transfer or avoid cooldown treatment for shares that callers and events treated as cooled."
+    ],
+    "root_cause_hypothesis": "The public cooldown API and TokenizedStrategy share balances use uint256 share semantics, but the cooldown record narrows shares to uint128 without a range check or safe cast, creating a range-level semantic mismatch at the policy boundary."
+  }
+]

@@ -1,0 +1,312 @@
+{
+  "phase": "SETUP",
+  "timestamp": "2026-06-26T00:12:00.378Z",
+  "scope": {
+    "rootDir": "/Users/dudesahn/Documents/GitHub/codex/review/ytranche",
+    "solidityFiles": [
+      "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheStrategy.sol",
+      "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/Hook.sol",
+      "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/libraries/VaultV3WithdrawLimit.sol",
+      "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/LockedTrancheStrategy.sol",
+      "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/periphery/Roles.sol",
+      "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/periphery/Authorizer.sol",
+      "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/periphery/Authorized.sol",
+      "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/periphery/EmergencyAdmin.sol",
+      "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/periphery/Keeper.sol",
+      "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/periphery/interfaces/IAuthorizer.sol",
+      "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheController.sol",
+      "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/TrancheFactory.sol",
+      "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/interfaces/ITrancheStrategy.sol",
+      "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/interfaces/ITrancheController.sol",
+      "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/interfaces/IHook.sol",
+      "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/src/interfaces/IReserveVault.sol"
+    ],
+    "solcVersion": "0.8.23",
+    "totalSolFiles": 16
+  },
+  "slither": {
+    "available": true,
+    "error": null,
+    "findingCounts": {
+      "critical": 0,
+      "high": 0,
+      "medium": 8,
+      "low": 29,
+      "informational": 1
+    },
+    "topFindings": [
+      {
+        "detector_id": "incorrect-equality",
+        "severity": "medium",
+        "title": "incorrect-equality",
+        "affected_file": "src/libraries/VaultV3WithdrawLimit.sol",
+        "affected_line": 17
+      },
+      {
+        "detector_id": "incorrect-equality",
+        "severity": "medium",
+        "title": "incorrect-equality",
+        "affected_file": "src/LockedTrancheStrategy.sol",
+        "affected_line": 130
+      },
+      {
+        "detector_id": "incorrect-equality",
+        "severity": "medium",
+        "title": "incorrect-equality",
+        "affected_file": "src/LockedTrancheStrategy.sol",
+        "affected_line": 214
+      },
+      {
+        "detector_id": "incorrect-equality",
+        "severity": "medium",
+        "title": "incorrect-equality",
+        "affected_file": "src/TrancheController.sol",
+        "affected_line": 220
+      },
+      {
+        "detector_id": "incorrect-equality",
+        "severity": "medium",
+        "title": "incorrect-equality",
+        "affected_file": "src/TrancheController.sol",
+        "affected_line": 482
+      },
+      {
+        "detector_id": "reentrancy-no-eth",
+        "severity": "medium",
+        "title": "reentrancy-no-eth",
+        "affected_file": "src/TrancheController.sol",
+        "affected_line": 482
+      },
+      {
+        "detector_id": "uninitialized-local",
+        "severity": "medium",
+        "title": "uninitialized-local",
+        "affected_file": "src/TrancheController.sol",
+        "affected_line": 487
+      },
+      {
+        "detector_id": "incorrect-equality",
+        "severity": "medium",
+        "title": "incorrect-equality",
+        "affected_file": "src/TrancheController.sol",
+        "affected_line": 593
+      },
+      {
+        "detector_id": "calls-loop",
+        "severity": "low",
+        "title": "calls-loop",
+        "affected_file": "src/periphery/Keeper.sol",
+        "affected_line": 19
+      },
+      {
+        "detector_id": "reentrancy-events",
+        "severity": "low",
+        "title": "reentrancy-events",
+        "affected_file": "src/periphery/Keeper.sol",
+        "affected_line": 19
+      },
+      {
+        "detector_id": "missing-zero-check",
+        "severity": "low",
+        "title": "missing-zero-check",
+        "affected_file": "src/TrancheFactory.sol",
+        "affected_line": 36
+      },
+      {
+        "detector_id": "missing-zero-check",
+        "severity": "low",
+        "title": "missing-zero-check",
+        "affected_file": "src/TrancheFactory.sol",
+        "affected_line": 37
+      },
+      {
+        "detector_id": "reentrancy-benign",
+        "severity": "low",
+        "title": "reentrancy-benign",
+        "affected_file": "src/TrancheFactory.sol",
+        "affected_line": 50
+      },
+      {
+        "detector_id": "reentrancy-events",
+        "severity": "low",
+        "title": "reentrancy-events",
+        "affected_file": "src/TrancheFactory.sol",
+        "affected_line": 50
+      },
+      {
+        "detector_id": "reentrancy-benign",
+        "severity": "low",
+        "title": "reentrancy-benign",
+        "affected_file": "src/TrancheFactory.sol",
+        "affected_line": 64
+      },
+      {
+        "detector_id": "reentrancy-events",
+        "severity": "low",
+        "title": "reentrancy-events",
+        "affected_file": "src/TrancheFactory.sol",
+        "affected_line": 64
+      },
+      {
+        "detector_id": "missing-zero-check",
+        "severity": "low",
+        "title": "missing-zero-check",
+        "affected_file": "src/TrancheFactory.sol",
+        "affected_line": 89
+      },
+      {
+        "detector_id": "timestamp",
+        "severity": "low",
+        "title": "timestamp",
+        "affected_file": "src/LockedTrancheStrategy.sol",
+        "affected_line": 130
+      },
+      {
+        "detector_id": "timestamp",
+        "severity": "low",
+        "title": "timestamp",
+        "affected_file": "src/LockedTrancheStrategy.sol",
+        "affected_line": 173
+      },
+      {
+        "detector_id": "timestamp",
+        "severity": "low",
+        "title": "timestamp",
+        "affected_file": "src/TrancheController.sol",
+        "affected_line": 188
+      }
+    ]
+  },
+  "aderyn": {
+    "available": true,
+    "error": null,
+    "findingCounts": {
+      "critical": 0,
+      "high": 5,
+      "medium": 0,
+      "low": 11,
+      "informational": 0
+    },
+    "topFindings": [
+      {
+        "detector_id": "reused-contract-name",
+        "severity": "high",
+        "title": "Contract Name Reused in Different Files",
+        "affected_file": "src/periphery/Roles.sol",
+        "affected_line": 13
+      },
+      {
+        "detector_id": "reentrancy-state-change",
+        "severity": "high",
+        "title": "Reentrancy: State change after external call",
+        "affected_file": "src/Hook.sol",
+        "affected_line": 77
+      },
+      {
+        "detector_id": "unsafe-casting",
+        "severity": "high",
+        "title": "Unsafe Casting of integers",
+        "affected_file": "src/LockedTrancheStrategy.sol",
+        "affected_line": 167
+      },
+      {
+        "detector_id": "storage-array-memory-edit",
+        "severity": "high",
+        "title": "Storage Array Edited with Memory",
+        "affected_file": "src/Hook.sol",
+        "affected_line": 189
+      },
+      {
+        "detector_id": "eth-send-unchecked-address",
+        "severity": "high",
+        "title": "ETH transferred without address checks",
+        "affected_file": "src/TrancheController.sol",
+        "affected_line": 271
+      },
+      {
+        "detector_id": "unspecific-solidity-pragma",
+        "severity": "low",
+        "title": "Unspecific Solidity Pragma",
+        "affected_file": "src/Hook.sol",
+        "affected_line": 2
+      },
+      {
+        "detector_id": "unused-import",
+        "severity": "low",
+        "title": "Unused Import",
+        "affected_file": "src/LockedTrancheStrategy.sol",
+        "affected_line": 4
+      },
+      {
+        "detector_id": "unused-public-function",
+        "severity": "low",
+        "title": "Public Function Not Used Internally",
+        "affected_file": "src/TrancheController.sol",
+        "affected_line": 10
+      },
+      {
+        "detector_id": "state-change-without-event",
+        "severity": "low",
+        "title": "State Change Without Event",
+        "affected_file": "src/Hook.sol",
+        "affected_line": 11
+      },
+      {
+        "detector_id": "unchecked-return",
+        "severity": "low",
+        "title": "Unchecked Return",
+        "affected_file": "src/TrancheController.sol",
+        "affected_line": 11
+      },
+      {
+        "detector_id": "state-no-address-check",
+        "severity": "low",
+        "title": "Address State Variable Set Without Checks",
+        "affected_file": "src/TrancheFactory.sol",
+        "affected_line": 13
+      },
+      {
+        "detector_id": "large-numeric-literal",
+        "severity": "low",
+        "title": "Large Numeric Literal",
+        "affected_file": "src/TrancheController.sol",
+        "affected_line": 15
+      },
+      {
+        "detector_id": "require-revert-in-loop",
+        "severity": "low",
+        "title": "Loop Contains `require`/`revert`",
+        "affected_file": "src/libraries/VaultV3WithdrawLimit.sol",
+        "affected_line": 30
+      },
+      {
+        "detector_id": "uninitialized-local-variable",
+        "severity": "low",
+        "title": "Uninitialized Local Variable",
+        "affected_file": "src/libraries/VaultV3WithdrawLimit.sol",
+        "affected_line": 30
+      },
+      {
+        "detector_id": "centralization-risk",
+        "severity": "low",
+        "title": "Centralization Risk",
+        "affected_file": "src/periphery/Authorizer.sol",
+        "affected_line": 48
+      },
+      {
+        "detector_id": "costly-loop",
+        "severity": "low",
+        "title": "Costly operations inside loop",
+        "affected_file": "src/TrancheController.sol",
+        "affected_line": 208
+      }
+    ]
+  },
+  "checklist": {
+    "loaded": true,
+    "itemCount": 370
+  },
+  "warnings": [
+    "solc-select not found; skipped compiler switch to 0.8.23."
+  ]
+}

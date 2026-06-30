@@ -1,0 +1,163 @@
+{
+  "skeptic_verdict": "confirmed",
+  "da_verify": {
+    "da_phase": "verify",
+    "da_verdict": "sustained",
+    "da_total_score": 0,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": 0,
+        "evidence": "startCooldown only checks that _shares is nonzero, cooldowns are enabled, and _shares is no greater than the caller's current balance. It then stores shares as uint128(_shares) without any _shares <= type(uint128).max guard or SafeCast-style checked downcast. The cooldown/window bounds guard time parameters only; they do not constrain the share amount.",
+        "code_references": [
+          "src/LockedTrancheStrategy.sol:95",
+          "src/LockedTrancheStrategy.sol:96",
+          "src/LockedTrancheStrategy.sol:156",
+          "src/LockedTrancheStrategy.sol:157",
+          "src/LockedTrancheStrategy.sol:158",
+          "src/LockedTrancheStrategy.sol:160",
+          "src/LockedTrancheStrategy.sol:161",
+          "src/LockedTrancheStrategy.sol:166",
+          "src/LockedTrancheStrategy.sol:167"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "The claimed issue is deterministic numeric truncation during startCooldown and later use of the stored cooldown.shares value. No reentrancy guard, mutex, or checks-effects-interactions pattern in the affected functions prevents the uint256-to-uint128 narrowing or changes the stored amount used by withdrawal and transfer checks.",
+        "code_references": [
+          "src/LockedTrancheStrategy.sol:156",
+          "src/LockedTrancheStrategy.sol:166",
+          "src/LockedTrancheStrategy.sol:167",
+          "src/LockedTrancheStrategy.sol:196",
+          "src/LockedTrancheStrategy.sol:200",
+          "src/LockedTrancheStrategy.sol:202",
+          "src/LockedTrancheStrategy.sol:209",
+          "src/LockedTrancheStrategy.sol:214",
+          "src/LockedTrancheStrategy.sol:231"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "access_control",
+        "score": 0,
+        "evidence": "The map and source both show startCooldown as an external function with no role modifier, and getCooldownStatus/availableWithdrawLimit are unrestricted reads. The only caller-side precondition for startCooldown is owning enough shares while cooldownDuration is nonzero, so access control does not negate the path.",
+        "code_references": [
+          "src/LockedTrancheStrategy.sol:107",
+          "src/LockedTrancheStrategy.sol:114",
+          "src/LockedTrancheStrategy.sol:130",
+          "src/LockedTrancheStrategy.sol:156",
+          "src/LockedTrancheStrategy.sol:180",
+          "src/interfaces/ITrancheStrategy.sol:26",
+          "src/interfaces/ITrancheStrategy.sol:29"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The contract notice says startCooldown(shares) records cooldownEnd, windowEnd, and shares for the caller and that cooled shares are transfer-restricted and withdrawable only during the matured window. The interface exposes startCooldown(uint256 shares) and returns uint256 shares from getCooldownStatus. No production comment or interface text documents intentional modulo truncation of oversized cooldown requests.",
+        "code_references": [
+          "src/LockedTrancheStrategy.sol:17",
+          "src/LockedTrancheStrategy.sol:20",
+          "src/LockedTrancheStrategy.sol:21",
+          "src/LockedTrancheStrategy.sol:23",
+          "src/LockedTrancheStrategy.sol:24",
+          "src/LockedTrancheStrategy.sol:66",
+          "src/LockedTrancheStrategy.sol:72",
+          "src/LockedTrancheStrategy.sol:153",
+          "src/LockedTrancheStrategy.sol:154",
+          "src/interfaces/ITrancheStrategy.sol:26",
+          "src/interfaces/ITrancheStrategy.sol:29",
+          "src/interfaces/ITrancheStrategy.sol:32"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": -1,
+        "evidence": "The path requires the caller to already hold more than type(uint128).max strategy shares, which is an extraordinary balance requirement and the main practical limiter. However, the allowed production source does not show a permanent uint128 share-supply ceiling: Hook's per-window deposit rateLimit is uint128 and can throttle deposits, while aggregate depositLimits are uint256 and the tranche deposit cap is asset-denominated rather than a hard cooldown-share range check.",
+        "code_references": [
+          "src/Hook.sol:51",
+          "src/Hook.sol:56",
+          "src/Hook.sol:86",
+          "src/Hook.sol:89",
+          "src/Hook.sol:118",
+          "src/Hook.sol:120",
+          "src/Hook.sol:132",
+          "src/Hook.sol:136",
+          "src/Hook.sol:173",
+          "src/Hook.sol:176",
+          "src/Hook.sol:267",
+          "src/Hook.sol:273",
+          "src/Hook.sol:287",
+          "src/Hook.sol:291",
+          "src/Hook.sol:298",
+          "src/Hook.sol:301",
+          "src/TrancheStrategy.sol:136",
+          "src/TrancheStrategy.sol:138",
+          "src/LockedTrancheStrategy.sol:160",
+          "src/LockedTrancheStrategy.sol:161"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "A concrete arithmetic dry run with _shares = type(uint128).max + 2 reaches the unchecked cast at storage assignment if the caller balance is at least that value. Solidity truncates uint128(_shares) to 1, getCooldownStatus returns the stored cooldown.shares, availableWithdrawLimit converts only that stored value to assets, and _preTransferHook computes nonCooldownShares from userBalance minus the stored 1 share. Thus the high bits of the requested cooldown amount are not enforced by the downstream cooldown checks.",
+        "code_references": [
+          "src/LockedTrancheStrategy.sol:160",
+          "src/LockedTrancheStrategy.sol:161",
+          "src/LockedTrancheStrategy.sol:166",
+          "src/LockedTrancheStrategy.sol:167",
+          "src/LockedTrancheStrategy.sol:185",
+          "src/LockedTrancheStrategy.sol:186",
+          "src/LockedTrancheStrategy.sol:137",
+          "src/LockedTrancheStrategy.sol:144",
+          "src/LockedTrancheStrategy.sol:223",
+          "src/LockedTrancheStrategy.sol:228",
+          "src/LockedTrancheStrategy.sol:229",
+          "src/LockedTrancheStrategy.sol:231"
+        ],
+        "attack_da_disagreement": null
+      }
+    ],
+    "da_reasoning": "The independent negation attempt found no complete guard or documented safe-by-design constraint that prevents an oversized cooldown request from being narrowed to uint128 storage and later enforced as the narrowed value. The finding remains practically low because the required balance is above type(uint128).max and no direct asset theft path is shown."
+  },
+  "da_chain_summary": {
+    "attack_da_verdict": "sustained",
+    "verify_da_verdict": "sustained",
+    "conflict": false,
+    "resolution": "VERIFY-DA agrees with ATTACK-DA: the truncation path survives all six DA dimensions, with only economic feasibility reducing practical confidence."
+  },
+  "refutation_attempts": [
+    {
+      "claim": "startCooldown might contain or inherit a guard that rejects share amounts above type(uint128).max.",
+      "evidence": "The function checks _shares > 0, cooldownDuration > 0, and _shares <= TokenizedStrategy.balanceOf(msg.sender), then immediately writes shares: uint128(_shares). No checked range conversion or type(uint128).max comparison appears in the affected source block.",
+      "result": "refuted"
+    },
+    {
+      "claim": "Downstream cooldown enforcement might use the original uint256 request rather than the truncated storage field.",
+      "evidence": "getCooldownStatus returns cooldown.shares, availableWithdrawLimit converts cooldown.shares to assets, _postWithdrawHook decrements/deletes cooldown.shares, and _preTransferHook calculates nonCooldownShares from userBalance minus cooldown.shares. All downstream enforcement uses the stored uint128 value.",
+      "result": "refuted"
+    },
+    {
+      "claim": "Hook deposit controls may impose a permanent below-uint128 balance ceiling that makes the oversized-balance precondition impossible.",
+      "evidence": "Hook's rolling deposit rateLimit is uint128 and can throttle per-window asset flow, but depositLimits are uint256 aggregate asset limits and _vaultDepositLimit is asset-denominated. The checked production source does not show a permanent uint128 share-supply cap or a cooldown-share input cap.",
+      "result": "refuted"
+    },
+    {
+      "claim": "Cooldown disabled or shutdown state makes the issue impossible.",
+      "evidence": "startCooldown itself requires cooldownDuration > 0, while availableWithdrawLimit and _preTransferHook bypass cooldown enforcement when cooldownDuration == 0 or TokenizedStrategy.isShutdown(). Those are configuration/state preconditions already outside the active-cooldown attack path, not guards that negate the bug when cooldowns are enabled.",
+      "result": "refuted"
+    }
+  ],
+  "contrastive_precedent": {
+    "confirmed_match": null,
+    "disputed_match": null,
+    "differentiator": "No contrastive precedent lookup was used in this worker environment; the verdict rests on the specified current-run finding, map/setup/raw artifacts, and production source under src/."
+  },
+  "confidence": 0.84,
+  "summary": "HS-SC-003 remains confirmed at VERIFY. The source-level negation attempt found no full mitigation for the unchecked uint256-to-uint128 cooldown share downcast, and downstream cooldown logic enforces the truncated stored value. Severity/practicality remain limited by the extraordinary >uint128 share-balance requirement and absence of demonstrated direct asset theft."
+}

@@ -1,0 +1,125 @@
+{
+  "skeptic_verdict": "confirmed",
+  "da_verify": {
+    "da_phase": "verify",
+    "da_verdict": "sustained",
+    "da_total_score": 0,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": -1,
+        "evidence": "TrancheController.settle() is guarded by isAuthorized(KEEPER_ROLE), and a fresh unauthorized-call test reverts with !authorized. This blocks arbitrary direct callers, but there is no guard that records or excludes previously-unassigned residual profit from later positive-pnl settlements.",
+        "code_references": [
+          "src/TrancheController.sol:482",
+          "src/periphery/Authorized.sol:28",
+          "src/periphery/Authorized.sol:29",
+          ".sc-auditor-work/pocs/verify_hs_ae_002/RepeatedSettlementVerify.t.sol:62",
+          ".sc-auditor-work/pocs/verify_hs_ae_002/RepeatedSettlementVerify.t.sol:64"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "No nonReentrant modifier or mutex is present on settle() or realizeExcess(), but the tested issue is sequential accounting across authorized calls rather than callback reentrancy. The absence of reentrancy protection neither blocks nor materially enables the repeated residual-allocation path.",
+        "code_references": [
+          "src/TrancheController.sol:447",
+          "src/TrancheController.sol:482",
+          "src/TrancheController.sol:497",
+          "src/TrancheController.sol:513"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "access_control",
+        "score": -1,
+        "evidence": "Only a KEEPER_ROLE holder or governance-superuser can call settle(), so an unprivileged user cannot directly trigger it. However Keeper.settleAndReport() is itself an intended KEEPER_ROLE workflow that calls settle(), enumerates tranches, and calls each tranche report(), so honest repeated keeper operation can traverse the claimed settle -> report/realize -> settle sequence.",
+        "code_references": [
+          "src/TrancheController.sol:482",
+          "src/periphery/Keeper.sol:19",
+          "src/periphery/Keeper.sol:20",
+          "src/periphery/Keeper.sol:22",
+          "src/periphery/Keeper.sol:25",
+          "src/periphery/Authorizer.sol:75",
+          "src/periphery/Authorizer.sol:77"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The controller documents that positive pnl is recorded as pendingExcess by excessShareBps and that any remainder when total shares are below MAX_BPS stays in the main vault and surfaces again on the next settlement. Because this documented behavior can repeatedly move the same residual into tranche claims, it is a risky tradeoff rather than safe-by-design.",
+        "code_references": [
+          "src/TrancheController.sol:468",
+          "src/TrancheController.sol:471",
+          "src/TrancheController.sol:474",
+          "src/TrancheController.sol:517",
+          "src/TrancheController.sol:518"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": 1,
+        "evidence": "Once a surplus exists and total excessShareBps is below MAX_BPS, the second allocation requires no additional vault gain: settle() computes pnl as vaultAssets() minus current baseline-plus-pending claims, then allocates excess * excessShareBps / MAX_BPS while leaving unassigned residual in the vault for later settlement.",
+        "code_references": [
+          "src/TrancheController.sol:491",
+          "src/TrancheController.sol:495",
+          "src/TrancheController.sol:511",
+          "src/TrancheController.sol:513",
+          "src/TrancheController.sol:517",
+          ".sc-auditor-work/pocs/verify_hs_ae_002/RepeatedSettlementVerify.t.sol:50",
+          ".sc-auditor-work/pocs/verify_hs_ae_002/RepeatedSettlementVerify.t.sol:53"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "Fresh Forge dry run passed with current code. With one registered tranche at 5000 bps and vaultAssets fixed at 100, first settle sets pendingExcess to 50 and totalClaims to 50; realizeExcess moves pending to baseline; second settle sets pendingExcess to 25 and totalClaims to 75 while vaultAssets remains 100. Command: forge test -C .sc-auditor-work/pocs/verify_hs_ae_002 --match-test test_verify -vv.",
+        "code_references": [
+          ".sc-auditor-work/pocs/verify_hs_ae_002/RepeatedSettlementVerify.t.sol:38",
+          ".sc-auditor-work/pocs/verify_hs_ae_002/RepeatedSettlementVerify.t.sol:41",
+          ".sc-auditor-work/pocs/verify_hs_ae_002/RepeatedSettlementVerify.t.sol:42",
+          ".sc-auditor-work/pocs/verify_hs_ae_002/RepeatedSettlementVerify.t.sol:46",
+          ".sc-auditor-work/pocs/verify_hs_ae_002/RepeatedSettlementVerify.t.sol:50",
+          ".sc-auditor-work/pocs/verify_hs_ae_002/RepeatedSettlementVerify.t.sol:51",
+          ".sc-auditor-work/pocs/verify_hs_ae_002/RepeatedSettlementVerify.t.sol:52",
+          ".sc-auditor-work/pocs/verify_hs_ae_002/RepeatedSettlementVerify.t.sol:53"
+        ],
+        "attack_da_disagreement": null
+      }
+    ],
+    "da_reasoning": "The fresh skeptic pass found only partial mitigations: direct unauthorized settlement is blocked, but the intended keeper/governance workflow can still repeat settlement and report realization. Current code and an isolated Forge dry run reproduce the accounting increase without new vault assets, so the ATTACK sustained verdict holds."
+  },
+  "da_chain_summary": {
+    "attack_da_verdict": "sustained",
+    "verify_da_verdict": "sustained",
+    "conflict": false,
+    "resolution": "ATTACK-DA prevails because VERIFY independently reached the same sustained verdict: access control lowers reachability but no guard prevents repeated allocation of previously-unassigned residual profit."
+  },
+  "refutation_attempts": [
+    {
+      "claim": "Unauthorized users can directly call settle() to trigger the issue.",
+      "evidence": "Rejected by isAuthorized(KEEPER_ROLE) on settle() and by the fresh unauthorized-call test expecting !authorized.",
+      "result": "refuted"
+    },
+    {
+      "claim": "The KEEPER_ROLE guard fully invalidates the finding.",
+      "evidence": "Keeper.settleAndReport() is an intended authorized flow that calls settle() and then each tranche report(), whose _harvestAndReport() calls CONTROLLER.realizeExcess(). The repeated sequence does not require malicious privileged behavior.",
+      "result": "refuted"
+    },
+    {
+      "claim": "Repeated settlement can increase tranche claims against unchanged vault assets after pendingExcess is realized.",
+      "evidence": "The fresh dry run shows totalClaims moving 50 -> 75 while vaultAssets remains 100 after settle, realizeExcess, settle.",
+      "result": "survived"
+    }
+  ],
+  "contrastive_precedent": {
+    "confirmed_match": null,
+    "disputed_match": null,
+    "differentiator": "No search_findings tool was available in this worker context; differentiation is based on current production code and the isolated Forge dry run."
+  },
+  "confidence": 0.88,
+  "summary": "Confirmed. The skeptic pass could negate only the broad unprivileged-caller version of the claim, not the sustained finding itself: authorized keeper/governance settlement and report cycles can repeatedly allocate a residual that the code intentionally leaves in the main vault."
+}

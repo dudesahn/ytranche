@@ -1,0 +1,149 @@
+{
+  "skeptic_verdict": "refuted",
+  "da_verify": {
+    "da_phase": "verify",
+    "da_verdict": "invalidated",
+    "da_total_score": -12,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": -3,
+        "evidence": "The approvals exist, but current src code does not expose a route for an arbitrary caller to exercise them. Controller asset-routing is guarded by onlyTranche, and the fresh counter-proof shows an attacker address has zero allowance from the controller and cannot use the controller-to-vault allowance directly.",
+        "code_references": [
+          "src/TrancheController.sol:86",
+          "src/TrancheController.sol:87",
+          "src/TrancheController.sol:148",
+          "src/TrancheController.sol:150",
+          "src/TrancheController.sol:391",
+          "src/TrancheController.sol:400",
+          ".sc-auditor-work/pocs/verify_hs_tos_004/Verify_HS_TOS_004.t.sol:61",
+          ".sc-auditor-work/pocs/verify_hs_tos_004/Verify_HS_TOS_004.t.sol:67",
+          ".sc-auditor-work/pocs/verify_hs_tos_004/Verify_HS_TOS_004.t.sol:70",
+          ".sc-auditor-work/pocs/verify_hs_tos_004/Verify_HS_TOS_004.t.sol:73"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": -1,
+        "evidence": "No src-level nonReentrant modifier is present on the affected routes, so reentrancy is not a full standalone mitigation. However, the affected controller routes apply their registered-tranche gate before any transfer and update tranche accounting before external asset/vault calls, so callback behavior does not create a new public allowance-exercise path in src.",
+        "code_references": [
+          "src/TrancheController.sol:86",
+          "src/TrancheController.sol:87",
+          "src/TrancheController.sol:391",
+          "src/TrancheController.sol:397",
+          "src/TrancheController.sol:400",
+          "src/TrancheController.sol:413",
+          "src/TrancheController.sol:426",
+          "src/TrancheController.sol:433",
+          "src/TrancheController.sol:436"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "access_control",
+        "score": -3,
+        "evidence": "An unprivileged caller cannot make itself a registered tranche. Registration is governance-gated, the internal registration helper rejects already-registered addresses, and permissionless factory deployment only records the new strategy in factory-local mappings; it does not write the controller's tranches mapping. Strategy callbacks into the controller are internal functions, not public arbitrary-call surfaces.",
+        "code_references": [
+          "src/TrancheController.sol:164",
+          "src/TrancheController.sol:166",
+          "src/TrancheController.sol:181",
+          "src/TrancheController.sol:183",
+          "src/TrancheController.sol:188",
+          "src/TrancheController.sol:190",
+          "src/TrancheController.sol:391",
+          "src/TrancheController.sol:413",
+          "src/TrancheController.sol:447",
+          "src/TrancheFactory.sol:50",
+          "src/TrancheFactory.sol:58",
+          "src/TrancheFactory.sol:64",
+          "src/TrancheFactory.sol:81",
+          "src/TrancheStrategy.sol:89",
+          "src/TrancheStrategy.sol:94"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "Both persistent approvals are explicitly documented in src comments as one-time integration approvals. This is a real dependency blast-radius tradeoff if the immutable approved spender is malicious, compromised, or has an out-of-scope bug, but current src does not turn that tradeoff into an unprivileged exploit path.",
+        "code_references": [
+          "src/TrancheController.sol:148",
+          "src/TrancheController.sol:149",
+          "src/TrancheController.sol:150",
+          "src/TrancheStrategy.sol:68",
+          "src/TrancheStrategy.sol:69"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": -2,
+        "evidence": "The profitable drain requires control of the approved spender address or a separate spender-side vulnerability. Attacker capital does not change the result: direct transferFrom lacks allowance, and direct controller routing reverts before any asset movement.",
+        "code_references": [
+          "src/TrancheController.sol:86",
+          "src/TrancheController.sol:87",
+          "src/TrancheController.sol:391",
+          "src/TrancheController.sol:400",
+          "src/TrancheStrategy.sol:68",
+          "src/TrancheStrategy.sol:69",
+          ".sc-auditor-work/pocs/verify_hs_tos_004/Verify_HS_TOS_004.t.sol:62",
+          ".sc-auditor-work/pocs/verify_hs_tos_004/Verify_HS_TOS_004.t.sol:63",
+          ".sc-auditor-work/pocs/verify_hs_tos_004/Verify_HS_TOS_004.t.sol:66",
+          ".sc-auditor-work/pocs/verify_hs_tos_004/Verify_HS_TOS_004.t.sol:72"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "dry_run",
+        "score": -3,
+        "evidence": "Fresh verify-only Foundry counter-proof used concrete values: the controller held 100 ether of mock underlying and had max allowance to MAIN_VAULT, but ATTACKER had zero allowance and transferFrom(controller, ATTACKER, 1 ether) reverted; ATTACKER then called depositFromTranche(1 ether) and hit the !tranche guard. Command passed: forge test --contracts .sc-auditor-work/pocs/verify_hs_tos_004 --match-test test_VERIFY_HS_TOS_004 -vvv.",
+        "code_references": [
+          ".sc-auditor-work/pocs/verify_hs_tos_004/Verify_HS_TOS_004.t.sol:55",
+          ".sc-auditor-work/pocs/verify_hs_tos_004/Verify_HS_TOS_004.t.sol:58",
+          ".sc-auditor-work/pocs/verify_hs_tos_004/Verify_HS_TOS_004.t.sol:61",
+          ".sc-auditor-work/pocs/verify_hs_tos_004/Verify_HS_TOS_004.t.sol:67",
+          ".sc-auditor-work/pocs/verify_hs_tos_004/Verify_HS_TOS_004.t.sol:70",
+          ".sc-auditor-work/pocs/verify_hs_tos_004/Verify_HS_TOS_004.t.sol:73"
+        ],
+        "attack_da_disagreement": null
+      }
+    ],
+    "da_reasoning": "The persistent max approvals are a documented dependency-risk tradeoff, but the resurrection attempt does not find a current src path that lets an arbitrary attacker act as the approved vault or controller spender. Fresh static review and a verify-only Foundry counter-proof both support ATTACK's invalidation."
+  },
+  "da_chain_summary": {
+    "attack_da_verdict": "invalidated",
+    "verify_da_verdict": "invalidated",
+    "conflict": false,
+    "resolution": "ATTACK-DA and VERIFY-DA converge. The invalidation prevails because the only profitable drain path requires control of an immutable approved spender or a separate out-of-scope spender bug, while current src gates controller routing to registered tranches."
+  },
+  "refutation_attempts": [
+    {
+      "claim": "Because the controller granted MAIN_VAULT a maximum allowance, any attacker can call transferFrom against the controller balance.",
+      "evidence": "Fresh counter-proof asserted the controller-to-vault allowance is max while the controller-to-attacker allowance is zero, then ATTACKER transferFrom(controller, ATTACKER, 1 ether) reverted with insufficient allowance.",
+      "result": "refuted"
+    },
+    {
+      "claim": "An attacker can route the strategy-pull path through TrancheController.depositFromTranche without being a registered tranche.",
+      "evidence": "depositFromTranche is external but onlyTranche-gated, and the counter-proof ATTACKER call to depositFromTranche(1 ether) reverted with !tranche.",
+      "result": "refuted"
+    },
+    {
+      "claim": "Permissionless factory deployment lets an attacker create a tranche identity that can spend through the controller.",
+      "evidence": "TrancheFactory.newTrancheStrategy and newLockedTrancheStrategy only deploy strategies and set factory-local isDeployed mappings; controller registration remains restricted to isAuthorized(GOVERNANCE_ROLE).",
+      "result": "refuted"
+    },
+    {
+      "claim": "Hook or keeper helper surfaces expose a generic callback or batch path that can instruct the approved spender to pull arbitrary held underlying.",
+      "evidence": "Hook post_deposit/post_withdraw only consume rate-limit buckets keyed by msg.sender, and Keeper.settleAndReport is keeper-authorized and calls settle/report rather than an arbitrary transferFrom target.",
+      "result": "refuted"
+    }
+  ],
+  "contrastive_precedent": {
+    "confirmed_match": null,
+    "disputed_match": null,
+    "differentiator": "No external precedent lookup was used. Locally, this differs from true infinite-approval drains because the approved spender is not attacker-controlled in current src and no generic spender-call or arbitrary transferFrom relay is exposed."
+  },
+  "confidence": 0.93,
+  "summary": "VERIFY attempted to resurrect HS-TOS-004 and failed. The maximum approvals remain a documented trust/blast-radius tradeoff, but current repository production code gives no unprivileged caller a way to exercise the controller-to-vault or strategy-to-controller allowances."
+}

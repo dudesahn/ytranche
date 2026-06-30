@@ -1,0 +1,216 @@
+[
+  {
+    "id": "HS-CB-001",
+    "lane": "callback_liveness",
+    "title": "Withdraw-limit hook can revert the whole withdrawal path on a single inactive or reverting strategy in the queue",
+    "priority": "high",
+    "affected_files": [
+      "src/Hook.sol",
+      "src/libraries/VaultV3WithdrawLimit.sol"
+    ],
+    "affected_functions": [
+      "Hook.available_withdraw_limit(address,uint256,address[])",
+      "VaultV3WithdrawLimit.maxWithdraw(IVault,address,uint256,address[])",
+      "VaultV3WithdrawLimit._strategyWithdrawLimit(IVault,address)",
+      "VaultV3WithdrawLimit._assessShareOfUnrealisedLosses(IVault,address,uint256,uint256)"
+    ],
+    "related_invariants": [
+      "INV-010"
+    ],
+    "evidence": [
+      {
+        "source": "code:src/Hook.sol:211-219",
+        "detail": "The main-vault withdraw hook returns the min of the rolling withdraw bucket and VaultV3WithdrawLimit.maxWithdraw using the calldata strategy queue, with no try/catch or fallback if the helper reverts.",
+        "confidence": "high"
+      },
+      {
+        "source": "code:src/libraries/VaultV3WithdrawLimit.sol:30-74",
+        "detail": "maxWithdraw loops over every strategy, requires each strategy to be active, and calls strategy maxRedeem, balanceOf, and convertToAssets. A single inactive or reverting strategy reverts the entire hook instead of being skipped.",
+        "confidence": "high"
+      },
+      {
+        "source": "static_analysis:aderyn:require-revert-in-loop",
+        "detail": "Aderyn flags a require/revert-in-loop candidate in VaultV3WithdrawLimit at line 30.",
+        "confidence": "medium"
+      },
+      {
+        "source": "system_map:external_call_sites",
+        "detail": "Hook.available_withdraw_limit calls VaultV3WithdrawLimit.maxWithdraw, which performs external calls to the vault and strategy contracts along the withdrawal availability path.",
+        "confidence": "high"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. A withdrawal path reaches the Yearn main-vault withdraw hook with a queue containing at least one inactive or reverting strategy.",
+      "2. Hook.available_withdraw_limit calls VaultV3WithdrawLimit.maxWithdraw with that queue.",
+      "3. The helper loop reaches the bad strategy and either reverts on the activation require or on an external strategy view call.",
+      "4. The hook reverts, causing the parent withdraw or redeem transaction to revert before assets can leave the vault.",
+      "5. Withdrawals using that queue remain blocked until the queue or strategy state is changed, with no local skip or graceful fallback in the hook."
+    ],
+    "root_cause_hypothesis": "The withdraw-limit hook mirrors the full vault withdrawal queue with mandatory per-strategy external calls and fail-closed loop semantics, so withdrawal liveness depends on every queued strategy responding successfully."
+  },
+  {
+    "id": "HS-CB-002",
+    "lane": "callback_liveness",
+    "title": "Loss settlement can be blocked by reserve-vault or main-vault calls before tranche loss state is finalized",
+    "priority": "high",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_functions": [
+      "TrancheController.settle()",
+      "TrancheController._drawReserveToMain(uint256)"
+    ],
+    "related_invariants": [
+      "INV-005",
+      "INV-007",
+      "INV-011"
+    ],
+    "evidence": [
+      {
+        "source": "code:src/TrancheController.sol:523-559",
+        "detail": "On the loss path, settle draws from the reserve before reducing tranche pendingExcess, baselineAssets, or frozen state. If the reserve draw reverts, no loss waterfall state is committed.",
+        "confidence": "high"
+      },
+      {
+        "source": "code:src/TrancheController.sol:574-585",
+        "detail": "_drawReserveToMain calls reserveVault.maxRedeem, reserveVault.previewWithdraw, reserveVault.redeem, and VAULT.deposit, and only clears reserveDepositInProgress after the main-vault deposit succeeds.",
+        "confidence": "high"
+      },
+      {
+        "source": "static_analysis:slither:reentrancy-no-eth",
+        "detail": "Slither flags TrancheController.settle because _drawReserveToMain performs external reserve and vault calls before later tranche accounting writes in the loss loop.",
+        "confidence": "medium"
+      },
+      {
+        "source": "system_map:external_call_sites",
+        "detail": "The map marks reserveVault.maxRedeem, reserveVault.previewWithdraw, and reserveVault.redeem in _drawReserveToMain as external calls before state updates.",
+        "confidence": "high"
+      },
+      {
+        "source": "hard_negative:trusted_callback_target",
+        "detail": "Partial match: reserveVault is governance-set and asset-checked, but it is mutable and the current code does not prove that the reserve vault or main vault is immutable, non-upgradeable, or non-reverting.",
+        "confidence": "medium",
+        "hard_negative_match": "trusted callback target (partial)"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. The system enters a loss state where settle computes fromReserve greater than zero.",
+      "2. A keeper calls TrancheController.settle.",
+      "3. _drawReserveToMain reaches a reserveVault or VAULT external call that reverts or triggers a reverting hook.",
+      "4. The whole settle transaction reverts before tranche pendingExcess, baselineAssets, and frozen flags are updated.",
+      "5. Keepers cannot apply the loss waterfall until the external dependency recovers or governance changes configuration."
+    ],
+    "root_cause_hypothesis": "The loss waterfall performs reserve and main-vault interactions before committing tranche loss accounting, so settlement liveness is coupled to external 4626/vault callback behavior with no local fallback path."
+  },
+  {
+    "id": "HS-CB-003",
+    "lane": "callback_liveness",
+    "title": "Locked tranche withdrawal callback executes before cooldown state is consumed",
+    "priority": "medium",
+    "affected_files": [
+      "src/LockedTrancheStrategy.sol",
+      "src/TrancheStrategy.sol",
+      "src/Hook.sol"
+    ],
+    "affected_functions": [
+      "LockedTrancheStrategy._postWithdrawHook(uint256,uint256,address,address,uint256)",
+      "TrancheStrategy._postWithdrawHook(uint256,uint256,address,address,uint256)",
+      "Hook.post_withdraw(address,address,address,uint256,uint256)"
+    ],
+    "related_invariants": [
+      "INV-010",
+      "INV-012"
+    ],
+    "evidence": [
+      {
+        "source": "code:src/LockedTrancheStrategy.sol:196-210",
+        "detail": "The locked strategy calls super._postWithdrawHook before deleting or decrementing cooldowns[_owner], leaving the cooldown bucket unchanged across the external hook call.",
+        "confidence": "high"
+      },
+      {
+        "source": "code:src/TrancheStrategy.sol:118-123",
+        "detail": "The inherited post-withdraw hook calls the mutable hook.post_withdraw target.",
+        "confidence": "high"
+      },
+      {
+        "source": "code:src/Hook.sol:249-259",
+        "detail": "Hook.post_withdraw fail-closes through _consume; any revert in the hook path reverts the parent withdrawal, and no alternate cooldown-consumption path exists in the locked strategy.",
+        "confidence": "high"
+      },
+      {
+        "source": "static_analysis:slither:reentrancy-benign",
+        "detail": "Slither flags LockedTrancheStrategy._postWithdrawHook because hook.post_withdraw is called before cooldowns[_owner] is deleted or decremented.",
+        "confidence": "medium"
+      },
+      {
+        "source": "system_map:external_call_sites",
+        "detail": "The map marks LockedTrancheStrategy._postWithdrawHook -> super._postWithdrawHook / hook.post_withdraw as an external call before state updates.",
+        "confidence": "high"
+      },
+      {
+        "source": "hard_negative:trusted_callback_target",
+        "detail": "Partial match: hook is governance-set rather than user-supplied, but TrancheStrategy.setHook can rotate it and the current code has no reentrancy guard, try/catch, or fallback if the hook path reverts.",
+        "confidence": "medium",
+        "hard_negative_match": "trusted callback target (partial)"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. A locked-tranche holder waits until their cooldown bucket is inside the withdrawal window.",
+      "2. The holder calls redeem or withdraw, reaching LockedTrancheStrategy._postWithdrawHook.",
+      "3. The strategy calls hook.post_withdraw before consuming cooldowns[_owner].",
+      "4. A reverting hook path, rate-limit edge case, or reentrant custom hook causes the parent withdrawal to revert or observes stale cooldown state.",
+      "5. The user cannot consume the cooled bucket through this path until the hook succeeds, and the window can expire while the dependency is failing."
+    ],
+    "root_cause_hypothesis": "Locked withdrawal liveness and cooldown accounting depend on a mutable external hook that is invoked before the local cooldown bucket is updated."
+  },
+  {
+    "id": "HS-CB-004",
+    "lane": "callback_liveness",
+    "title": "Batch keeper reporting reverts all progress if any registered tranche report reverts",
+    "priority": "low",
+    "affected_files": [
+      "src/periphery/Keeper.sol"
+    ],
+    "affected_functions": [
+      "Keeper.settleAndReport()"
+    ],
+    "related_invariants": [
+      "INV-003",
+      "INV-004",
+      "INV-005",
+      "INV-006",
+      "INV-008"
+    ],
+    "evidence": [
+      {
+        "source": "code:src/periphery/Keeper.sol:19-28",
+        "detail": "settleAndReport calls CONTROLLER.settle, then loops over every registered tranche and calls report without try/catch or skip logic.",
+        "confidence": "high"
+      },
+      {
+        "source": "static_analysis:slither:calls-loop",
+        "detail": "Slither flags Keeper.settleAndReport for an external call inside a loop: ITrancheStrategy(tranches[i]).report().",
+        "confidence": "high"
+      },
+      {
+        "source": "system_map:external_call_sites",
+        "detail": "The map records Keeper.settleAndReport -> CONTROLLER.settle before state update and looped report calls over the controller's tranche list.",
+        "confidence": "high"
+      },
+      {
+        "source": "hard_negative:non_critical_function",
+        "detail": "Full match: this is a convenience batch helper and operators can call CONTROLLER.settle and individual tranche report functions separately, so priority is reduced.",
+        "confidence": "high",
+        "hard_negative_match": "non-critical function"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. At least one registered tranche has a report path that currently reverts.",
+      "2. A keeper calls Keeper.settleAndReport.",
+      "3. The function settles, then enters the tranche report loop.",
+      "4. The reverting tranche report bubbles up and reverts the entire batch transaction, including the prior settle call.",
+      "5. Operators must bypass the helper and perform settlement/reporting as separate calls to make partial progress."
+    ],
+    "root_cause_hypothesis": "The keeper helper uses an all-or-nothing push loop over registered tranche reports with no per-tranche failure isolation."
+  }
+]

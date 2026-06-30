@@ -1,0 +1,14 @@
+{
+  "judge_verdict": "verified",
+  "benchmark_mode_visible": true,
+  "needs_reattack": false,
+  "da_chain": {
+    "attack_da_verdict": "escalated",
+    "verify_da_verdict": "escalated",
+    "conflict": false,
+    "resolution": "ATTACK and VERIFY agree, and ATTACK supplied a proof artifact.",
+    "verify_da_precedence_applied": false
+  },
+  "reasoning": "ATTACK and VERIFY agree, and ATTACK supplied a proof artifact.",
+  "confidence": 0.91
+}

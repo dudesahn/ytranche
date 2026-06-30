@@ -1,0 +1,162 @@
+{
+  "skeptic_verdict": "confirmed",
+  "da_verify": {
+    "da_phase": "verify",
+    "da_verdict": "sustained",
+    "da_total_score": 0,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": -1,
+        "evidence": "Fresh source review found real but non-categorical guards. The strongest negation is the batch keeper helper, which calls settle() and then reports every tranche in one transaction. However TrancheController.settle() is also an external keeper-authorized entrypoint, so the settlement-to-report state can exist if a keeper or governance calls the controller directly or if later reports are delayed. Deposit gating and Hook limits bound the amount but do not include pendingExcess in the tranche NAV used for aggregate headroom: TrancheStrategy.availableDepositLimit() mins the inherited gate with hook.depositCap(), and Hook._vaultDepositLimit() uses IVault(_target).totalAssets(); the tranche totalAssets source is TrancheStrategy._strategyTotalAssets(), which returns CONTROLLER.liveAssets(address(this)), and liveAssets excludes pendingExcess.",
+        "code_references": [
+          "src/periphery/Keeper.sol:19",
+          "src/periphery/Keeper.sol:20",
+          "src/periphery/Keeper.sol:25",
+          "src/TrancheController.sol:482",
+          "src/TrancheStrategy.sol:97",
+          "src/TrancheStrategy.sol:136",
+          "src/TrancheStrategy.sol:138",
+          "src/Hook.sol:176",
+          "src/Hook.sol:297",
+          "src/Hook.sol:301",
+          "src/TrancheController.sol:316",
+          "src/TrancheController.sol:323"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "The reviewed attack path is not a same-call-stack reentrancy path. It is an ordering/accounting path across settlement, a later deposit, and a later report. The production source in scope shows settle() records pendingExcess, depositFromTranche() adds new principal to baselineAssets, and _harvestAndReport() later calls realizeExcess(); no mutex or checks-effects-interactions pattern in these src-level functions removes the inter-transaction window.",
+        "code_references": [
+          "src/TrancheController.sol:482",
+          "src/TrancheController.sol:511",
+          "src/TrancheController.sol:513",
+          "src/TrancheController.sol:391",
+          "src/TrancheController.sol:397",
+          "src/TrancheStrategy.sol:101",
+          "src/TrancheStrategy.sol:105",
+          "src/TrancheController.sol:447",
+          "src/TrancheController.sol:455"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "access_control",
+        "score": -1,
+        "evidence": "Access control partially mitigates the sequence but does not invalidate it under the DA privilege rule. settle() requires KEEPER_ROLE or governance through isAuthorized(), and realizeExcess() can only be called by a registered tranche. Those checks prevent an arbitrary attacker from forcing settlement/report, but the harmful composition uses an honest authorized settlement followed by an ordinary user deposit while the tranche admits deposits and has Hook headroom.",
+        "code_references": [
+          "src/TrancheController.sol:482",
+          "src/periphery/Authorized.sol:28",
+          "src/periphery/Authorized.sol:29",
+          "src/periphery/Authorizer.sol:76",
+          "src/TrancheController.sol:86",
+          "src/TrancheController.sol:87",
+          "src/TrancheController.sol:447",
+          "src/TrancheController.sol:391",
+          "src/TrancheStrategy.sol:136",
+          "src/interfaces/ITrancheStrategy.sol:8"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The source comments intentionally document that pendingExcess is excluded from live NAV until report and then moved into baselineAssets. That makes the behavior known, but not safe by design: the same code path prices tranche assets from liveAssets before report and later realizes the staged excess into baselineAssets for the current tranche supply. This is a risky accounting tradeoff with security impact, not a documented no-impact behavior.",
+        "code_references": [
+          "src/TrancheController.sol:30",
+          "src/TrancheController.sol:31",
+          "src/TrancheController.sol:67",
+          "src/TrancheController.sol:70",
+          "src/TrancheController.sol:471",
+          "src/TrancheController.sol:472",
+          "src/TrancheStrategy.sol:101",
+          "src/TrancheStrategy.sol:106"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": 1,
+        "evidence": "When pendingExcess is material and deposit limits have headroom, the economics remain positive. settle() computes a profit share from excessShareBps and adds it to pendingExcess, while liveAssets() continues to return only _liveAssetsView(). A late deposit increases baselineAssets by the attacker's principal, and the later report moves the pre-existing pendingExcess into baselineAssets. Rate limits, aggregate caps, keeper timing, and profit unlock delay constrain size and timing, but they do not make the value transfer negative under the concrete conditions in the finding.",
+        "code_references": [
+          "src/TrancheController.sol:511",
+          "src/TrancheController.sol:513",
+          "src/TrancheController.sol:316",
+          "src/TrancheController.sol:319",
+          "src/TrancheController.sol:593",
+          "src/TrancheController.sol:597",
+          "src/TrancheController.sol:391",
+          "src/TrancheController.sol:397",
+          "src/TrancheController.sol:451",
+          "src/TrancheController.sol:455",
+          "src/Hook.sol:277",
+          "src/Hook.sol:283"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "The source arithmetic supports the attack checkpoint's numeric example. With 100 baseline assets and 100 shares, a profitable settle can add 100 to pendingExcess for a 10000 bps tranche, while liveAssets still returns baseline/live accrual without pendingExcess. A late 100 asset deposit is therefore priced against the old live NAV and adds 100 to baselineAssets. report() then calls realizeExcess(), clears the 100 pendingExcess, and adds it to baselineAssets, leaving 300 baseline assets over the now-current 200 shares. The late depositor's 100 shares therefore own roughly 150 assets after unlock, including 50 of pre-deposit profit.",
+        "code_references": [
+          "src/TrancheController.sol:491",
+          "src/TrancheController.sol:511",
+          "src/TrancheController.sol:513",
+          "src/TrancheController.sol:593",
+          "src/TrancheController.sol:597",
+          "src/TrancheStrategy.sol:97",
+          "src/TrancheController.sol:391",
+          "src/TrancheController.sol:397",
+          "src/TrancheStrategy.sol:101",
+          "src/TrancheStrategy.sol:105",
+          "src/TrancheController.sol:451",
+          "src/TrancheController.sol:455"
+        ],
+        "attack_da_disagreement": null
+      }
+    ],
+    "da_reasoning": "The negation attempt found only partial mitigations: atomic batch reporting is optional, access control requires honest keeper sequencing but does not make the state unreachable, and Hook limits bound rather than reprice the deposit. The verify DA score matches ATTACK at 0, so the finding remains sustained."
+  },
+  "da_chain_summary": {
+    "attack_da_verdict": "sustained",
+    "verify_da_verdict": "sustained",
+    "conflict": false,
+    "resolution": "ATTACK and VERIFY independently converge on sustained. No concrete full guard was found; the strongest counterarguments are partial operational/configuration mitigations."
+  },
+  "refutation_attempts": [
+    {
+      "claim": "Keeper.settleAndReport() atomically settles and reports every tranche, so no user can deposit between settlement and excess realization.",
+      "evidence": "Keeper.settleAndReport() does call CONTROLLER.settle() and then reports all tranches, but TrancheController.settle() is also an external isAuthorized(KEEPER_ROLE) function. The helper is not the only production entrypoint.",
+      "result": "refuted"
+    },
+    {
+      "claim": "Hook aggregate deposit caps count the staged pendingExcess and therefore remove late-deposit headroom.",
+      "evidence": "Hook._vaultDepositLimit() subtracts IVault(_target).totalAssets() from depositLimits[_target]. For a tranche, TrancheStrategy._strategyTotalAssets() returns CONTROLLER.liveAssets(address(this)), and TrancheController.liveAssets() delegates to _liveAssetsView() without pendingExcess.",
+      "result": "refuted"
+    },
+    {
+      "claim": "Keeper access control makes the attack privileged and therefore out of scope.",
+      "evidence": "settle() is keeper/governance authorized and realizeExcess() is onlyTranche, but the attack does not require a malicious privileged caller. It requires an honest authorized settlement before report plus an unprivileged deposit while the tranche accepts deposits.",
+      "result": "survived"
+    },
+    {
+      "claim": "Because pendingExcess is included in totalClaims(), settlement accounting already preserves economic ownership.",
+      "evidence": "totalClaims() includes pendingExcess for PnL accounting, but liveAssets() and _strategyTotalAssets() exclude it for tranche NAV before report. realizeExcess() later moves the full pendingExcess into baselineAssets for the then-current supply.",
+      "result": "refuted"
+    },
+    {
+      "claim": "Rate limits and aggregate limits make the exploit economically infeasible.",
+      "evidence": "Hook limits can reduce the maximum late deposit and can be configured to zero, but when configured with headroom they only bound amount. The profit capture scales with pendingExcess and attacker deposit size, so these limits are partial mitigations rather than a full economic negation.",
+      "result": "survived"
+    }
+  ],
+  "contrastive_precedent": {
+    "confirmed_match": null,
+    "disputed_match": null,
+    "differentiator": "No search_findings tool was available in this worker, and no external precedent was used. Source-only contrast: this is not a direct first-depositor donation case; it is a staged-profit ownership gap where an optional atomic keeper helper mitigates but does not enforce the report ordering."
+  },
+  "confidence": 0.86,
+  "summary": "HS-AD-002 is confirmed by the skeptic pass. Fresh DA over current src production code found no categorical blocker to a late deposit being priced before pendingExcess is realized and then sharing the later realization; all negation attempts reduce to configuration, keeper-operation, or size constraints."
+}

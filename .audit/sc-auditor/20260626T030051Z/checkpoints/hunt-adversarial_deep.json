@@ -1,0 +1,162 @@
+[
+  {
+    "id": "HS-AD-001",
+    "lane": "adversarial_deep",
+    "title": "Blocked loss settlement extends a stale withdrawal window that lets at-risk tranches exit before the waterfall",
+    "priority": "high",
+    "affected_files": [
+      "src/TrancheController.sol",
+      "src/Hook.sol",
+      "src/LockedTrancheStrategy.sol"
+    ],
+    "affected_functions": [
+      "TrancheController.settle()",
+      "TrancheController._drawReserveToMain(uint256)",
+      "TrancheController.withdrawFromTranche(uint256)",
+      "TrancheController.vaultMaxWithdraw()",
+      "Hook.withdrawCap(address)",
+      "LockedTrancheStrategy.availableWithdrawLimit(address)"
+    ],
+    "related_invariants": [
+      "INV-005",
+      "INV-007",
+      "INV-010",
+      "INV-011",
+      "INV-012"
+    ],
+    "evidence": [
+      {
+        "source": "hotspot_combination:HS-AE-001+HS-CB-002+HS-TOS-002+ED-003",
+        "detail": "HS-AE-001 identifies exits before settlement, HS-CB-002 identifies loss settlement blocked before tranche loss state is finalized, HS-TOS-002 identifies reserve-vault liquidity semantics as underconstrained, and ED-003 identifies withdraw caps based on vault deliverability rather than the caller's eventual loss bound. In combination, a failed loss settlement can keep stale tranche baselines live long enough for a holder to redeem through the normal withdrawal cap.",
+        "confidence": "high"
+      },
+      {
+        "source": "system_map:external_call_sites+state_write_sites",
+        "detail": "The map marks TrancheController._drawReserveToMain(uint256) reserveVault.maxRedeem/previewWithdraw/redeem calls as before state update, while TrancheController.settle() later writes tranches[].pendingExcess, tranches[].baselineAssets, and tranches[].frozen. Code lines 523-559 draw reserve before applying junior-first tranche losses.",
+        "confidence": "high"
+      },
+      {
+        "source": "code:src/TrancheController.sol",
+        "detail": "TrancheController.withdrawFromTranche(uint256) lines 413-437 accrues and debits only msg.sender's baselineAssets, then redeems from VAULT and transfers received assets. It does not force settle(), does not consult trancheCoverage(), and does not account for pending system losses before allowing the registered tranche to source funds.",
+        "confidence": "high"
+      },
+      {
+        "source": "code:src/Hook.sol",
+        "detail": "Hook.withdrawCap(address) lines 183-190 returns min(withdrawRateLimit, CONTROLLER.vaultMaxWithdraw()). CONTROLLER.vaultMaxWithdraw() lines 333-336 is based on VAULT.maxRedeem/convertToAssets for the controller, not on the withdrawing tranche's post-loss coverage.",
+        "confidence": "high"
+      },
+      {
+        "source": "semantic_tension:preserves_invariant",
+        "detail": "The intended safety argument is that withdrawals debit the caller's own baseline before external redemption, Hook bounds withdrawals by immediately deliverable main-vault liquidity, and settlement later applies reserve-first then junior-first losses.",
+        "confidence": "medium"
+      },
+      {
+        "source": "semantic_tension:enables_exploit",
+        "detail": "The exploitable composition is that the loss waterfall is not a precondition to withdrawal. If reserve-vault or main-vault calls make settle() revert before loss writes, the deliverability cap can remain positive while stale junior or equity baselines are still redeemable, shifting the eventual loss to remaining holders.",
+        "confidence": "high"
+      },
+      {
+        "source": "static:slither",
+        "detail": "Slither reports reentrancy-no-eth and reentrancy-events on TrancheController.settle() because _drawReserveToMain performs reserveVault.redeem and VAULT.deposit before later writes to tranche pendingExcess, baselineAssets, and frozen state.",
+        "confidence": "medium"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. Starting position: attacker holds shares in the most junior or equity tranche, with any required LockedTrancheStrategy cooldown already matured; the main Yearn vault has suffered a loss or reserve draw is required.",
+      "2. A keeper or governance attempts loss settlement, but reserveVault.maxRedeem/previewWithdraw/redeem or the follow-on VAULT.deposit path in _drawReserveToMain reverts or returns insufficient assets before tranche loss accounting is written.",
+      "3. Because settle() reverted, tranches[].baselineAssets, tranches[].pendingExcess, and tranches[].frozen still reflect the pre-loss state even though backingAssets would no longer cover the full junior claim after a successful settlement.",
+      "4. The attacker redeems or withdraws from the junior/equity tranche during this stale window. Hook.withdrawCap only checks the tranche withdraw bucket and CONTROLLER.vaultMaxWithdraw(), so a positive main-vault redeem capacity is enough to pass the cap.",
+      "5. TrancheController.withdrawFromTranche() debits the attacker's tranche baseline and transfers whatever the main vault delivers, without first simulating the loss waterfall or checking trancheCoverage().",
+      "6. When reserve/vault liveness is restored and settle() eventually succeeds, the already-withdrawn attacker no longer bears the junior-first loss; remaining tranche holders absorb the loss that should have been assigned before the exit.",
+      "7. Amplification: the same stale window can be repeated across all matured locked holders or across consecutive failed keeper attempts, and the extractable amount is bounded by vaultMaxWithdraw rather than by the at-risk tranche's post-settlement coverage."
+    ],
+    "root_cause_hypothesis": "Loss assignment is a separate, keeper-gated state transition whose external reserve/main-vault calls can fail before local tranche loss state is committed, while the withdrawal path independently relies on main-vault deliverability and stale tranche baselines instead of requiring up-to-date waterfall coverage."
+  },
+  {
+    "id": "HS-AD-002",
+    "lane": "adversarial_deep",
+    "title": "Report-liveness gaps let new deposits capture staged and repeatedly reallocated pendingExcess",
+    "priority": "high",
+    "affected_files": [
+      "src/TrancheController.sol",
+      "src/TrancheStrategy.sol",
+      "src/Hook.sol",
+      "src/periphery/Keeper.sol"
+    ],
+    "affected_functions": [
+      "TrancheController.settle()",
+      "TrancheController.totalClaims()",
+      "TrancheController.liveAssets(address)",
+      "TrancheController.realizeExcess()",
+      "TrancheStrategy._strategyTotalAssets()",
+      "TrancheStrategy._harvestAndReport()",
+      "TrancheStrategy.availableDepositLimit(address)",
+      "Hook.depositCap(address)",
+      "Keeper.settleAndReport()"
+    ],
+    "related_invariants": [
+      "INV-003",
+      "INV-004",
+      "INV-006",
+      "INV-008",
+      "INV-009"
+    ],
+    "evidence": [
+      {
+        "source": "hotspot_combination:ED-001+HS-AE-002+HS-CB-004",
+        "detail": "ED-001 identifies the settlement-to-report window where pendingExcess is outside tranche NAV, HS-AE-002 identifies repeated settlement reallocating unassigned residual profit into pendingExcess, and HS-CB-004 identifies that Keeper.settleAndReport() is an all-or-nothing loop over tranche reports. Together they create a multi-step path where report realization is delayed while new shares can enter against NAV that excludes staged profit.",
+        "confidence": "high"
+      },
+      {
+        "source": "code:src/TrancheController.sol",
+        "detail": "TrancheController.settle() lines 497-518 records each tranche's excessShareBps share as pendingExcess and explicitly leaves any remainder in the main vault. totalClaims() lines 352-357 includes pendingExcess in later PnL calculations, allowing later settles to consume the same residual remainder progressively.",
+        "confidence": "high"
+      },
+      {
+        "source": "code:src/TrancheStrategy.sol",
+        "detail": "TrancheStrategy._strategyTotalAssets() lines 97-99 returns CONTROLLER.liveAssets(address(this)), while _harvestAndReport() lines 101-106 calls CONTROLLER.realizeExcess() only during report. New deposits before report are priced against liveAssets, not pendingExcess.",
+        "confidence": "high"
+      },
+      {
+        "source": "code:src/TrancheController.sol",
+        "detail": "liveAssets(address) lines 316-320 returns _liveAssetsView(tranche), and _liveAssetsView lines 592-598 uses baselineAssets plus target accrual but does not include pendingExcess. realizeExcess() lines 447-458 later moves the whole tranche-level pendingExcess into baselineAssets for current share holders.",
+        "confidence": "high"
+      },
+      {
+        "source": "code:src/Hook.sol",
+        "detail": "TrancheStrategy.availableDepositLimit() calls Hook.depositCap(), and Hook.depositCap() lines 176-180 uses _vaultDepositLimit() for both the tranche and main vault. _vaultDepositLimit() lines 298-302 reads IVault(_target).totalAssets(), so the deposit cap follows the same totalAssets view that excludes pendingExcess before report.",
+        "confidence": "medium"
+      },
+      {
+        "source": "code:src/periphery/Keeper.sol",
+        "detail": "Keeper.settleAndReport() lines 19-29 settles once and then calls report() on every tranche in a single loop. A revert in any registered tranche report reverts the batch path, creating operational pressure to run standalone TrancheController.settle() or to leave pendingExcess unrealized until the failing report path is fixed.",
+        "confidence": "medium"
+      },
+      {
+        "source": "semantic_tension:preserves_invariant",
+        "detail": "The intended invariant is that pendingExcess is included in totalClaims, excluded from live NAV only until report, and then realized by the tranche strategy so Yearn's profit-locking semantics smooth the chunky settlement profit.",
+        "confidence": "medium"
+      },
+      {
+        "source": "semantic_tension:enables_exploit",
+        "detail": "The exploitable composition is that pendingExcess is tranche-level accounting, not per-share accounting. Any shares minted after settle() but before realizeExcess() can participate in already-staged pendingExcess once report succeeds; repeated settles can grow that staged amount by reallocating residual main-vault profit.",
+        "confidence": "high"
+      },
+      {
+        "source": "static:slither",
+        "detail": "Slither reports calls-loop on Keeper.settleAndReport() because ITrancheStrategy.report() is called inside a loop, corroborating the report-liveness leg of the combination.",
+        "confidence": "medium"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. Starting position: attacker has underlying assets and no privileged permissions; the main vault has accrued profit, and at least one tranche report path is temporarily unavailable or keepers use TrancheController.settle() without immediately realizing every tranche's pendingExcess.",
+      "2. A keeper-authorized settlement runs. settle() records profit into tranches[].pendingExcess according to excessShareBps, while any unallocated remainder stays in the main vault and pendingExcess remains excluded from each tranche's liveAssets.",
+      "3. Before the affected tranche report calls realizeExcess(), the attacker deposits into that tranche. The share mint and Hook deposit cap are based on totalAssets/liveAssets that exclude pendingExcess, so the attacker receives shares without paying for the already-staged tranche-level profit.",
+      "4. If excessShareBps sums to less than MAX_BPS, a later standalone settlement can treat the residual main-vault profit as new pnl and add more pendingExcess, further increasing the tranche-level amount that new shares will share when realized.",
+      "5. Once report liveness is restored or a keeper successfully reports the tranche, TrancheStrategy._harvestAndReport() calls realizeExcess(), moving the entire pendingExcess balance into baselineAssets and lifting totalAssets for all current shares, including the attacker's newly minted shares.",
+      "6. The attacker withdraws or redeems after realization, capturing a pro-rata share of profit that economically accrued before their deposit.",
+      "7. Amplification: the attacker can scale the deposit immediately before report and benefits from both the original staged pendingExcess and any repeated-settlement residual reallocation, turning a timing gap into a share-price dilution attack against pre-existing tranche holders."
+    ],
+    "root_cause_hypothesis": "pendingExcess is intentionally hidden from live tranche NAV until report but is not snapshotted to the pre-settlement share supply, and liveness gaps between settlement and report let new deposits buy into old staged profit that later becomes baselineAssets for all current shares."
+  }
+]

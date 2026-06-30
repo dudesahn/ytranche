@@ -1,0 +1,144 @@
+{
+  "skeptic_verdict": "confirmed",
+  "da_verify": {
+    "da_phase": "verify",
+    "da_verdict": "sustained",
+    "da_total_score": -1,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": 0,
+        "evidence": "No complete guard proves that the controller received exactly the caller-supplied amount before the exact downstream deposit. setReserveVault only checks reserveVault.asset() equals ASSET and old reserve shares are empty, while fundReserve requires only _amount > 0 and then uses the same _amount for safeTransferFrom, forceApprove, and reserveVault.deposit. depositFromTranche likewise credits baselineAssets by _amount and deposits _amount after safeTransferFrom. Adjacent withdrawal/reserve-draw code uses balanceBefore/received accounting, showing no equivalent receipt-delta guard exists on these deposit paths.",
+        "code_references": [
+          "src/TrancheController.sol:220",
+          "src/TrancheController.sol:222",
+          "src/TrancheController.sol:225",
+          "src/TrancheController.sol:271",
+          "src/TrancheController.sol:272",
+          "src/TrancheController.sol:273",
+          "src/TrancheController.sol:274",
+          "src/TrancheController.sol:275",
+          "src/TrancheController.sol:391",
+          "src/TrancheController.sol:397",
+          "src/TrancheController.sol:400",
+          "src/TrancheController.sol:401",
+          "src/TrancheController.sol:432",
+          "src/TrancheController.sol:434",
+          "src/TrancheController.sol:577",
+          "src/TrancheController.sol:579"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "Search of the affected controller and tranche routing paths found no nonReentrant-style guard. Reentrancy is not required for the exact-amount token-integration issue, and the checks-effects-interactions ordering does not establish that actual received assets equal _amount.",
+        "code_references": [
+          "src/TrancheController.sol:271",
+          "src/TrancheController.sol:273",
+          "src/TrancheController.sol:275",
+          "src/TrancheController.sol:391",
+          "src/TrancheController.sol:397",
+          "src/TrancheController.sol:400",
+          "src/TrancheController.sol:401"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "access_control",
+        "score": -1,
+        "evidence": "depositFromTranche is protected by onlyTranche, and TrancheStrategy routes user deposits to it through _deployFunds after pre-approving the controller. That reduces who can directly call the tranche path. However fundReserve has no authorization modifier and is documented as callable by anyone, so access control does not block the reserve-funding witness.",
+        "code_references": [
+          "src/TrancheController.sol:86",
+          "src/TrancheController.sol:87",
+          "src/TrancheController.sol:270",
+          "src/TrancheController.sol:271",
+          "src/TrancheController.sol:391",
+          "src/TrancheStrategy.sol:68",
+          "src/TrancheStrategy.sol:69",
+          "src/TrancheStrategy.sol:89",
+          "src/TrancheStrategy.sol:90"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "Current docs describe ytranche as a generic layer sharing one underlying Yearn V3 vault and an optional same-asset ERC4626 reserve. IReserveVault describes a same-asset, low-risk, synchronously redeemable 4626-style vault, but neither the production code nor README explicitly excludes fee-on-transfer, rebasing, or balance-changing ASSET behavior. This is therefore not documented safe-by-design behavior.",
+        "code_references": [
+          "README.md:3",
+          "README.md:5",
+          "README.md:23",
+          "README.md:56",
+          "README.md:58",
+          "README.md:84",
+          "src/interfaces/IReserveVault.sol:4",
+          "src/interfaces/IReserveVault.sol:8",
+          "src/TrancheController.sol:113",
+          "src/TrancheController.sol:115"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": -1,
+        "evidence": "The value-consuming case requires a configured nonstandard ASSET and enough loose ASSET already held by the controller; absent loose balance, the exact downstream deposit reverts atomically. The public fundReserve path also credits reserve vault shares to the controller rather than giving the funder a direct claim. These constraints reduce impact to a low-severity integration DoS or loose-balance consumption/reclassification rather than direct attacker profit, but they do not make the path impossible.",
+        "code_references": [
+          "src/TrancheController.sol:271",
+          "src/TrancheController.sol:273",
+          "src/TrancheController.sol:274",
+          "src/TrancheController.sol:275",
+          "src/TrancheController.sol:277",
+          "src/TrancheController.sol:339",
+          "src/TrancheController.sol:341"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "Concrete execution from current code: for fundReserve(100) with a token that delivers only 90 to the controller, line 273 can leave the controller with 90 newly received assets; lines 274-275 still approve and deposit 100. If the controller already has 10 loose assets, the reserve vault can pull 100 total and mint reserve shares to the controller; if it has no loose balance, the downstream exact deposit reverts. The same exact-amount pattern appears in depositFromTranche, which adds 100 to baselineAssets before receiving and depositing 100.",
+        "code_references": [
+          "src/TrancheController.sol:273",
+          "src/TrancheController.sol:274",
+          "src/TrancheController.sol:275",
+          "src/TrancheController.sol:397",
+          "src/TrancheController.sol:400",
+          "src/TrancheController.sol:401"
+        ],
+        "attack_da_disagreement": null
+      }
+    ],
+    "da_reasoning": "The skeptic pass found partial mitigations around access and economics, but no production-code guard that measures the actual ASSET delta before exact downstream deposits. Under the DA scoring rules, the finding remains sustained rather than invalidated."
+  },
+  "da_chain_summary": {
+    "attack_da_verdict": "sustained",
+    "verify_da_verdict": "sustained",
+    "conflict": false,
+    "resolution": "VERIFY independently agrees with ATTACK: partial access/economic mitigations lower impact but do not block the public fundReserve exact-amount path or the registered-tranche deposit path. ATTACK-DA therefore prevails without conflict."
+  },
+  "refutation_attempts": [
+    {
+      "claim": "The same-asset reserve-vault check prevents the token-integration failure.",
+      "evidence": "setReserveVault only checks IERC4626(_newReserveVault).asset() == ASSET and previous reserve shares are empty; it does not verify standard ERC20 transfer semantics or actual balance delta on funding.",
+      "result": "refuted"
+    },
+    {
+      "claim": "Access control blocks unprivileged exploitation.",
+      "evidence": "depositFromTranche is onlyTranche, but fundReserve is external with no authorization modifier and is documented as anyone-callable.",
+      "result": "refuted"
+    },
+    {
+      "claim": "The nonstandard-token and loose-balance requirements make the finding impossible.",
+      "evidence": "Those requirements materially reduce severity and profitability, but the exact code path still succeeds by consuming loose controller ASSET when it exists, or reverts when it does not.",
+      "result": "survived"
+    }
+  ],
+  "contrastive_precedent": {
+    "confirmed_match": null,
+    "disputed_match": null,
+    "differentiator": "No search_findings tool was available in this worker. The differentiator from false positives is that current production code contains no explicit unsupported-token rejection and no balance-delta receipt check on the affected deposit paths, while adjacent flows that need actual receipt accounting use balanceBefore/received."
+  },
+  "confidence": 0.84,
+  "summary": "Skeptic verification confirms HS-TOS-003 as a sustained low-severity token-integration finding. The negation attempt found no complete production-code mitigation; only the existing access-control and economic constraints degrade impact."
+}

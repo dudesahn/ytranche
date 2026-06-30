@@ -1,0 +1,196 @@
+[
+  {
+    "id": "HS-TOS-001",
+    "lane": "token_oracle_statefulness",
+    "title": "ERC4626 share-price reads directly drive settlement profit and loss accounting",
+    "priority": "medium",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_functions": [
+      "TrancheController.vaultAssets()",
+      "TrancheController.reserveAssets()",
+      "TrancheController.settle()"
+    ],
+    "related_invariants": [
+      "INV-005",
+      "INV-006",
+      "INV-007"
+    ],
+    "evidence": [
+      {
+        "source": "system_map:external_call_sites",
+        "detail": "The map records TrancheController.vaultAssets() calling VAULT.balanceOf and VAULT.convertToAssets, reserveAssets() calling reserveVault.balanceOf and reserveVault.convertToAssets, and settle() consuming vaultAssets / VAULT.convertToAssets before mutating tranche waterfall state.",
+        "confidence": "high"
+      },
+      {
+        "source": "code_analysis:src/TrancheController.sol:329-346",
+        "detail": "vaultAssets() and reserveAssets() value controller-held ERC4626 shares with convertToAssets(balanceOf(this)); backingAssets() sums those values without an independent sanity bound or smoothing window.",
+        "confidence": "high"
+      },
+      {
+        "source": "code_analysis:src/TrancheController.sol:494-527",
+        "detail": "settle() computes pnl from vaultAssets() minus totalClaim, then immediately records positive pnl as pendingExcess or draws reserve and pushes losses through the tranche waterfall.",
+        "confidence": "high"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. An external ERC4626 vault or its underlying strategy state reports a temporarily inflated or deflated convertToAssets value for controller-held shares.",
+      "2. A keeper calls settle() while the transient share-price state is visible.",
+      "3. The controller records the transient value as durable pendingExcess, unfreezes tranches, or absorbs losses against reserve/tranche claims.",
+      "4. When the ERC4626 value normalizes, tranche baselines and pendingExcess no longer match the actual backing available in the main vault and reserve.",
+      "5. Later reports or withdrawals realize the mis-accounting across tranche holders according to waterfall priority."
+    ],
+    "root_cause_hypothesis": "The controller treats ERC4626 convertToAssets outputs as a reliable oracle for settlement-critical PnL, with no freshness/manipulation bounds beyond trusting the external vault implementations."
+  },
+  {
+    "id": "HS-TOS-002",
+    "lane": "token_oracle_statefulness",
+    "title": "Reserve vault selection only enforces same asset, not synchronous ERC4626 liquidity semantics",
+    "priority": "medium",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_functions": [
+      "TrancheController.setReserveVault(address)",
+      "TrancheController.reserveAssets()",
+      "TrancheController._drawReserveToMain(uint256)",
+      "TrancheController.settle()"
+    ],
+    "related_invariants": [
+      "INV-005",
+      "INV-007",
+      "INV-011"
+    ],
+    "evidence": [
+      {
+        "source": "system_map:auth_surfaces",
+        "detail": "setReserveVault(address) is governance-authorized and writes reserveVault; the map identifies reserveVault as an optional same-asset ERC4626 reserve backing source.",
+        "confidence": "high"
+      },
+      {
+        "source": "code_analysis:src/TrancheController.sol:220-227",
+        "detail": "setReserveVault() only checks IERC4626(_newReserveVault).asset() == ASSET and that the previous reserveVault balance is zero before accepting the new reserve vault.",
+        "confidence": "high"
+      },
+      {
+        "source": "code_analysis:src/TrancheController.sol:525-584",
+        "detail": "On loss settlement, reserveAssets() determines the intended reserve draw, while _drawReserveToMain() uses maxRedeem/previewWithdraw/redeem and only subtracts the actual received amount from loss.",
+        "confidence": "high"
+      },
+      {
+        "source": "hard_negative_handling",
+        "detail": "Partial specific-token/vault-set negative: reserveVault is governance-selected and same-asset, but the code does not prove the selected ERC4626 has no withdrawal fees, cooldowns, stale accounting, blacklist exposure, or rebasing-like share behavior.",
+        "confidence": "medium"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. Governance or deployment configuration selects a same-asset reserve ERC4626 whose convertToAssets, maxRedeem, previewWithdraw, or redeem behavior is stateful under stress.",
+      "2. The controller values reserve shares through reserveAssets() during settlement.",
+      "3. A loss settlement attempts to draw reserve backing into the main vault.",
+      "4. The reserve vault delivers less or reverts because same-asset ERC4626 compatibility did not imply immediate liquid redemption for the quoted assets.",
+      "5. The residual loss is pushed to junior and then senior tranche accounting earlier than operators expected from the reserve balance."
+    ],
+    "root_cause_hypothesis": "The reserve integration validates only asset identity, while settlement assumes the reserve ERC4626 price and liquidity functions are synchronous and reliable enough to backstop tranche losses."
+  },
+  {
+    "id": "HS-TOS-003",
+    "lane": "token_oracle_statefulness",
+    "title": "Exact-amount reserve funding assumes the underlying token transfers and deposits without fees or rebases",
+    "priority": "medium",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_functions": [
+      "TrancheController.fundReserve(uint256)",
+      "TrancheController.depositFromTranche(uint256)"
+    ],
+    "related_invariants": [
+      "INV-005",
+      "INV-007"
+    ],
+    "evidence": [
+      {
+        "source": "system_map:external_call_sites",
+        "detail": "The map records fundReserve(uint256) calling ASSET.safeTransferFrom, ASSET.forceApprove, and reserveVault.deposit, and depositFromTranche(uint256) calling ASSET.safeTransferFrom followed by VAULT.deposit.",
+        "confidence": "high"
+      },
+      {
+        "source": "code_analysis:src/TrancheController.sol:271-275",
+        "detail": "fundReserve() pulls _amount from the funder, approves exactly _amount to reserveVault, and calls reserveVault.deposit(_amount,address(this)) without measuring the controller's actual ASSET balance delta.",
+        "confidence": "high"
+      },
+      {
+        "source": "code_analysis:src/TrancheController.sol:391-401",
+        "detail": "depositFromTranche() increases tranche.baselineAssets by _amount before pulling ASSET and depositing exactly _amount into VAULT; fee-on-transfer behavior would make the received amount differ from the accounted amount unless downstream calls revert atomically.",
+        "confidence": "medium"
+      },
+      {
+        "source": "static_analysis:slither:reentrancy-events",
+        "detail": "Slither flagged fundReserve() as an external-call sequence around ASSET.safeTransferFrom, ASSET.forceApprove, and reserveVault.deposit; the detector is event-order oriented but confirms the relevant token/vault call chain.",
+        "confidence": "medium"
+      },
+      {
+        "source": "hard_negative_handling",
+        "detail": "Partial specific-token-set negative: ASSET is immutable per controller deployment, but current-run code/map do not establish that every deployed ASSET is non-fee-on-transfer, non-rebasing, and non-blacklistable.",
+        "confidence": "medium"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. A deployment uses an ASSET with fee-on-transfer, rebasing, blacklist, or other non-standard balance behavior, or the ASSET enters such a mode later.",
+      "2. A funder calls fundReserve(_amount) or a registered tranche routes a deposit through depositFromTranche(_amount).",
+      "3. The controller's actual balance delta is less than _amount, while the subsequent vault deposit is attempted for the original _amount.",
+      "4. If the controller has loose ASSET balance, the call path can consume existing assets to satisfy the exact deposit; otherwise it reverts and blocks reserve/tranche flows.",
+      "5. Reserve and tranche accounting can diverge from the economic amount contributed by the caller, or critical funding/deposit paths become unavailable for that token mode."
+    ],
+    "root_cause_hypothesis": "The asset-routing paths account and approve based on caller-supplied amounts instead of actual balance deltas, so correctness depends on standard ERC20 transfer semantics for the immutable ASSET."
+  },
+  {
+    "id": "HS-TOS-004",
+    "lane": "token_oracle_statefulness",
+    "title": "Persistent maximum approvals expose all held underlying to immutable external spenders",
+    "priority": "low",
+    "affected_files": [
+      "src/TrancheController.sol",
+      "src/TrancheStrategy.sol"
+    ],
+    "affected_functions": [
+      "TrancheController.constructor(address,address,address)",
+      "TrancheStrategy.constructor(address,string,address,address,address)"
+    ],
+    "related_invariants": [
+      "INV-007",
+      "INV-008"
+    ],
+    "evidence": [
+      {
+        "source": "code_analysis:src/TrancheController.sol:141-150",
+        "detail": "The controller constructor stores ASSET and VAULT immutables, then approves the main vault for type(uint256).max underlying once for all future deposits and reserve draws.",
+        "confidence": "high"
+      },
+      {
+        "source": "code_analysis:src/TrancheStrategy.sol:60-69",
+        "detail": "Each tranche strategy constructor stores the controller immutable, then approves the controller for type(uint256).max underlying during deployment.",
+        "confidence": "high"
+      },
+      {
+        "source": "system_map:value_flow_edges",
+        "detail": "The current-run value-flow map shows underlying moving from TrancheStrategy to TrancheController and from TrancheController to the main Yearn V3 VAULT through these spender relationships.",
+        "confidence": "high"
+      },
+      {
+        "source": "hard_negative_handling",
+        "detail": "Partial approval negative: the spender addresses are immutable in these contracts and appear to be intended protocol components, but the approvals are unlimited and no revocation path exists if an approved external spender later becomes unsafe.",
+        "confidence": "medium"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. The main vault spender, or a future implementation/path reachable through it, becomes able to call transferFrom against the controller's ASSET allowance.",
+      "2. Because the controller approval is type(uint256).max, the spender can pull any ASSET balance temporarily held by the controller, including assets between reserve draws and deposits or accidental/token-hook balances.",
+      "3. Separately, the controller has type(uint256).max allowance from every tranche strategy, so any controller bug in onlyTranche routing or future behavior has full pull authority over strategy-held underlying.",
+      "4. The protocol has no in-code allowance revocation or per-operation approval bounding to reduce blast radius once deployed.",
+      "5. A compromised or semantically changed approved spender drains more than the intended per-operation amount."
+    ],
+    "root_cause_hypothesis": "The system optimizes for one-time approvals, leaving persistent unlimited ERC20 allowances to critical spenders and making the safety of held underlying depend on those external contracts remaining trustworthy forever."
+  }
+]

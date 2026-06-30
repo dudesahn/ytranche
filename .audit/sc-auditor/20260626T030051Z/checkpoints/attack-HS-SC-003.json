@@ -1,0 +1,188 @@
+{
+  "title": "Unchecked cooldown share downcast truncates enforced cooldown amount",
+  "severity": "LOW",
+  "confidence": "Likely",
+  "source": "manual",
+  "category": "semantic_consistency",
+  "affected_files": [
+    "src/LockedTrancheStrategy.sol"
+  ],
+  "affected_lines": {
+    "start": 156,
+    "end": 167
+  },
+  "description": "LockedTrancheStrategy.startCooldown accepts a uint256 share amount and only checks that the caller owns at least that many strategy shares. It then stores the amount as uint128 without a range check. For a caller with more than type(uint128).max shares, the cooldown record keeps only the low 128 bits while the event and call input represent the full amount. Later cooldown enforcement in availableWithdrawLimit, _postWithdrawHook, and _preTransferHook uses the truncated cooldown.shares value, so only the low 128 bits are treated as cooled. This is a cooldown policy/accounting mismatch rather than direct asset theft, because the caller must already own an extraordinary share balance and the truncated high bits are not withdrawable as matured cooldown shares.",
+  "evidence_sources": [
+    {
+      "type": "static_analysis",
+      "tool": "aderyn",
+      "detector_id": "unsafe-casting",
+      "detail": "Aderyn reports unsafe-casting at src/LockedTrancheStrategy.sol:167 for the uint256-to-uint128 cooldown shares cast."
+    },
+    {
+      "type": "static_analysis",
+      "tool": "manual_code_review",
+      "detail": "startCooldown stores uint128(_shares) after only checking _shares <= TokenizedStrategy.balanceOf(msg.sender); later availableWithdrawLimit and _preTransferHook enforce cooldown.shares."
+    },
+    {
+      "type": "static_analysis",
+      "tool": "foundry_poc",
+      "detail": "HS-SC-003 PoC shows a request for type(uint128).max + 2 shares stores and enforces only 1 cooled share."
+    }
+  ],
+  "exploit_sketch": {
+    "attacker": "Unprivileged locked-tranche holder with more than type(uint128).max strategy shares.",
+    "capabilities": [
+      "Acquire or mint a locked-tranche share balance above type(uint128).max under the protocol's normal uint256 share accounting.",
+      "Call startCooldown(uint256) with a value above the uint128 range.",
+      "Transfer unlocked shares through the normal ERC20 transfer surface."
+    ],
+    "preconditions": [
+      "cooldownDuration is nonzero and the strategy is not shutdown.",
+      "The caller holds more than type(uint128).max locked-tranche shares.",
+      "No external cap or asset supply property outside this contract prevents such a balance."
+    ],
+    "tx_sequence": [
+      "Acquire type(uint128).max + 2 locked-tranche shares.",
+      "Call startCooldown(type(uint128).max + 2).",
+      "Read getCooldownStatus(attacker) and observe stored shares == 1.",
+      "Transfer type(uint128).max + 1 shares away while only the stored 1 share remains transfer-restricted.",
+      "After cooldown maturity, observe availableWithdrawLimit(attacker) enforces only the 1 stored cooled share."
+    ],
+    "state_deltas": [
+      "TokenizedStrategy balances[attacker] increases to 340282366920938463463374607431768211457 shares during setup/acquisition.",
+      "cooldowns[attacker].shares is written as uint128(340282366920938463463374607431768211457), which equals 1.",
+      "Transfer moves 340282366920938463463374607431768211456 shares to another account because _preTransferHook treats only 1 share as cooled.",
+      "availableWithdrawLimit converts and returns assets for only 1 stored cooled share after the cooldown matures."
+    ],
+    "broken_invariant": "INV-012: cooled shares remain economically active, are transfer-restricted, and can withdraw only after cooldownEnd and before windowEnd.",
+    "numeric_example": "type(uint128).max is 340282366920938463463374607431768211455. A cooldown request for 340282366920938463463374607431768211457 stores uint128(requested) == 1, leaving 340282366920938463463374607431768211456 shares outside cooldown enforcement.",
+    "same_fix_test": "Add require(_shares <= type(uint128).max, \"cooldown shares too large\") or use SafeCast.toUint128(_shares) before writing UserCooldown.shares; the PoC should then revert at startCooldown for the oversized request."
+  },
+  "da_attack": {
+    "da_phase": "attack",
+    "da_verdict": "sustained",
+    "da_total_score": 0,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": 0,
+        "evidence": "startCooldown checks _shares > 0, cooldownDuration > 0, and _shares <= TokenizedStrategy.balanceOf(msg.sender), but it does not check _shares <= type(uint128).max before storing uint128(_shares).",
+        "code_references": [
+          "src/LockedTrancheStrategy.sol:156",
+          "src/LockedTrancheStrategy.sol:157",
+          "src/LockedTrancheStrategy.sol:158",
+          "src/LockedTrancheStrategy.sol:160",
+          "src/LockedTrancheStrategy.sol:161",
+          "src/LockedTrancheStrategy.sol:166",
+          "src/LockedTrancheStrategy.sol:167"
+        ]
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "The hotspot is a numeric truncation in startCooldown and later view/transfer-hook enforcement. BaseHooks calls _preTransferHook before delegatecalling transfer, but no reentrancy guard or mutex affects the uint256-to-uint128 narrowing.",
+        "code_references": [
+          "src/LockedTrancheStrategy.sol:166",
+          "src/LockedTrancheStrategy.sol:167",
+          "src/LockedTrancheStrategy.sol:214",
+          "src/LockedTrancheStrategy.sol:231",
+          "lib/tokenized-strategy-periphery/src/Bases/Hooks/BaseHooks.sol:87",
+          "lib/tokenized-strategy-periphery/src/Bases/Hooks/BaseHooks.sol:88",
+          "lib/tokenized-strategy-periphery/src/Bases/Hooks/BaseHooks.sol:89"
+        ]
+      },
+      {
+        "dimension": "access_control",
+        "score": 0,
+        "evidence": "startCooldown is external with no role modifier; ERC4626 deposit and ERC20 transfer are user-facing flows. The attack path only requires the caller to own enough strategy shares and operate while cooldownDuration is enabled.",
+        "code_references": [
+          "src/LockedTrancheStrategy.sol:156",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:518",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:552",
+          "lib/tokenized-strategy-periphery/src/Bases/Hooks/BaseHooks.sol:87"
+        ]
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The contract comments and interface describe startCooldown(shares) as recording the requested shares for the caller; no documentation says requests above uint128 are intentionally truncated or only partly enforced.",
+        "code_references": [
+          "src/LockedTrancheStrategy.sol:20",
+          "src/LockedTrancheStrategy.sol:21",
+          "src/LockedTrancheStrategy.sol:153",
+          "src/LockedTrancheStrategy.sol:154",
+          "src/interfaces/ITrancheStrategy.sol:26"
+        ]
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": -1,
+        "evidence": "The path requires the caller to hold more than type(uint128).max strategy shares. TokenizedStrategy uses uint256 balances and no uint128 supply cap, so this is not code-impossible, but it is a very high-balance edge case with no direct asset extraction shown.",
+        "code_references": [
+          "lib/tokenized-strategy/src/libraries/TokenizedStrategyLib.sol:20",
+          "lib/tokenized-strategy/src/libraries/TokenizedStrategyLib.sol:22",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:2163",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:2170",
+          "lib/tokenized-strategy/src/TokenizedStrategy.sol:2172"
+        ]
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "Foundry PoC deposited type(uint128).max + 2 shares, called startCooldown with that amount, observed getCooldownStatus returning 1 share, transferred the high bits, and observed availableWithdrawLimit enforcing only 1 cooled share after maturity.",
+        "code_references": [
+          ".sc-auditor-work/pocs/hs_sc_003/HS_SC_003_Truncation.t.sol:93",
+          ".sc-auditor-work/pocs/hs_sc_003/HS_SC_003_Truncation.t.sol:103",
+          ".sc-auditor-work/pocs/hs_sc_003/HS_SC_003_Truncation.t.sol:108",
+          ".sc-auditor-work/pocs/hs_sc_003/HS_SC_003_Truncation.t.sol:110",
+          ".sc-auditor-work/pocs/hs_sc_003/HS_SC_003_Truncation.t.sol:118"
+        ]
+      }
+    ],
+    "da_reasoning": "No single guard makes the truncation impossible, and the dry run confirms the stored/enforced cooldown amount is only the low 128 bits. Practical severity is reduced because the path requires more than type(uint128).max shares and does not demonstrate direct asset theft."
+  },
+  "da_mitigation": [
+    {
+      "check": "guards",
+      "score": 0,
+      "evidence": "Positive, cooldown-enabled, balance-bounded checks exist, but no uint128 range check exists."
+    },
+    {
+      "check": "reentrancy_protection",
+      "score": 0,
+      "evidence": "No reentrancy property affects the numeric downcast."
+    },
+    {
+      "check": "access_control",
+      "score": 0,
+      "evidence": "The relevant calls are user-facing and not role-gated."
+    },
+    {
+      "check": "by_design",
+      "score": 0,
+      "evidence": "No documentation states oversized cooldown requests are intentionally truncated."
+    },
+    {
+      "check": "economic_feasibility",
+      "score": -1,
+      "evidence": "Requires a share balance above type(uint128).max and no direct profit path was shown."
+    },
+    {
+      "check": "dry_run",
+      "score": 1,
+      "evidence": "Foundry PoC confirms the truncation and downstream enforcement mismatch."
+    }
+  ],
+  "status": "candidate",
+  "proof_type": "foundry_poc",
+  "independence_count": 2,
+  "benchmark_mode_visible": true,
+  "impact": "A high-supply holder can create a cooldown request/event for more than type(uint128).max shares while only the low 128 bits are stored and enforced. This can make cooldown status and transfer/withdraw enforcement diverge for oversized balances, but it does not by itself extract protocol assets and requires an extraordinary share balance.",
+  "remediation": "Range-check _shares before constructing UserCooldown or use OpenZeppelin SafeCast.toUint128(_shares). If uint128 storage is only a packing optimization, reject values above type(uint128).max rather than silently truncating them.",
+  "attack_scenario": "An unprivileged holder obtains 340282366920938463463374607431768211457 shares, calls startCooldown with that amount, and the strategy emits/accepts the full uint256 request while storing cooldowns[user].shares as 1. The holder can then transfer 340282366920938463463374607431768211456 shares because _preTransferHook treats only 1 share as cooled; after maturity, availableWithdrawLimit likewise enforces only the 1 stored share.",
+  "root_cause_key": "HS-SC-003:uint256-cooldown-request-to-uint128-storage",
+  "witness_path": "/Users/dudesahn/Documents/GitHub/codex/review/ytranche/.sc-auditor-work/pocs/hs_sc_003/HS_SC_003_Truncation.t.sol",
+  "solodit_references": [],
+  "verification_notes": "Proof command: forge test --root .sc-auditor-work/pocs/hs_sc_003 --match-test test_exploit_HS_SC_003_uint128TruncatesCooldownShares -vvv. Outcome: PASS, 1 test passed and 0 failed. Solodit contrastive searches for confirmed and disputed unsafe downcast/cooldown-share patterns returned empty result sets, so no Solodit precedent was added."
+}

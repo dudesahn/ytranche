@@ -1,0 +1,17 @@
+{"path":"script/Deploy.s.sol","area":"first-party-solidity-runtime"}
+{"path":"src/Hook.sol","area":"first-party-solidity-runtime"}
+{"path":"src/LockedTrancheStrategy.sol","area":"first-party-solidity-runtime"}
+{"path":"src/TrancheController.sol","area":"first-party-solidity-runtime"}
+{"path":"src/TrancheFactory.sol","area":"first-party-solidity-runtime"}
+{"path":"src/TrancheStrategy.sol","area":"first-party-solidity-runtime"}
+{"path":"src/interfaces/IHook.sol","area":"first-party-solidity-runtime"}
+{"path":"src/interfaces/IReserveVault.sol","area":"first-party-solidity-runtime"}
+{"path":"src/interfaces/ITrancheController.sol","area":"first-party-solidity-runtime"}
+{"path":"src/interfaces/ITrancheStrategy.sol","area":"first-party-solidity-runtime"}
+{"path":"src/libraries/VaultV3WithdrawLimit.sol","area":"first-party-solidity-runtime"}
+{"path":"src/periphery/Authorized.sol","area":"first-party-solidity-runtime"}
+{"path":"src/periphery/Authorizer.sol","area":"first-party-solidity-runtime"}
+{"path":"src/periphery/EmergencyAdmin.sol","area":"first-party-solidity-runtime"}
+{"path":"src/periphery/Keeper.sol","area":"first-party-solidity-runtime"}
+{"path":"src/periphery/Roles.sol","area":"first-party-solidity-runtime"}
+{"path":"src/periphery/interfaces/IAuthorizer.sol","area":"first-party-solidity-runtime"}

@@ -1,0 +1,190 @@
+{
+  "title": "Synchronous reserve and main-vault calls can block loss settlement before tranche losses commit",
+  "severity": "MEDIUM",
+  "confidence": "Likely",
+  "source": "manual",
+  "category": "design_tradeoff",
+  "affected_files": [
+    "src/TrancheController.sol"
+  ],
+  "affected_lines": {
+    "start": 523,
+    "end": 585
+  },
+  "description": "On the loss path, TrancheController.settle() computes the reserve draw and calls _drawReserveToMain() before it reduces tranche pendingExcess, baselineAssets, or frozen flags. _drawReserveToMain() synchronously calls the configured reserve vault and then the main vault. If any of reserveVault.maxRedeem, reserveVault.previewWithdraw, reserveVault.redeem, or VAULT.deposit reverts, the whole settlement reverts and the loss waterfall is not committed, leaving stale tranche loss state until the external dependency recovers or governance changes configuration.",
+  "evidence_sources": [
+    {
+      "type": "static_analysis",
+      "tool": "manual",
+      "detector_id": "HS-CB-002",
+      "detail": "settle() calls _drawReserveToMain() at src/TrancheController.sol:527 before the tranche loss writes at src/TrancheController.sol:540-558."
+    },
+    {
+      "type": "static_analysis",
+      "tool": "manual",
+      "detector_id": "HS-CB-002",
+      "detail": "_drawReserveToMain() performs reserveVault.maxRedeem, reserveVault.previewWithdraw, reserveVault.redeem, and VAULT.deposit at src/TrancheController.sol:575-584 without try/catch or a local fallback path."
+    },
+    {
+      "type": "static_analysis",
+      "tool": "slither",
+      "detector_id": "reentrancy-no-eth",
+      "detail": "The current-run hotspot reports Slither corroboration that settle has external reserve/main-vault calls before later tranche accounting writes."
+    }
+  ],
+  "exploit_sketch": {
+    "attacker": "An external dependency failure or actor able to put the configured reserve vault or main-vault deposit path into a reverting state; settlement itself is then triggered by an honest keeper.",
+    "capabilities": [
+      "Cause reserveVault.redeem or VAULT.deposit to revert, or rely on a configured vault entering such a state",
+      "Wait for an honest KEEPER_ROLE caller to execute TrancheController.settle()"
+    ],
+    "preconditions": [
+      "The controller is in a loss state where int256(vaultAssets()) - int256(totalClaim) is negative",
+      "reserveAssets() is nonzero so settle() enters _drawReserveToMain() before tranche loss accounting",
+      "The configured reserve vault or main vault reverts during the synchronous draw/deposit path"
+    ],
+    "tx_sequence": [
+      "External reserve/main-vault dependency enters a reverting state for redeem or deposit",
+      "An honest keeper calls TrancheController.settle()",
+      "settle() computes a loss and fromReserve > 0, then calls _drawReserveToMain(fromReserve)",
+      "_drawReserveToMain() reverts before settle() reaches the tranche loss loop",
+      "The transaction unwinds and tranche pendingExcess, baselineAssets, and frozen flags remain stale"
+    ],
+    "state_deltas": [
+      "Expected successful settlement: reserve assets decrease by the drawn amount and residual loss decreases the junior tranche baselineAssets and sets frozen = true",
+      "Reverting settlement: no reserve draw, no baselineAssets reduction, no pendingExcess reduction, no frozen flag, and no Settled event are committed"
+    ],
+    "broken_invariant": "INV-005: loss settlement is supposed to consume reserve assets first and then tranche claims from junior to senior, but a reverting reserve/main-vault call prevents the loss waterfall from committing at all.",
+    "numeric_example": "With totalClaim = 100, vaultAssets = 80, and reserveAssets = 10, settle() computes loss = 20 and fromReserve = 10. If reserveVault.redeem or VAULT.deposit reverts, baselineAssets stays 100 and frozen stays false; once the dependency stops reverting, the same settlement reduces baselineAssets to 90 and freezes the tranche.",
+    "same_fix_test": "Wrap the reserve draw/deposit path in an explicit settlement fallback or state machine so a failed reserve movement cannot indefinitely prevent loss accounting, and add a regression test where reserveVault.redeem or VAULT.deposit reverts but the chosen fallback still commits deterministic loss state."
+  },
+  "da_attack": {
+    "da_phase": "attack",
+    "da_verdict": "sustained",
+    "da_total_score": -1,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": 0,
+        "evidence": "settle() computes a positive reserve draw before entering the tranche loss-accounting loop, and _drawReserveToMain() performs maxRedeem, previewWithdraw, redeem, and main-vault deposit calls without try/catch or a local skip path.",
+        "code_references": [
+          "src/TrancheController.sol:523",
+          "src/TrancheController.sol:527",
+          "src/TrancheController.sol:540",
+          "src/TrancheController.sol:575",
+          "src/TrancheController.sol:578",
+          "src/TrancheController.sol:583"
+        ]
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "The affected path has no nonReentrant modifier or custom mutex; more importantly for this liveness hotspot, the reserve-vault and main-vault calls occur before the tranche loss writes that would reduce pendingExcess, baselineAssets, and set frozen.",
+        "code_references": [
+          "src/TrancheController.sol:482",
+          "src/TrancheController.sol:540",
+          "src/TrancheController.sol:548",
+          "src/TrancheController.sol:555",
+          "src/TrancheController.sol:574"
+        ]
+      },
+      {
+        "dimension": "access_control",
+        "score": -1,
+        "evidence": "settle() is restricted to KEEPER_ROLE or governance through isAuthorized, and the reserve vault is governance-set, but this only limits who triggers settlement/configuration; it does not prevent an honest keeper settlement from reverting when the configured external vault path reverts.",
+        "code_references": [
+          "src/TrancheController.sol:220",
+          "src/TrancheController.sol:482",
+          "src/periphery/Authorized.sol:27",
+          "src/periphery/Authorized.sol:29",
+          "src/periphery/Authorizer.sol:75",
+          "src/periphery/Authorizer.sol:77"
+        ]
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The reserve integration is documented as low-risk and synchronously redeemable, with async or delayed redemption disallowed, but TrancheController stores a generic IERC4626 reserveVault and setReserveVault only checks asset() equality and old reserve emptiness. The design therefore explicitly relies on external synchronous liveness rather than enforcing it locally.",
+        "code_references": [
+          "src/interfaces/IReserveVault.sol:4",
+          "src/interfaces/IReserveVault.sol:5",
+          "src/TrancheController.sol:6",
+          "src/TrancheController.sol:220",
+          "src/TrancheController.sol:222",
+          "src/TrancheController.sol:227"
+        ]
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": -1,
+        "evidence": "A direct unprivileged profit path is not established for this hotspot alone: the impact is settlement/loss-accounting liveness until the external dependency recovers or governance changes configuration. That is a partial economic mitigation but not a code guard against stale loss state.",
+        "code_references": [
+          "src/TrancheController.sol:482",
+          "src/TrancheController.sol:523",
+          "src/TrancheController.sol:527",
+          "src/TrancheController.sol:540",
+          "src/TrancheController.sol:548",
+          "src/TrancheController.sol:555"
+        ]
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "With totalClaim 100, vaultAssets 80, and reserveAssets 10, settle() computes loss 20 and fromReserve 10. If reserveVault.redeem or VAULT.deposit reverts inside _drawReserveToMain(), the transaction unwinds before baselineAssets is reduced to 90 or frozen is set true.",
+        "code_references": [
+          "src/TrancheController.sol:491",
+          "src/TrancheController.sol:495",
+          "src/TrancheController.sol:525",
+          "src/TrancheController.sol:527",
+          "src/TrancheController.sol:548",
+          "src/TrancheController.sol:555",
+          "src/TrancheController.sol:578",
+          "src/TrancheController.sol:583"
+        ]
+      }
+    ],
+    "da_reasoning": "No single guard makes the liveness failure impossible: access control and the documented synchronous-reserve assumption reduce likelihood, but the loss path still depends on external reserve/main-vault calls before committing tranche loss state. A concrete dry run sustains the hotspot as a candidate design-tradeoff/liveness issue rather than invalidating it."
+  },
+  "da_mitigation": [
+    {
+      "check": "guards",
+      "score": 0,
+      "evidence": "No try/catch, skip, or fallback surrounds the reserve draw before loss accounting."
+    },
+    {
+      "check": "reentrancy_protection",
+      "score": 0,
+      "evidence": "No nonReentrant/custom mutex is present and external calls precede the relevant loss-state writes."
+    },
+    {
+      "check": "access_control",
+      "score": -1,
+      "evidence": "Keeper/governance access limits who calls settle, but an honest keeper can still hit the reverting dependency."
+    },
+    {
+      "check": "by_design",
+      "score": 0,
+      "evidence": "The synchronous reserve assumption is documented, but not enforced beyond asset equality."
+    },
+    {
+      "check": "economic_feasibility",
+      "score": -1,
+      "evidence": "No direct standalone profit path was proven; impact is liveness and stale loss accounting."
+    },
+    {
+      "check": "dry_run",
+      "score": 1,
+      "evidence": "The 100 claim / 80 vault / 10 reserve dry run shows the revert prevents the expected baseline reduction and freeze."
+    }
+  ],
+  "status": "candidate",
+  "proof_type": "foundry_poc",
+  "independence_count": 2,
+  "benchmark_mode_visible": true,
+  "impact": "A reverting reserve-vault or main-vault path can indefinitely delay loss settlement, leaving stale tranche loss accounting and requiring dependency recovery or governance intervention before the junior-first waterfall can be applied. The standalone issue is primarily liveness/accounting freshness; it can become more severe when composed with exits that rely on stale pre-settlement tranche state.",
+  "remediation": "Decouple loss accounting from reserve movement failure. Options include an explicit reserve-draw failure branch that commits a deterministic fallback loss treatment, a staged settlement state machine that records loss before external movement and finalizes reserve recovery separately, or stronger governance/runtime validation that the configured reserve vault and main-vault path cannot revert during required synchronous settlement.",
+  "attack_scenario": "A configured reserve vault or main-vault deposit path reverts while the controller is undercollateralized. An honest keeper calls settle(). Because settle() tries to draw reserve assets before writing tranche losses, the external revert unwinds the whole transaction and the junior tranche baseline/frozen state remains as if the loss had not been settled.",
+  "root_cause_key": "TrancheController.settle.reserve-draw-before-loss-accounting",
+  "witness_path": ".sc-auditor-work/pocs/hs_cb_002/HS_CB_002.t.sol",
+  "verification_notes": "Foundry PoC passed: forge test --root .sc-auditor-work/pocs/hs_cb_002 --match-test test_exploit_HS_CB_002 -vvv. Two tests show reserveVault.redeem and VAULT.deposit reverts both leave baselineAssets at 100 ether and frozen false, while the same reserve scenario succeeds and reduces baselineAssets to 90 ether once the revert is cleared. Solodit contrastive searches for ERC4626 reserve settlement DoS and external-call-before-accounting settlement DoS returned no matching results."
+}

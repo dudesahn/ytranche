@@ -1,0 +1,721 @@
+[
+  {
+    "id": "ED-001",
+    "lane": "economic_differential",
+    "title": "Settlement-to-report gap lets deposits and exits act on NAV that excludes pendingExcess",
+    "priority": "high",
+    "affected_files": [
+      "src/TrancheController.sol",
+      "src/TrancheStrategy.sol",
+      "src/periphery/Keeper.sol"
+    ],
+    "affected_functions": [
+      "TrancheController.settle()",
+      "TrancheController.realizeExcess()",
+      "TrancheController.liveAssets(address)",
+      "TrancheStrategy._strategyTotalAssets()",
+      "TrancheStrategy._harvestAndReport()",
+      "Keeper.settleAndReport()",
+      "TrancheController.pendingExcess(address)",
+      "Hook._vaultDepositLimit(address)"
+    ],
+    "related_invariants": [
+      "INV-003",
+      "INV-004",
+      "INV-006"
+    ],
+    "evidence": [
+      {
+        "source": "src/TrancheController.sol:510-514",
+        "detail": "A profitable settle records each tranche share of surplus into pendingExcess rather than baselineAssets.",
+        "confidence": "high"
+      },
+      {
+        "source": "src/TrancheController.sol:316-320, src/TrancheController.sol:592-598",
+        "detail": "liveAssets, which backs tranche totalAssets, returns only baselineAssets plus target accrual and excludes pendingExcess.",
+        "confidence": "high"
+      },
+      {
+        "source": "src/TrancheStrategy.sol:97-106",
+        "detail": "_strategyTotalAssets() reads CONTROLLER.liveAssets(address(this)); pending excess is only moved into baseline during _harvestAndReport via CONTROLLER.realizeExcess().",
+        "confidence": "high"
+      },
+      {
+        "source": "src/periphery/Keeper.sol:19-25",
+        "detail": "The helper reports immediately after settle, but TrancheController.settle() is also independently callable by an authorized keeper, leaving a possible inter-transaction window if settlement is not batched with reports.",
+        "confidence": "medium"
+      },
+      {
+        "source": "dedupe:HS-AE-003+HS-SC-001",
+        "detail": "Accounting and semantic lanes independently identified the same pendingExcess staging window: exits and deposit-cap checks can observe liveAssets/totalAssets that exclude settlement-recorded pendingExcess until report realizes it.",
+        "confidence": "high"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. A keeper or integration calls TrancheController.settle(), recording profit as pendingExcess for one or more tranches.",
+      "2. Before the corresponding tranche report calls realizeExcess(), deposits, mints, withdrawals, or deposit-cap checks use totalAssets/liveAssets that exclude that pendingExcess.",
+      "3. New entrants can mint against stale NAV, existing holders can exit without receiving staged profit, or a tranche can be overfilled relative to a cap that was intended to include the staged claim.",
+      "4. The later report moves pendingExcess into baselineAssets and Yearn profit accounting for the post-gap shareholder set.",
+      "5. Value is redistributed according to who entered, exited, or remained during the non-atomic settle-to-report window."
+    ],
+    "root_cause_hypothesis": "The protocol stages settlement profit in pendingExcess outside live tranche NAV, while standalone settle() allows user flows and cap checks to run before report() realizes that staged value."
+  },
+  {
+    "id": "HS-AE-001",
+    "lane": "accounting_entitlement",
+    "title": "Pre-settlement withdrawals can bypass junior-first loss waterfall",
+    "priority": "high",
+    "affected_files": [
+      "src/TrancheController.sol",
+      "src/TrancheStrategy.sol",
+      "src/Hook.sol",
+      "src/LockedTrancheStrategy.sol"
+    ],
+    "affected_functions": [
+      "TrancheController.withdrawFromTranche(uint256)",
+      "TrancheController.settle()",
+      "TrancheController.trancheCoverage(address)",
+      "TrancheStrategy.availableWithdrawLimit(address)",
+      "LockedTrancheStrategy.availableWithdrawLimit(address)",
+      "Hook.withdrawCap(address)"
+    ],
+    "related_invariants": [
+      "INV-005",
+      "INV-007",
+      "INV-010"
+    ],
+    "evidence": [
+      {
+        "source": "system_map:protocol_invariants",
+        "detail": "INV-005 states loss settlement should consume reserve assets first, then tranche claims from junior to senior.",
+        "confidence": "high"
+      },
+      {
+        "source": "code_analysis:TrancheController.withdrawFromTranche",
+        "detail": "withdrawFromTranche accrues only the calling tranche, caps the request only to that tranche baselineAssets, debits baselineAssets, then redeems from the main vault; it does not call settle(), backingAssets(), totalClaims(), or trancheCoverage().",
+        "confidence": "high"
+      },
+      {
+        "source": "code_analysis:Hook.withdrawCap",
+        "detail": "The tranche withdrawal cap is min(rateLimitAvailable, CONTROLLER.vaultMaxWithdraw()), so all tranches share the same main-vault liquidity cap instead of a per-priority coverage cap.",
+        "confidence": "high"
+      },
+      {
+        "source": "hard_negative_check",
+        "detail": "No full hard-negative match: this is not consistent internal balance tracking, because the system exposes trancheCoverage() and a junior-first settlement invariant but the withdrawal path uses only live baseline and vault liquidity.",
+        "confidence": "medium"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. Main vault performance or target accrual makes backingAssets lower than total tranche claims before the keeper calls settle().",
+      "2. A junior or equity tranche holder withdraws or redeems before settlement.",
+      "3. Hook.withdrawCap only checks shared main-vault withdrawable liquidity and rate limits, not that tranche's post-waterfall coverage.",
+      "4. TrancheController.withdrawFromTranche debits the withdrawing tranche's baseline and transfers assets from the vault.",
+      "5. A later settle() applies the remaining shortfall to the still-present tranches, shifting losses away from the tranche that should have absorbed them first."
+    ],
+    "root_cause_hypothesis": "The withdrawal entitlement path does not force or simulate settlement before allowing exits, so tranche priority is only enforced during explicit settle() calls and not during user withdrawals."
+  },
+  {
+    "id": "HS-CB-001",
+    "lane": "callback_liveness",
+    "title": "Withdraw-limit hook can revert the whole withdrawal path on a single inactive or reverting strategy in the queue",
+    "priority": "high",
+    "affected_files": [
+      "src/Hook.sol",
+      "src/libraries/VaultV3WithdrawLimit.sol"
+    ],
+    "affected_functions": [
+      "Hook.available_withdraw_limit(address,uint256,address[])",
+      "VaultV3WithdrawLimit.maxWithdraw(IVault,address,uint256,address[])",
+      "VaultV3WithdrawLimit._strategyWithdrawLimit(IVault,address)",
+      "VaultV3WithdrawLimit._assessShareOfUnrealisedLosses(IVault,address,uint256,uint256)"
+    ],
+    "related_invariants": [
+      "INV-010"
+    ],
+    "evidence": [
+      {
+        "source": "code:src/Hook.sol:211-219",
+        "detail": "The main-vault withdraw hook returns the min of the rolling withdraw bucket and VaultV3WithdrawLimit.maxWithdraw using the calldata strategy queue, with no try/catch or fallback if the helper reverts.",
+        "confidence": "high"
+      },
+      {
+        "source": "code:src/libraries/VaultV3WithdrawLimit.sol:30-74",
+        "detail": "maxWithdraw loops over every strategy, requires each strategy to be active, and calls strategy maxRedeem, balanceOf, and convertToAssets. A single inactive or reverting strategy reverts the entire hook instead of being skipped.",
+        "confidence": "high"
+      },
+      {
+        "source": "static_analysis:aderyn:require-revert-in-loop",
+        "detail": "Aderyn flags a require/revert-in-loop candidate in VaultV3WithdrawLimit at line 30.",
+        "confidence": "medium"
+      },
+      {
+        "source": "system_map:external_call_sites",
+        "detail": "Hook.available_withdraw_limit calls VaultV3WithdrawLimit.maxWithdraw, which performs external calls to the vault and strategy contracts along the withdrawal availability path.",
+        "confidence": "high"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. A withdrawal path reaches the Yearn main-vault withdraw hook with a queue containing at least one inactive or reverting strategy.",
+      "2. Hook.available_withdraw_limit calls VaultV3WithdrawLimit.maxWithdraw with that queue.",
+      "3. The helper loop reaches the bad strategy and either reverts on the activation require or on an external strategy view call.",
+      "4. The hook reverts, causing the parent withdraw or redeem transaction to revert before assets can leave the vault.",
+      "5. Withdrawals using that queue remain blocked until the queue or strategy state is changed, with no local skip or graceful fallback in the hook."
+    ],
+    "root_cause_hypothesis": "The withdraw-limit hook mirrors the full vault withdrawal queue with mandatory per-strategy external calls and fail-closed loop semantics, so withdrawal liveness depends on every queued strategy responding successfully."
+  },
+  {
+    "id": "HS-CB-002",
+    "lane": "callback_liveness",
+    "title": "Loss settlement can be blocked by reserve-vault or main-vault calls before tranche loss state is finalized",
+    "priority": "high",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_functions": [
+      "TrancheController.settle()",
+      "TrancheController._drawReserveToMain(uint256)"
+    ],
+    "related_invariants": [
+      "INV-005",
+      "INV-007",
+      "INV-011"
+    ],
+    "evidence": [
+      {
+        "source": "code:src/TrancheController.sol:523-559",
+        "detail": "On the loss path, settle draws from the reserve before reducing tranche pendingExcess, baselineAssets, or frozen state. If the reserve draw reverts, no loss waterfall state is committed.",
+        "confidence": "high"
+      },
+      {
+        "source": "code:src/TrancheController.sol:574-585",
+        "detail": "_drawReserveToMain calls reserveVault.maxRedeem, reserveVault.previewWithdraw, reserveVault.redeem, and VAULT.deposit, and only clears reserveDepositInProgress after the main-vault deposit succeeds.",
+        "confidence": "high"
+      },
+      {
+        "source": "static_analysis:slither:reentrancy-no-eth",
+        "detail": "Slither flags TrancheController.settle because _drawReserveToMain performs external reserve and vault calls before later tranche accounting writes in the loss loop.",
+        "confidence": "medium"
+      },
+      {
+        "source": "system_map:external_call_sites",
+        "detail": "The map marks reserveVault.maxRedeem, reserveVault.previewWithdraw, and reserveVault.redeem in _drawReserveToMain as external calls before state updates.",
+        "confidence": "high"
+      },
+      {
+        "source": "hard_negative:trusted_callback_target",
+        "detail": "Partial match: reserveVault is governance-set and asset-checked, but it is mutable and the current code does not prove that the reserve vault or main vault is immutable, non-upgradeable, or non-reverting.",
+        "confidence": "medium",
+        "hard_negative_match": "trusted callback target (partial)"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. The system enters a loss state where settle computes fromReserve greater than zero.",
+      "2. A keeper calls TrancheController.settle.",
+      "3. _drawReserveToMain reaches a reserveVault or VAULT external call that reverts or triggers a reverting hook.",
+      "4. The whole settle transaction reverts before tranche pendingExcess, baselineAssets, and frozen flags are updated.",
+      "5. Keepers cannot apply the loss waterfall until the external dependency recovers or governance changes configuration."
+    ],
+    "root_cause_hypothesis": "The loss waterfall performs reserve and main-vault interactions before committing tranche loss accounting, so settlement liveness is coupled to external 4626/vault callback behavior with no local fallback path."
+  },
+  {
+    "id": "ED-003",
+    "lane": "economic_differential",
+    "title": "Tranche withdrawal cap uses loss-tolerant vault redemption capacity rather than the caller's loss bound",
+    "priority": "medium",
+    "affected_files": [
+      "src/Hook.sol",
+      "src/TrancheController.sol",
+      "src/TrancheStrategy.sol",
+      "src/libraries/VaultV3WithdrawLimit.sol"
+    ],
+    "affected_functions": [
+      "Hook.withdrawCap(address)",
+      "TrancheController.vaultMaxWithdraw()",
+      "TrancheController.withdrawFromTranche(uint256)",
+      "TrancheStrategy.availableWithdrawLimit(address)",
+      "VaultV3WithdrawLimit.maxWithdraw(IVault,address,uint256,address[])"
+    ],
+    "related_invariants": [
+      "INV-010"
+    ],
+    "evidence": [
+      {
+        "source": "src/Hook.sol:183-190",
+        "detail": "Tranche withdrawCap returns min(rateLimitAvailable, CONTROLLER.vaultMaxWithdraw()) and has no maxLoss or strategy queue input.",
+        "confidence": "high"
+      },
+      {
+        "source": "src/TrancheController.sol:333-336",
+        "detail": "vaultMaxWithdraw converts VAULT.maxRedeem(address(this)) to assets, using the main vault's default maxRedeem behavior rather than the direct-vault hook path with caller-supplied maxLoss.",
+        "confidence": "high"
+      },
+      {
+        "source": "src/TrancheController.sol:430-436",
+        "detail": "withdrawFromTranche redeems min(VAULT.maxRedeem, VAULT.previewWithdraw(_amount)) and transfers only the assets actually received, so any main-vault loss becomes a tranche withdrawal under-delivery.",
+        "confidence": "high"
+      },
+      {
+        "source": "src/libraries/VaultV3WithdrawLimit.sol:17-70",
+        "detail": "The main-vault direct withdrawal hook has a separate maxWithdraw implementation that accepts _maxLoss and a strategy queue; tranche withdrawals do not use this path.",
+        "confidence": "medium"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "Main-vault strategies contain unrealized loss or queue-dependent liquidity so loss-tolerant maxRedeem capacity exceeds what a tranche user with a low maxLoss can safely receive.",
+      "TrancheStrategy.availableWithdrawLimit exposes hook.withdrawCap as the asset cap because Hook.withdrawCap cannot account for the caller's maxLoss.",
+      "A user or integrator attempts withdrawal based on the advertised cap; the controller redeems from the main vault with loss-tolerant defaults and may receive less than requested.",
+      "The tranche TokenizedStrategy either reverts after detecting loss above maxLoss or, for high maxLoss callers, burns shares against a route whose economic cap was not matched to the caller's loss preference."
+    ],
+    "root_cause_hypothesis": "The tranche withdrawal limit is computed from controller-level loss-tolerant vault redeemability, while the eventual user-facing withdrawal semantics depend on the caller's tranche maxLoss after funds are freed."
+  },
+  {
+    "id": "HS-AE-002",
+    "lane": "accounting_entitlement",
+    "title": "Repeated settlement can reallocate unassigned excess profit into tranche pendingExcess",
+    "priority": "medium",
+    "affected_files": [
+      "src/TrancheController.sol",
+      "src/periphery/Keeper.sol"
+    ],
+    "affected_functions": [
+      "TrancheController.settle()",
+      "TrancheController.totalClaims()",
+      "TrancheController.realizeExcess()",
+      "Keeper.settleAndReport()"
+    ],
+    "related_invariants": [
+      "INV-002",
+      "INV-004",
+      "INV-006"
+    ],
+    "evidence": [
+      {
+        "source": "code_analysis:TrancheController.settle",
+        "detail": "On profit, settle() computes excess = vaultAssets() - totalClaim and adds (excess * tranche.excessShareBps) / MAX_BPS to each tranche pendingExcess.",
+        "confidence": "high"
+      },
+      {
+        "source": "code_analysis:TrancheController.settle",
+        "detail": "When total excessShareBps is below MAX_BPS, the remainder stays in the main vault; because totalClaim only increases by the allocated share, another settle() can treat the same remainder as fresh profit and allocate another slice.",
+        "confidence": "high"
+      },
+      {
+        "source": "static_analysis:slither",
+        "detail": "Slither flagged TrancheController.settle() as complex and highlighted accounting branches around loss == 0 and pendingExcess/baselineAssets writes.",
+        "confidence": "medium"
+      },
+      {
+        "source": "hard_negative_check",
+        "detail": "Partial internal-balance-tracking match: pendingExcess is intentionally internal and excluded from liveAssets until report, but there is no checkpoint preventing repeated allocation of the same unassigned vault surplus.",
+        "confidence": "medium"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. The configured sum of tranche excessShareBps is less than MAX_BPS, leaving some profit intentionally unassigned after a profitable settle().",
+      "2. An authorized keeper path calls TrancheController.settle() again before all tranche reports realize the first pendingExcess allocation.",
+      "3. The unassigned remainder is still in the main vault and appears again as positive pnl against totalClaim.",
+      "4. The second settle() allocates another percentage of that same remainder into pendingExcess.",
+      "5. Subsequent reports realize inflated tranche claims, moving value that was intended to remain unassigned into tranche share price."
+    ],
+    "root_cause_hypothesis": "settle() has no per-profit checkpoint or residual bucket, so unassigned excess remains indistinguishable from new profit on later settlement calls."
+  },
+  {
+    "id": "HS-CB-003",
+    "lane": "callback_liveness",
+    "title": "Locked tranche withdrawal callback executes before cooldown state is consumed",
+    "priority": "medium",
+    "affected_files": [
+      "src/LockedTrancheStrategy.sol",
+      "src/TrancheStrategy.sol",
+      "src/Hook.sol"
+    ],
+    "affected_functions": [
+      "LockedTrancheStrategy._postWithdrawHook(uint256,uint256,address,address,uint256)",
+      "TrancheStrategy._postWithdrawHook(uint256,uint256,address,address,uint256)",
+      "Hook.post_withdraw(address,address,address,uint256,uint256)"
+    ],
+    "related_invariants": [
+      "INV-010",
+      "INV-012"
+    ],
+    "evidence": [
+      {
+        "source": "code:src/LockedTrancheStrategy.sol:196-210",
+        "detail": "The locked strategy calls super._postWithdrawHook before deleting or decrementing cooldowns[_owner], leaving the cooldown bucket unchanged across the external hook call.",
+        "confidence": "high"
+      },
+      {
+        "source": "code:src/TrancheStrategy.sol:118-123",
+        "detail": "The inherited post-withdraw hook calls the mutable hook.post_withdraw target.",
+        "confidence": "high"
+      },
+      {
+        "source": "code:src/Hook.sol:249-259",
+        "detail": "Hook.post_withdraw fail-closes through _consume; any revert in the hook path reverts the parent withdrawal, and no alternate cooldown-consumption path exists in the locked strategy.",
+        "confidence": "high"
+      },
+      {
+        "source": "static_analysis:slither:reentrancy-benign",
+        "detail": "Slither flags LockedTrancheStrategy._postWithdrawHook because hook.post_withdraw is called before cooldowns[_owner] is deleted or decremented.",
+        "confidence": "medium"
+      },
+      {
+        "source": "system_map:external_call_sites",
+        "detail": "The map marks LockedTrancheStrategy._postWithdrawHook -> super._postWithdrawHook / hook.post_withdraw as an external call before state updates.",
+        "confidence": "high"
+      },
+      {
+        "source": "hard_negative:trusted_callback_target",
+        "detail": "Partial match: hook is governance-set rather than user-supplied, but TrancheStrategy.setHook can rotate it and the current code has no reentrancy guard, try/catch, or fallback if the hook path reverts.",
+        "confidence": "medium",
+        "hard_negative_match": "trusted callback target (partial)"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. A locked-tranche holder waits until their cooldown bucket is inside the withdrawal window.",
+      "2. The holder calls redeem or withdraw, reaching LockedTrancheStrategy._postWithdrawHook.",
+      "3. The strategy calls hook.post_withdraw before consuming cooldowns[_owner].",
+      "4. A reverting hook path, rate-limit edge case, or reentrant custom hook causes the parent withdrawal to revert or observes stale cooldown state.",
+      "5. The user cannot consume the cooled bucket through this path until the hook succeeds, and the window can expire while the dependency is failing."
+    ],
+    "root_cause_hypothesis": "Locked withdrawal liveness and cooldown accounting depend on a mutable external hook that is invoked before the local cooldown bucket is updated."
+  },
+  {
+    "id": "HS-SC-003",
+    "lane": "semantic_consistency",
+    "title": "Cooldown share amounts are accepted as uint256 but stored and enforced as uint128",
+    "priority": "medium",
+    "affected_files": [
+      "src/LockedTrancheStrategy.sol"
+    ],
+    "affected_functions": [
+      "LockedTrancheStrategy.startCooldown(uint256)",
+      "LockedTrancheStrategy.availableWithdrawLimit(address)",
+      "LockedTrancheStrategy._postWithdrawHook(uint256,uint256,address,address,uint256)",
+      "LockedTrancheStrategy._preTransferHook(address,address,uint256)"
+    ],
+    "related_invariants": [
+      "INV-012"
+    ],
+    "evidence": [
+      {
+        "source": "static_findings:aderyn",
+        "detail": "Aderyn reports an Unsafe Casting of integers category; the local anchor is LockedTrancheStrategy.startCooldown casting cooldownEnd, windowEnd, and shares down to uint64/uint128.",
+        "confidence": "medium"
+      },
+      {
+        "source": "code_analysis",
+        "detail": "startCooldown validates _shares > 0 and _shares <= TokenizedStrategy.balanceOf(msg.sender), then stores shares: uint128(_shares). The stored cooldown.shares is what availableWithdrawLimit, _postWithdrawHook, and _preTransferHook enforce.",
+        "confidence": "high"
+      },
+      {
+        "source": "system_map:audit_units",
+        "detail": "The startCooldown audit unit is tied to INV-012, which expects cooled shares to remain transfer-restricted and withdrawable only after cooldownEnd and before windowEnd.",
+        "confidence": "high"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. A holder in a high-supply or high-decimal tranche obtains more than type(uint128).max strategy shares.",
+      "2. The holder calls startCooldown with a uint256 share amount above the uint128 range.",
+      "3. The cooldown event reports the full amount, but cooldowns[user].shares stores only the truncated uint128 value.",
+      "4. availableWithdrawLimit and _preTransferHook enforce the truncated amount, leaving the high bits outside the cooldown accounting.",
+      "5. The holder can transfer or avoid cooldown treatment for shares that callers and events treated as cooled."
+    ],
+    "root_cause_hypothesis": "The public cooldown API and TokenizedStrategy share balances use uint256 share semantics, but the cooldown record narrows shares to uint128 without a range check or safe cast, creating a range-level semantic mismatch at the policy boundary."
+  },
+  {
+    "id": "HS-TOS-001",
+    "lane": "token_oracle_statefulness",
+    "title": "ERC4626 share-price reads directly drive settlement profit and loss accounting",
+    "priority": "medium",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_functions": [
+      "TrancheController.vaultAssets()",
+      "TrancheController.reserveAssets()",
+      "TrancheController.settle()"
+    ],
+    "related_invariants": [
+      "INV-005",
+      "INV-006",
+      "INV-007"
+    ],
+    "evidence": [
+      {
+        "source": "system_map:external_call_sites",
+        "detail": "The map records TrancheController.vaultAssets() calling VAULT.balanceOf and VAULT.convertToAssets, reserveAssets() calling reserveVault.balanceOf and reserveVault.convertToAssets, and settle() consuming vaultAssets / VAULT.convertToAssets before mutating tranche waterfall state.",
+        "confidence": "high"
+      },
+      {
+        "source": "code_analysis:src/TrancheController.sol:329-346",
+        "detail": "vaultAssets() and reserveAssets() value controller-held ERC4626 shares with convertToAssets(balanceOf(this)); backingAssets() sums those values without an independent sanity bound or smoothing window.",
+        "confidence": "high"
+      },
+      {
+        "source": "code_analysis:src/TrancheController.sol:494-527",
+        "detail": "settle() computes pnl from vaultAssets() minus totalClaim, then immediately records positive pnl as pendingExcess or draws reserve and pushes losses through the tranche waterfall.",
+        "confidence": "high"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. An external ERC4626 vault or its underlying strategy state reports a temporarily inflated or deflated convertToAssets value for controller-held shares.",
+      "2. A keeper calls settle() while the transient share-price state is visible.",
+      "3. The controller records the transient value as durable pendingExcess, unfreezes tranches, or absorbs losses against reserve/tranche claims.",
+      "4. When the ERC4626 value normalizes, tranche baselines and pendingExcess no longer match the actual backing available in the main vault and reserve.",
+      "5. Later reports or withdrawals realize the mis-accounting across tranche holders according to waterfall priority."
+    ],
+    "root_cause_hypothesis": "The controller treats ERC4626 convertToAssets outputs as a reliable oracle for settlement-critical PnL, with no freshness/manipulation bounds beyond trusting the external vault implementations."
+  },
+  {
+    "id": "HS-TOS-002",
+    "lane": "token_oracle_statefulness",
+    "title": "Reserve vault selection only enforces same asset, not synchronous ERC4626 liquidity semantics",
+    "priority": "medium",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_functions": [
+      "TrancheController.setReserveVault(address)",
+      "TrancheController.reserveAssets()",
+      "TrancheController._drawReserveToMain(uint256)",
+      "TrancheController.settle()"
+    ],
+    "related_invariants": [
+      "INV-005",
+      "INV-007",
+      "INV-011"
+    ],
+    "evidence": [
+      {
+        "source": "system_map:auth_surfaces",
+        "detail": "setReserveVault(address) is governance-authorized and writes reserveVault; the map identifies reserveVault as an optional same-asset ERC4626 reserve backing source.",
+        "confidence": "high"
+      },
+      {
+        "source": "code_analysis:src/TrancheController.sol:220-227",
+        "detail": "setReserveVault() only checks IERC4626(_newReserveVault).asset() == ASSET and that the previous reserveVault balance is zero before accepting the new reserve vault.",
+        "confidence": "high"
+      },
+      {
+        "source": "code_analysis:src/TrancheController.sol:525-584",
+        "detail": "On loss settlement, reserveAssets() determines the intended reserve draw, while _drawReserveToMain() uses maxRedeem/previewWithdraw/redeem and only subtracts the actual received amount from loss.",
+        "confidence": "high"
+      },
+      {
+        "source": "hard_negative_handling",
+        "detail": "Partial specific-token/vault-set negative: reserveVault is governance-selected and same-asset, but the code does not prove the selected ERC4626 has no withdrawal fees, cooldowns, stale accounting, blacklist exposure, or rebasing-like share behavior.",
+        "confidence": "medium"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. Governance or deployment configuration selects a same-asset reserve ERC4626 whose convertToAssets, maxRedeem, previewWithdraw, or redeem behavior is stateful under stress.",
+      "2. The controller values reserve shares through reserveAssets() during settlement.",
+      "3. A loss settlement attempts to draw reserve backing into the main vault.",
+      "4. The reserve vault delivers less or reverts because same-asset ERC4626 compatibility did not imply immediate liquid redemption for the quoted assets.",
+      "5. The residual loss is pushed to junior and then senior tranche accounting earlier than operators expected from the reserve balance."
+    ],
+    "root_cause_hypothesis": "The reserve integration validates only asset identity, while settlement assumes the reserve ERC4626 price and liquidity functions are synchronous and reliable enough to backstop tranche losses."
+  },
+  {
+    "id": "HS-TOS-003",
+    "lane": "token_oracle_statefulness",
+    "title": "Exact-amount reserve funding assumes the underlying token transfers and deposits without fees or rebases",
+    "priority": "medium",
+    "affected_files": [
+      "src/TrancheController.sol"
+    ],
+    "affected_functions": [
+      "TrancheController.fundReserve(uint256)",
+      "TrancheController.depositFromTranche(uint256)"
+    ],
+    "related_invariants": [
+      "INV-005",
+      "INV-007"
+    ],
+    "evidence": [
+      {
+        "source": "system_map:external_call_sites",
+        "detail": "The map records fundReserve(uint256) calling ASSET.safeTransferFrom, ASSET.forceApprove, and reserveVault.deposit, and depositFromTranche(uint256) calling ASSET.safeTransferFrom followed by VAULT.deposit.",
+        "confidence": "high"
+      },
+      {
+        "source": "code_analysis:src/TrancheController.sol:271-275",
+        "detail": "fundReserve() pulls _amount from the funder, approves exactly _amount to reserveVault, and calls reserveVault.deposit(_amount,address(this)) without measuring the controller's actual ASSET balance delta.",
+        "confidence": "high"
+      },
+      {
+        "source": "code_analysis:src/TrancheController.sol:391-401",
+        "detail": "depositFromTranche() increases tranche.baselineAssets by _amount before pulling ASSET and depositing exactly _amount into VAULT; fee-on-transfer behavior would make the received amount differ from the accounted amount unless downstream calls revert atomically.",
+        "confidence": "medium"
+      },
+      {
+        "source": "static_analysis:slither:reentrancy-events",
+        "detail": "Slither flagged fundReserve() as an external-call sequence around ASSET.safeTransferFrom, ASSET.forceApprove, and reserveVault.deposit; the detector is event-order oriented but confirms the relevant token/vault call chain.",
+        "confidence": "medium"
+      },
+      {
+        "source": "hard_negative_handling",
+        "detail": "Partial specific-token-set negative: ASSET is immutable per controller deployment, but current-run code/map do not establish that every deployed ASSET is non-fee-on-transfer, non-rebasing, and non-blacklistable.",
+        "confidence": "medium"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. A deployment uses an ASSET with fee-on-transfer, rebasing, blacklist, or other non-standard balance behavior, or the ASSET enters such a mode later.",
+      "2. A funder calls fundReserve(_amount) or a registered tranche routes a deposit through depositFromTranche(_amount).",
+      "3. The controller's actual balance delta is less than _amount, while the subsequent vault deposit is attempted for the original _amount.",
+      "4. If the controller has loose ASSET balance, the call path can consume existing assets to satisfy the exact deposit; otherwise it reverts and blocks reserve/tranche flows.",
+      "5. Reserve and tranche accounting can diverge from the economic amount contributed by the caller, or critical funding/deposit paths become unavailable for that token mode."
+    ],
+    "root_cause_hypothesis": "The asset-routing paths account and approve based on caller-supplied amounts instead of actual balance deltas, so correctness depends on standard ERC20 transfer semantics for the immutable ASSET."
+  },
+  {
+    "id": "HS-AE-004",
+    "lane": "accounting_entitlement",
+    "title": "Full loose-balance deployment can desynchronize controller baseline from strategy deposit accounting",
+    "priority": "low",
+    "affected_files": [
+      "src/TrancheStrategy.sol",
+      "src/TrancheController.sol",
+      "src/Hook.sol"
+    ],
+    "affected_functions": [
+      "TrancheStrategy._deployFunds(uint256)",
+      "TrancheController.depositFromTranche(uint256)",
+      "Hook._vaultDepositLimit(address)"
+    ],
+    "related_invariants": [
+      "INV-006",
+      "INV-009"
+    ],
+    "evidence": [
+      {
+        "source": "code_analysis:TrancheStrategy._deployFunds",
+        "detail": "The tranche strategy forwards the amount passed by Yearn's deployFunds hook directly to CONTROLLER.depositFromTranche(). Yearn's deposit implementation passes the strategy's full loose asset balance, not only the current user's deposit amount.",
+        "confidence": "medium"
+      },
+      {
+        "source": "code_analysis:TrancheController.depositFromTranche",
+        "detail": "depositFromTranche() accrues and increments baselineAssets by _amount before pulling assets and calling VAULT.deposit(_amount), while the strategy deposit accounting increments its local lastTotalAssets only by the user-supplied deposit assets.",
+        "confidence": "high"
+      },
+      {
+        "source": "static_analysis:aderyn:unchecked-return",
+        "detail": "Aderyn flagged unchecked return values across TrancheController and TrancheStrategy; the controller ignores ERC4626 deposit return values when routing funds into the main vault and reserve vault.",
+        "confidence": "medium"
+      },
+      {
+        "source": "hard_negative_check",
+        "detail": "Partial internal-balance-tracking match: later accrual may reconcile donated loose assets as profit, but same-block controller baseline, strategy totalAssets, and Hook deposit cap calculations can temporarily use different asset totals.",
+        "confidence": "medium"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. Assets are sent directly to a tranche strategy outside the normal deposit path.",
+      "2. A later deposit causes the Yearn base strategy to call _deployFunds with the full loose balance.",
+      "3. TrancheController credits baselineAssets for the full loose balance, while the tranche strategy's deposit accounting mints shares and increments lastTotalAssets only for the explicit deposit assets.",
+      "4. During the same accounting window, Hook deposit caps and share pricing can undercount the controller-credited assets.",
+      "5. The mismatch later appears as profit or cap drift rather than as a clean deposit-linked credit."
+    ],
+    "root_cause_hypothesis": "The controller treats the strategy's deployed loose balance as tranche principal, while the Yearn strategy accounting treats only the explicit deposit assets as the current deposit."
+  },
+  {
+    "id": "HS-CB-004",
+    "lane": "callback_liveness",
+    "title": "Batch keeper reporting reverts all progress if any registered tranche report reverts",
+    "priority": "low",
+    "affected_files": [
+      "src/periphery/Keeper.sol"
+    ],
+    "affected_functions": [
+      "Keeper.settleAndReport()"
+    ],
+    "related_invariants": [
+      "INV-003",
+      "INV-004",
+      "INV-005",
+      "INV-006",
+      "INV-008"
+    ],
+    "evidence": [
+      {
+        "source": "code:src/periphery/Keeper.sol:19-28",
+        "detail": "settleAndReport calls CONTROLLER.settle, then loops over every registered tranche and calls report without try/catch or skip logic.",
+        "confidence": "high"
+      },
+      {
+        "source": "static_analysis:slither:calls-loop",
+        "detail": "Slither flags Keeper.settleAndReport for an external call inside a loop: ITrancheStrategy(tranches[i]).report().",
+        "confidence": "high"
+      },
+      {
+        "source": "system_map:external_call_sites",
+        "detail": "The map records Keeper.settleAndReport -> CONTROLLER.settle before state update and looped report calls over the controller's tranche list.",
+        "confidence": "high"
+      },
+      {
+        "source": "hard_negative:non_critical_function",
+        "detail": "Full match: this is a convenience batch helper and operators can call CONTROLLER.settle and individual tranche report functions separately, so priority is reduced.",
+        "confidence": "high",
+        "hard_negative_match": "non-critical function"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. At least one registered tranche has a report path that currently reverts.",
+      "2. A keeper calls Keeper.settleAndReport.",
+      "3. The function settles, then enters the tranche report loop.",
+      "4. The reverting tranche report bubbles up and reverts the entire batch transaction, including the prior settle call.",
+      "5. Operators must bypass the helper and perform settlement/reporting as separate calls to make partial progress."
+    ],
+    "root_cause_hypothesis": "The keeper helper uses an all-or-nothing push loop over registered tranche reports with no per-tranche failure isolation."
+  },
+  {
+    "id": "HS-TOS-004",
+    "lane": "token_oracle_statefulness",
+    "title": "Persistent maximum approvals expose all held underlying to immutable external spenders",
+    "priority": "low",
+    "affected_files": [
+      "src/TrancheController.sol",
+      "src/TrancheStrategy.sol"
+    ],
+    "affected_functions": [
+      "TrancheController.constructor(address,address,address)",
+      "TrancheStrategy.constructor(address,string,address,address,address)"
+    ],
+    "related_invariants": [
+      "INV-007",
+      "INV-008"
+    ],
+    "evidence": [
+      {
+        "source": "code_analysis:src/TrancheController.sol:141-150",
+        "detail": "The controller constructor stores ASSET and VAULT immutables, then approves the main vault for type(uint256).max underlying once for all future deposits and reserve draws.",
+        "confidence": "high"
+      },
+      {
+        "source": "code_analysis:src/TrancheStrategy.sol:60-69",
+        "detail": "Each tranche strategy constructor stores the controller immutable, then approves the controller for type(uint256).max underlying during deployment.",
+        "confidence": "high"
+      },
+      {
+        "source": "system_map:value_flow_edges",
+        "detail": "The current-run value-flow map shows underlying moving from TrancheStrategy to TrancheController and from TrancheController to the main Yearn V3 VAULT through these spender relationships.",
+        "confidence": "high"
+      },
+      {
+        "source": "hard_negative_handling",
+        "detail": "Partial approval negative: the spender addresses are immutable in these contracts and appear to be intended protocol components, but the approvals are unlimited and no revocation path exists if an approved external spender later becomes unsafe.",
+        "confidence": "medium"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. The main vault spender, or a future implementation/path reachable through it, becomes able to call transferFrom against the controller's ASSET allowance.",
+      "2. Because the controller approval is type(uint256).max, the spender can pull any ASSET balance temporarily held by the controller, including assets between reserve draws and deposits or accidental/token-hook balances.",
+      "3. Separately, the controller has type(uint256).max allowance from every tranche strategy, so any controller bug in onlyTranche routing or future behavior has full pull authority over strategy-held underlying.",
+      "4. The protocol has no in-code allowance revocation or per-operation approval bounding to reduce blast radius once deployed.",
+      "5. A compromised or semantically changed approved spender drains more than the intended per-operation amount."
+    ],
+    "root_cause_hypothesis": "The system optimizes for one-time approvals, leaving persistent unlimited ERC20 allowances to critical spenders and making the safety of held underlying depend on those external contracts remaining trustworthy forever."
+  }
+]

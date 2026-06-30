@@ -1,0 +1,199 @@
+{
+  "title": "Exact reserve funding can consume loose controller assets or revert with fee-on-transfer assets",
+  "severity": "LOW",
+  "confidence": "Likely",
+  "source": "manual",
+  "category": "token_integration",
+  "affected_files": [
+    "src/TrancheController.sol"
+  ],
+  "affected_lines": {
+    "start": 271,
+    "end": 401
+  },
+  "description": "TrancheController routes caller-supplied asset amounts through exact downstream deposits without measuring the actual ASSET balance delta received by the controller. In fundReserve(uint256), a nonstandard underlying that takes a fee when transferring to the controller can make the controller receive less than _amount; the subsequent reserveVault.deposit(_amount, address(this)) either reverts because the controller is short or consumes any loose controller ASSET balance to satisfy the exact deposit. depositFromTranche(uint256) has the same exact-amount pull/deposit shape after crediting tranche.baselineAssets, though direct calls are restricted to registered tranches. This is a token-integration failure rather than a broad profit exploit: it requires a deployment with fee-on-transfer/rebasing/balance-changing ASSET behavior, and the proven public reserve path does not grant the funder a claim on the consumed loose assets.",
+  "evidence_sources": [
+    {
+      "type": "static_analysis",
+      "tool": "system_map",
+      "detector_id": null,
+      "checklist_item_id": null,
+      "solodit_slug": null,
+      "detail": "Current-run map records fundReserve calling ASSET.safeTransferFrom, ASSET.forceApprove, and reserveVault.deposit, and depositFromTranche calling ASSET.safeTransferFrom followed by VAULT.deposit."
+    },
+    {
+      "type": "static_analysis",
+      "tool": "manual_source_trace",
+      "detector_id": null,
+      "checklist_item_id": null,
+      "solodit_slug": null,
+      "detail": "src/TrancheController.sol:271-275 pulls _amount then deposits the same _amount without checking balanceBefore/balanceAfter; src/TrancheController.sol:391-401 credits and deposits _amount after transferFrom with the same assumption."
+    },
+    {
+      "type": "static_analysis",
+      "tool": "foundry_poc",
+      "detector_id": null,
+      "checklist_item_id": null,
+      "solodit_slug": null,
+      "detail": ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol proves fundReserve(100e18) with a 10% recipient-fee token consumes a pre-existing 10e18 controller balance, and reverts without that loose balance."
+    }
+  ],
+  "exploit_sketch": {
+    "attacker": "Unprivileged reserve funder, or ordinary tranche depositor in a deployment whose ASSET has fee-on-transfer, rebasing, or similar balance-changing behavior.",
+    "capabilities": [
+      "Hold and approve the configured ASSET",
+      "Call the public fundReserve(uint256) entrypoint",
+      "Rely on a deployment/configuration where ASSET transfers to the controller deliver less than the requested amount"
+    ],
+    "preconditions": [
+      "Governance has configured reserveVault to a same-asset ERC4626 vault",
+      "The immutable ASSET is nonstandard or has entered a mode where transferFrom to the controller delivers less than the requested amount",
+      "For value-consumption rather than pure DoS, the controller already holds enough loose ASSET balance to cover the shortfall; otherwise the exact downstream deposit reverts atomically"
+    ],
+    "tx_sequence": [
+      "Funder approves the controller for 100e18 ASSET",
+      "Funder calls TrancheController.fundReserve(100e18)",
+      "ASSET.safeTransferFrom(funder, controller, 100e18) delivers only 90e18 because the token charges a 10% recipient fee",
+      "TrancheController approves and calls reserveVault.deposit(100e18, address(this))",
+      "The reserve vault pulls the exact 100e18 from the controller, consuming the 90e18 just received plus 10e18 of pre-existing loose controller balance; without loose balance the call reverts"
+    ],
+    "state_deltas": [
+      "reserveVault remains configured and no TrancheController storage is updated by fundReserve before the downstream calls",
+      "controller ASSET loose balance decreases from 10e18 to 0 in the witness",
+      "reserveVault shares held by the controller increase by 100e18 in the witness",
+      "controller.reserveAssets() increases by 100e18 even though the transfer into the controller delivered only 90e18"
+    ],
+    "broken_invariant": "Related to INV-007: backingAssets is defined from main-vault assets plus reserveAssets, but exact reserve funding lets reserveAssets increase using pre-existing loose controller ASSET rather than the funder's actual balance delta. The arithmetic backingAssets view remains internally consistent; the broken assumption is that reserve funding amount equals newly contributed underlying.",
+    "numeric_example": "With a 10% fee on transfers to the controller and 10e18 loose ASSET already at the controller, fundReserve(100e18) receives 90e18, then reserveVault.deposit(100e18) consumes the loose 10e18 and credits 100e18 reserve assets. With no loose balance, the same call reverts.",
+    "same_fix_test": "Measure balanceBefore and balanceAfter around ASSET.safeTransferFrom, use received = balanceAfter - balanceBefore for approval/deposit/accounting, and revert if received != _amount when nonstandard assets are intentionally unsupported."
+  },
+  "da_attack": {
+    "da_phase": "attack",
+    "da_verdict": "sustained",
+    "da_total_score": -1,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": 0,
+        "evidence": "fundReserve only requires a nonzero amount, then transfers, approves, and deposits the caller-supplied amount without measuring the controller balance delta. depositFromTranche similarly credits and deposits _amount without checking actual receipt after ASSET.safeTransferFrom.",
+        "code_references": [
+          "src/TrancheController.sol:271",
+          "src/TrancheController.sol:273",
+          "src/TrancheController.sol:274",
+          "src/TrancheController.sol:275",
+          "src/TrancheController.sol:391",
+          "src/TrancheController.sol:397",
+          "src/TrancheController.sol:400",
+          "src/TrancheController.sol:401"
+        ]
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "No nonReentrant modifier or balance-delta guard protects the affected controller paths. Reentrancy is not the exploit primitive here, so this neither kills nor materially enables the fee/rebase assumption.",
+        "code_references": [
+          "src/TrancheController.sol:271",
+          "src/TrancheController.sol:391"
+        ]
+      },
+      {
+        "dimension": "access_control",
+        "score": -1,
+        "evidence": "depositFromTranche is gated by onlyTranche, so unregistered callers cannot directly choose that path. fundReserve is explicitly public to anyone, and registered tranche deposits can reach depositFromTranche through TrancheStrategy._deployFunds.",
+        "code_references": [
+          "src/TrancheController.sol:86",
+          "src/TrancheController.sol:87",
+          "src/TrancheController.sol:270",
+          "src/TrancheController.sol:271",
+          "src/TrancheStrategy.sol:89",
+          "src/TrancheStrategy.sol:90"
+        ]
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "Repo documentation and interfaces describe a same-asset ERC4626 reserve and a generic underlying asset, but current production code/docs do not state that fee-on-transfer, rebasing, or otherwise balance-changing assets are unsupported.",
+        "code_references": [
+          "README.md:5",
+          "README.md:84",
+          "src/interfaces/IReserveVault.sol:4",
+          "src/TrancheController.sol:103",
+          "src/TrancheController.sol:113"
+        ]
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": -1,
+        "evidence": "The value-consuming path requires deployment with a nonstandard ASSET and spare controller asset balance; without spare balance the exact reserve deposit reverts atomically. The reserve-funding path does not give the public funder a direct claim, so impact is integration DoS or consumption/reclassification of loose assets rather than direct profit.",
+        "code_references": [
+          ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol:112",
+          ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol:117",
+          ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol:124",
+          ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol:129",
+          ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol:134",
+          ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol:141",
+          ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol:142"
+        ]
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "Foundry witness proves a 10% recipient-fee token makes fundReserve(100e18) pull only 90e18 into the controller, then the exact reserveVault.deposit(100e18) consumes the controller's pre-existing 10e18 loose balance. A companion test proves the same path reverts without loose balance.",
+        "code_references": [
+          ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol:29",
+          ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol:31",
+          ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol:56",
+          ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol:124",
+          ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol:128",
+          ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol:129",
+          ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol:130",
+          ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol:141"
+        ]
+      }
+    ],
+    "da_reasoning": "No production guard measures actual asset receipt before exact downstream deposits. Access control and economics keep this to a nonstandard-token integration failure rather than an unprivileged profit exploit, but the Foundry dry run sustains the concrete reserve-funding failure mode."
+  },
+  "da_mitigation": [
+    {
+      "check": "guards",
+      "score": 0,
+      "evidence": "No balance-delta guard; exact _amount is used after transferFrom."
+    },
+    {
+      "check": "reentrancy_protection",
+      "score": 0,
+      "evidence": "No relevant reentrancy mitigation; issue is fee/rebase balance semantics."
+    },
+    {
+      "check": "access_control",
+      "score": -1,
+      "evidence": "depositFromTranche is onlyTranche, but fundReserve is public and tranche-routed deposits can still reach the exact-amount path."
+    },
+    {
+      "check": "by_design",
+      "score": 0,
+      "evidence": "Same-asset ERC4626 is documented, but unsupported fee/rebase assets are not explicitly excluded in production code/docs."
+    },
+    {
+      "check": "economic_feasibility",
+      "score": -1,
+      "evidence": "Requires nonstandard ASSET and loose controller assets for value consumption; otherwise becomes atomic DoS."
+    },
+    {
+      "check": "dry_run",
+      "score": 1,
+      "evidence": "Foundry PoC passes and demonstrates loose-balance consumption plus no-loose revert."
+    }
+  ],
+  "status": "candidate",
+  "proof_type": "foundry_poc",
+  "independence_count": 1,
+  "benchmark_mode_visible": true,
+  "impact": "Deployments using fee-on-transfer, rebasing, blacklistable, or otherwise balance-changing underlying assets can have reserve funding or tranche deposit routing revert. If the controller has loose ASSET, exact downstream deposits can consume that loose balance to make a caller-supplied amount succeed, so accounting/events reflect _amount rather than the actual fresh asset delta. The proven public reserve path has no direct attacker profit, so severity is low.",
+  "remediation": "Either explicitly reject unsupported token models in deployment/configuration documentation and runtime checks, or use balance-delta accounting in fundReserve and depositFromTranche. For support, compute received by measuring ASSET.balanceOf(address(this)) before/after transferFrom, approve/deposit received, and update tranche/reserve accounting based on received. If exact standard ERC20 behavior is required, revert when received != _amount.",
+  "attack_scenario": "A deployment uses an ASSET that takes a 10% fee when transferring to the controller. The controller already has 10e18 loose ASSET. An unprivileged funder approves and calls fundReserve(100e18). The controller receives 90e18, then reserveVault.deposit(100e18) pulls 100e18 by consuming the loose 10e18. If the loose balance is absent, reserve funding reverts, blocking that path for the token mode.",
+  "root_cause_key": "HS-TOS-003:exact_amount_token_integration_without_balance_delta",
+  "witness_path": ".sc-auditor-work/pocs/hs_tos_003/HS_TOS_003.t.sol",
+  "verification_notes": "DA checkpoint written to .sc-auditor-work/checkpoints/attack-HS-TOS-003-da.json. Foundry command `forge test --contracts .sc-auditor-work/pocs/hs_tos_003 --match-contract HS_TOS_003_Test -vvv` passed: 2 tests passed, 0 failed, 0 skipped. Earlier default hidden-path invocations compiled but matched no tests, so the successful command uses --contracts to point Foundry at the assigned PoC directory. Solodit contrastive searches after local anchoring returned no results for `fee-on-transfer token ERC4626 deposit exact amount vault accounting` and `fee-on-transfer token finding invalid false positive unsupported token`.",
+  "solodit_references": []
+}

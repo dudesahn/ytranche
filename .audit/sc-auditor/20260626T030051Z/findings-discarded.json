@@ -1,0 +1,967 @@
+[
+  {
+    "id": "HS-CB-003",
+    "attack": {
+      "title": "Locked tranche withdrawal callback executes before cooldown state is consumed",
+      "severity": "MEDIUM",
+      "confidence": "Possible",
+      "source": "manual",
+      "category": "callback_liveness",
+      "affected_files": [
+        "src/LockedTrancheStrategy.sol",
+        "src/TrancheStrategy.sol",
+        "src/Hook.sol"
+      ],
+      "affected_lines": {
+        "start": 196,
+        "end": 210
+      },
+      "description": "The hotspot claimed that LockedTrancheStrategy._postWithdrawHook invokes the inherited external hook before decrementing or deleting cooldowns[_owner], allowing a reverting or reentrant hook path to observe or strand stale cooldown state. The ordering is present, but the current in-repo Hook.post_withdraw does not make external calls and only consumes the caller-keyed withdraw bucket. If Hook._consume reverts, the entire withdrawal transaction reverts atomically, so neither the burn/asset transfer nor cooldown state changes persist. The only reentrancy path requires governance to rotate the strategy to an arbitrary custom hook outside current production code, which is not an unprivileged attacker capability under the audit privilege rule.",
+      "evidence_sources": [],
+      "status": "invalidated_by_attack",
+      "da_attack": {
+        "da_phase": "attack",
+        "da_verdict": "invalidated",
+        "da_total_score": -10,
+        "da_dimensions": [
+          {
+            "dimension": "guards",
+            "score": -1,
+            "evidence": "Locked withdrawals are bounded before the burn by TokenizedStrategy.withdraw/redeem calling _maxWithdraw/_maxRedeem, which delegates to LockedTrancheStrategy.availableWithdrawLimit; Hook._consume also fail-closes with require(next <= rateLimit). These guards do not reorder cooldown consumption before the hook, but they prevent a successful over-limit withdrawal and revert atomically on hook failure.",
+            "code_references": [
+              "lib/tokenized-strategy/src/TokenizedStrategy.sol:603",
+              "lib/tokenized-strategy/src/TokenizedStrategy.sol:609",
+              "lib/tokenized-strategy/src/TokenizedStrategy.sol:655",
+              "lib/tokenized-strategy/src/TokenizedStrategy.sol:661",
+              "src/LockedTrancheStrategy.sol:130",
+              "src/Hook.sol:283"
+            ]
+          },
+          {
+            "dimension": "reentrancy_protection",
+            "score": -1,
+            "evidence": "The in-repo Hook.post_withdraw has no external call and only updates its own withdraw bucket through _consume, so the current hook path cannot reenter. TokenizedStrategy's nonReentrant guard protects the delegatecalled withdraw/redeem body, but BaseHooks calls the custom post-withdraw hook after the delegatecall has returned, so a governance-installed arbitrary hook would not be fully covered by that guard.",
+            "code_references": [
+              "src/Hook.sol:249",
+              "src/Hook.sol:258",
+              "src/Hook.sol:277",
+              "lib/tokenized-strategy/src/TokenizedStrategy.sol:301",
+              "lib/tokenized-strategy-periphery/src/Bases/Hooks/BaseHooks.sol:54",
+              "lib/tokenized-strategy-periphery/src/Bases/Hooks/BaseHooks.sol:76"
+            ]
+          },
+          {
+            "dimension": "access_control",
+            "score": -3,
+            "evidence": "An unprivileged attacker cannot install the only branch that would make stale cooldown state observable through reentrancy: TrancheStrategy.setHook requires msg.sender == GOVERNANCE, and the current deployed/factory wiring passes the in-repo Hook address. Under the privilege rule, malicious governance rotation to a reentrant hook is not a valid attacker capability.",
+            "code_references": [
+              "src/TrancheStrategy.sol:77",
+              "src/TrancheStrategy.sol:78",
+              "src/TrancheFactory.sol:75",
+              "src/test/utils/Setup.sol:128",
+              "src/test/utils/Setup.sol:129"
+            ]
+          },
+          {
+            "dimension": "by_design",
+            "score": -2,
+            "evidence": "The locked-tranche comments explicitly define cooldown windows and say expired records must be restarted; TrancheStrategy and Hook comments explicitly state withdrawals are bounded by the Hook's rolling rate limit and vault deliverable liquidity. With the current Hook, a hook revert is a fail-closed policy decision, not a consumed-cooldown inconsistency.",
+            "code_references": [
+              "src/LockedTrancheStrategy.sol:20",
+              "src/LockedTrancheStrategy.sol:23",
+              "src/LockedTrancheStrategy.sol:25",
+              "src/TrancheStrategy.sol:141",
+              "src/TrancheStrategy.sol:143",
+              "src/Hook.sol:183",
+              "src/Hook.sol:246"
+            ]
+          },
+          {
+            "dimension": "economic_feasibility",
+            "score": -1,
+            "evidence": "The only current-code liveness branch is rate-limit contention: another holder can consume tranche withdraw capacity only by burning their own shares and withdrawing their own assets. That may delay a near-expiry cooldown, but it does not transfer victim value or let the attacker redeem more than their balance under the in-repo Hook.",
+            "code_references": [
+              "src/Hook.sol:183",
+              "src/Hook.sol:189",
+              "src/Hook.sol:249",
+              "src/Hook.sol:258",
+              "lib/tokenized-strategy/src/TokenizedStrategy.sol:1185"
+            ]
+          },
+          {
+            "dimension": "dry_run",
+            "score": -2,
+            "evidence": "Dry run on current code: redeem enters BaseHooks.redeem, delegatecalls TokenizedStrategy.redeem, checks availableWithdrawLimit, burns shares and transfers assets, returns to LockedTrancheStrategy._postWithdrawHook, calls the in-repo Hook.post_withdraw, then deletes/decrements cooldowns. If Hook._consume reverts, the EVM reverts the whole transaction, including the prior burn/transfer and any cooldown write, so no stale consumed state persists.",
+            "code_references": [
+              "lib/tokenized-strategy-periphery/src/Bases/Hooks/BaseHooks.sol:63",
+              "lib/tokenized-strategy/src/TokenizedStrategy.sol:655",
+              "lib/tokenized-strategy/src/TokenizedStrategy.sol:661",
+              "lib/tokenized-strategy/src/TokenizedStrategy.sol:1185",
+              "src/LockedTrancheStrategy.sol:200",
+              "src/Hook.sol:283",
+              "src/LockedTrancheStrategy.sol:206"
+            ]
+          }
+        ],
+        "da_reasoning": "The stale-cooldown observation is real, but in current production code the callback target does not call out and cannot reenter; a reentrant hook requires governance to install an arbitrary non-repo hook. Hook reverts are atomic, so cooldown state is not consumed or stranded by a failed withdrawal."
+      },
+      "da_mitigation": [
+        {
+          "check": "guards",
+          "score": -1,
+          "evidence": "Pre-burn maxWithdraw/maxRedeem checks and Hook._consume fail-closed revert prevent successful over-limit withdrawal and atomically revert failed hook paths."
+        },
+        {
+          "check": "reentrancy_protection",
+          "score": -1,
+          "evidence": "Current Hook.post_withdraw has no external call, though TokenizedStrategy's reentrancy guard is reset before the custom post hook."
+        },
+        {
+          "check": "access_control",
+          "score": -3,
+          "evidence": "Only GOVERNANCE can rotate hook to a custom callback target; unprivileged users cannot install the reentrant branch."
+        },
+        {
+          "check": "by_design",
+          "score": -2,
+          "evidence": "Cooldown windows and hook-bounded withdrawals are documented behavior with no current-code stale-state persistence on revert."
+        },
+        {
+          "check": "economic_feasibility",
+          "score": -1,
+          "evidence": "Current-code rate-limit contention burns the attacker's own shares/assets and only delays other holders."
+        },
+        {
+          "check": "dry_run",
+          "score": -2,
+          "evidence": "Current-code withdraw/redeem either succeeds and then consumes cooldown, or Hook._consume reverts the entire transaction."
+        }
+      ],
+      "invalidation_reason": "The exploitable stale-cooldown branch is not reachable in current production code by an unprivileged attacker: the in-repo Hook.post_withdraw cannot reenter, hook rotation is governance-only, and hook reverts roll back the entire withdrawal atomically.",
+      "exploit_sketch": null,
+      "proof_type": "none",
+      "independence_count": 0,
+      "benchmark_mode_visible": false,
+      "impact": "No current-code asset-loss or cooldown-consumption exploit was proven. The remaining behavior is the documented fail-closed withdrawal rate-limit/cooldown tradeoff.",
+      "remediation": "No security fix is required for the current Hook path. If governance intends to support arbitrary hook implementations, consume cooldown state before calling the hook and/or wrap the entire BaseHooks withdraw/redeem surface in a reentrancy guard that remains active through post hooks.",
+      "attack_scenario": "Invalidated: a custom hook could observe stale cooldown state only after governance installs that hook; the current Hook cannot call back into the tranche strategy.",
+      "root_cause_key": "HS-CB-003-current-hook-no-reentrant-callback",
+      "witness_path": null,
+      "verification_notes": "DA checkpoint written to .sc-auditor-work/checkpoints/attack-HS-CB-003-da.json and validated with jq. Proof generation was not attempted after DA invalidation per attack.md Step 3. Focused command outcome: `forge test --match-path src/test/Cooldown.t.sol --match-test test_partialCooldown_onlyCooledRedeemable -vv` failed before executing the test because the Yearn V3 Vyper FFI deployer could not execute `vyper` for `lib/yearn-vaults-v3/contracts/VaultV3.vy` (0 passed, 1 failed in setUp)."
+    },
+    "verify": {
+      "skeptic_verdict": "refuted",
+      "da_verify": {
+        "da_phase": "verify",
+        "da_verdict": "invalidated",
+        "da_total_score": -10,
+        "da_dimensions": [
+          {
+            "dimension": "guards",
+            "score": -1,
+            "evidence": "Withdraw and redeem are bounded before burn by TokenizedStrategy checks against _maxWithdraw/_maxRedeem, which call the strategy availableWithdrawLimit. LockedTrancheStrategy.availableWithdrawLimit limits exits to the Hook withdraw cap and matured, in-window cooled shares; Hook._consume fail-closes if the tranche bucket would exceed its rate limit. These guards do not change the post-hook-before-cooldown ordering, but they prevent a successful current-code over-withdraw and make hook failure revert the withdrawal.",
+            "code_references": [
+              "lib/tokenized-strategy/src/TokenizedStrategy.sol:608",
+              "lib/tokenized-strategy/src/TokenizedStrategy.sol:661",
+              "lib/tokenized-strategy/src/TokenizedStrategy.sol:1041",
+              "lib/tokenized-strategy/src/TokenizedStrategy.sol:1070",
+              "src/LockedTrancheStrategy.sol:130",
+              "src/LockedTrancheStrategy.sol:140",
+              "src/LockedTrancheStrategy.sol:142",
+              "src/LockedTrancheStrategy.sol:145",
+              "src/Hook.sol:183",
+              "src/Hook.sol:283"
+            ],
+            "attack_da_disagreement": null
+          },
+          {
+            "dimension": "reentrancy_protection",
+            "score": -1,
+            "evidence": "TokenizedStrategy's nonReentrant guard covers the delegated withdraw/redeem body, including burn and asset transfer, but BaseHooks invokes _postWithdrawHook only after that delegatecall returns. The current production Hook.post_withdraw has no external calls and only calls internal _consume, so the current hook cannot reenter while cooldowns[_owner] is still stale. This remains only a partial mitigation because a governance-installed custom hook would run after TokenizedStrategy's nonReentrant section has ended.",
+            "code_references": [
+              "lib/tokenized-strategy/src/TokenizedStrategy.sol:301",
+              "lib/tokenized-strategy/src/TokenizedStrategy.sol:304",
+              "lib/tokenized-strategy/src/TokenizedStrategy.sol:312",
+              "lib/tokenized-strategy-periphery/src/Bases/Hooks/BaseHooks.sol:47",
+              "lib/tokenized-strategy-periphery/src/Bases/Hooks/BaseHooks.sol:54",
+              "lib/tokenized-strategy-periphery/src/Bases/Hooks/BaseHooks.sol:69",
+              "lib/tokenized-strategy-periphery/src/Bases/Hooks/BaseHooks.sol:76",
+              "src/TrancheStrategy.sol:118",
+              "src/TrancheStrategy.sol:123",
+              "src/Hook.sol:249",
+              "src/Hook.sol:258"
+            ],
+            "attack_da_disagreement": null
+          },
+          {
+            "dimension": "access_control",
+            "score": -3,
+            "evidence": "An unprivileged actor cannot rotate an existing live tranche to a reentrant hook because TrancheStrategy.setHook requires msg.sender == GOVERNANCE. The factory does accept a caller-supplied hook for newly deployed locked tranches, but controller-backed asset routing requires tranches[msg.sender].registered and registration is governance-authorized, so an arbitrary factory deployment with a malicious hook is not a live economic tranche. Under the privilege rule, malicious governance rotation or registration is not a valid unprivileged attacker capability.",
+            "code_references": [
+              "src/TrancheStrategy.sol:47",
+              "src/TrancheStrategy.sol:63",
+              "src/TrancheStrategy.sol:77",
+              "src/TrancheStrategy.sol:78",
+              "src/TrancheFactory.sol:64",
+              "src/TrancheFactory.sol:75",
+              "src/TrancheController.sol:86",
+              "src/TrancheController.sol:87",
+              "src/TrancheController.sol:164",
+              "src/TrancheController.sol:166",
+              "src/TrancheController.sol:391",
+              "src/TrancheController.sol:413"
+            ],
+            "attack_da_disagreement": null
+          },
+          {
+            "dimension": "by_design",
+            "score": -2,
+            "evidence": "The cooldown mechanism is documented as a matured withdrawal window where stale records must be restarted, and the code comment on _postWithdrawHook explicitly documents that the base Hook surface is metered before the cooled bucket is consumed. TrancheStrategy also documents that governance may rotate the Hook implementation, while Hook documents itself as the central policy gate with withdrawals bounded by rolling rate limits and controller deliverable liquidity. With the current in-repo Hook, that documented ordering has no current-code security impact.",
+            "code_references": [
+              "src/LockedTrancheStrategy.sol:17",
+              "src/LockedTrancheStrategy.sol:23",
+              "src/LockedTrancheStrategy.sol:25",
+              "src/LockedTrancheStrategy.sol:193",
+              "src/LockedTrancheStrategy.sol:200",
+              "src/TrancheStrategy.sol:22",
+              "src/TrancheStrategy.sol:27",
+              "src/TrancheStrategy.sol:142",
+              "src/TrancheStrategy.sol:146",
+              "src/Hook.sol:15",
+              "src/Hook.sol:22",
+              "src/Hook.sol:246"
+            ],
+            "attack_da_disagreement": null
+          },
+          {
+            "dimension": "economic_feasibility",
+            "score": -1,
+            "evidence": "The resurrection path has no profitable current-code execution. The current Hook's only post-withdraw effect is consuming the tranche's withdraw bucket, so another holder can at most consume shared capacity by redeeming their own shares for their own assets. A malicious custom-hook path requires governance-controlled hook rotation or governance registration of a factory deployment; without that, the stale cooldown ordering does not let an attacker steal value or redeem more than their own balance.",
+            "code_references": [
+              "src/Hook.sol:183",
+              "src/Hook.sol:189",
+              "src/Hook.sol:249",
+              "src/Hook.sol:258",
+              "src/TrancheStrategy.sol:77",
+              "src/TrancheController.sol:87",
+              "lib/tokenized-strategy/src/TokenizedStrategy.sol:1054",
+              "lib/tokenized-strategy/src/TokenizedStrategy.sol:1076",
+              "lib/tokenized-strategy/src/TokenizedStrategy.sol:1185",
+              "lib/tokenized-strategy/src/TokenizedStrategy.sol:1188"
+            ],
+            "attack_da_disagreement": null
+          },
+          {
+            "dimension": "dry_run",
+            "score": -2,
+            "evidence": "Dry run on current production code: a user with matured cooled shares calls redeem or withdraw; BaseHooks delegatecalls TokenizedStrategy, which checks availableWithdrawLimit, burns shares, and transfers assets; BaseHooks then invokes LockedTrancheStrategy._postWithdrawHook; that calls TrancheStrategy._postWithdrawHook and the current Hook.post_withdraw, which only executes _consume; control returns and LockedTrancheStrategy deletes or decrements cooldowns[_owner]. If _consume reverts, the whole transaction reverts atomically, including the earlier burn/transfer, and no cooldown consumption or stale-state stranding persists.",
+            "code_references": [
+              "lib/tokenized-strategy-periphery/src/Bases/Hooks/BaseHooks.sol:47",
+              "lib/tokenized-strategy-periphery/src/Bases/Hooks/BaseHooks.sol:54",
+              "lib/tokenized-strategy-periphery/src/Bases/Hooks/BaseHooks.sol:69",
+              "lib/tokenized-strategy-periphery/src/Bases/Hooks/BaseHooks.sol:76",
+              "lib/tokenized-strategy/src/TokenizedStrategy.sol:608",
+              "lib/tokenized-strategy/src/TokenizedStrategy.sol:661",
+              "lib/tokenized-strategy/src/TokenizedStrategy.sol:1185",
+              "lib/tokenized-strategy/src/TokenizedStrategy.sol:1188",
+              "src/LockedTrancheStrategy.sol:196",
+              "src/LockedTrancheStrategy.sol:200",
+              "src/Hook.sol:258",
+              "src/Hook.sol:283",
+              "src/LockedTrancheStrategy.sol:206",
+              "src/LockedTrancheStrategy.sol:209"
+            ],
+            "attack_da_disagreement": null
+          }
+        ],
+        "da_reasoning": "The callback-before-cooldown-consumption ordering exists, but resurrection fails on current production code: the only in-scope Hook implementation cannot reenter, hook rotation and live tranche registration are governance-controlled, and Hook reverts are atomic. The attack remains invalidated for an unprivileged attacker under the current repository code."
+      },
+      "da_chain_summary": {
+        "attack_da_verdict": "invalidated",
+        "verify_da_verdict": "invalidated",
+        "conflict": false,
+        "resolution": "VERIFY independently agrees with ATTACK-DA. The invalidation prevails because all resurrection attempts require either a non-production custom hook or governance-only hook rotation/registration, while current Hook.post_withdraw has no external reentrant path."
+      },
+      "refutation_attempts": [
+        {
+          "claim": "A live locked tranche can call a current production hook that reenters before cooldowns[_owner] is consumed.",
+          "evidence": "The only IHook implementation found under src is Hook. Hook.post_withdraw only calls internal _consume on withdrawRateLimit[msg.sender] and contains no external call or callback to the strategy.",
+          "result": "refuted"
+        },
+        {
+          "claim": "An unprivileged attacker can rotate an existing live tranche to a malicious or reentrant hook.",
+          "evidence": "TrancheStrategy.setHook requires msg.sender == GOVERNANCE before updating hook. The current production source provides no unprivileged setter for an existing live tranche's hook.",
+          "result": "refuted"
+        },
+        {
+          "claim": "An unprivileged attacker can deploy a factory locked tranche with a malicious hook and use it as a live controller-backed tranche.",
+          "evidence": "TrancheFactory.newLockedTrancheStrategy accepts a hook parameter, but TrancheController.depositFromTranche and withdrawFromTranche both require onlyTranche, which checks tranches[msg.sender].registered. registerTranche/registerTrancheAt are governance-authorized.",
+          "result": "refuted"
+        },
+        {
+          "claim": "A Hook._consume revert after the burn/transfer strands a stale cooldown or consumes assets without consuming cooldown state.",
+          "evidence": "Hook._consume reverts before writing used when next exceeds the rate limit. Because the revert bubbles through BaseHooks._postWithdrawHook, the EVM reverts the whole withdraw/redeem transaction, including the earlier TokenizedStrategy burn and safeTransfer.",
+          "result": "refuted"
+        }
+      ],
+      "contrastive_precedent": {
+        "confirmed_match": null,
+        "disputed_match": null,
+        "differentiator": "search_findings was not available in this worker context. Current-code contrast: a true positive would need a live post_withdraw callback that performs an external/reentrant call before cooldown consumption; this repository's production Hook.post_withdraw only calls internal _consume, and alternative hooks require governance-controlled live-tranche rotation or registration."
+      },
+      "confidence": 0.92,
+      "summary": "Skeptic resurrection failed. The stale cooldown ordering is real, but the current production code does not expose an unprivileged exploit path: Hook.post_withdraw cannot reenter, factory-created custom-hook tranches are not live without governance registration, existing hook rotation is governance-only, and hook reverts roll back atomically."
+    },
+    "judge": {
+      "judge_verdict": "discarded",
+      "benchmark_mode_visible": false,
+      "needs_reattack": false,
+      "da_chain": {
+        "attack_da_verdict": "invalidated",
+        "verify_da_verdict": "invalidated",
+        "conflict": false,
+        "resolution": "ATTACK and VERIFY both invalidated the finding.",
+        "verify_da_precedence_applied": false
+      },
+      "reasoning": "ATTACK and VERIFY both invalidated the finding.",
+      "confidence": 0.92
+    }
+  },
+  {
+    "id": "HS-TOS-001",
+    "attack": {
+      "title": "ERC4626 share-price reads directly drive settlement profit and loss accounting",
+      "severity": "MEDIUM",
+      "confidence": "Possible",
+      "source": "manual",
+      "category": "token_integration",
+      "affected_files": [
+        "src/TrancheController.sol"
+      ],
+      "affected_lines": {
+        "start": 329,
+        "end": 563
+      },
+      "description": "The hotspot claimed that transient ERC4626 share-price reads could be settled into durable profit or loss accounting. Source review confirms that vaultAssets() and reserveAssets() read convertToAssets(balanceOf(controller)) directly, and settle() persists the resulting main-vault PnL into pendingExcess, baselineAssets, and frozen state. ATTACK invalidated this as a local exploit because the current repository code does not give an unprivileged actor a value-positive way to create and unwind a false share price: settlement and vault selection are role or constructor constrained, and the only locally reproducible unprivileged price movement is an asset donation that is allocated without amplification.",
+      "evidence_sources": [
+        {
+          "type": "static_analysis",
+          "tool": "manual",
+          "detector_id": "HS-TOS-001",
+          "detail": "Static observation sustained: TrancheController.vaultAssets() and reserveAssets() value held ERC4626 shares with convertToAssets(balanceOf(this)); settle() consumes vaultAssets() for PnL and writes pendingExcess or loss-waterfall state."
+        },
+        {
+          "type": "proof",
+          "tool": "forge",
+          "detail": "Invalidation witness passed and showed a 10e18 donation increased vaultAssets by 10e18 and created exactly 10e18 total pendingExcess, with no value amplification."
+        }
+      ],
+      "status": "invalidated_by_attack",
+      "da_attack": {
+        "da_phase": "attack",
+        "da_verdict": "invalidated",
+        "da_total_score": -10,
+        "da_dimensions": [
+          {
+            "dimension": "guards",
+            "score": -1,
+            "evidence": "The controller has no slippage, staleness, or smoothing guard around ERC4626 valuation reads in vaultAssets(), reserveAssets(), or settle(); however, the main vault is immutable after construction and reserve replacement is constrained to same-asset vaults, partially reducing spoofed-source risk.",
+            "code_references": [
+              "src/TrancheController.sol:141",
+              "src/TrancheController.sol:146",
+              "src/TrancheController.sol:220",
+              "src/TrancheController.sol:222",
+              "src/TrancheController.sol:329",
+              "src/TrancheController.sol:341",
+              "src/TrancheController.sol:495"
+            ]
+          },
+          {
+            "dimension": "reentrancy_protection",
+            "score": 0,
+            "evidence": "No nonReentrant modifier or custom mutex protects settle(), and the reserve draw path performs external ERC4626 calls before later state updates. The hypothesized issue is price-source manipulation rather than reentrancy, and no callback path was found that makes this hotspot exploitable.",
+            "code_references": [
+              "src/TrancheController.sol:482",
+              "src/TrancheController.sol:525",
+              "src/TrancheController.sol:527",
+              "src/TrancheController.sol:575",
+              "src/TrancheController.sol:578",
+              "src/TrancheController.sol:582"
+            ]
+          },
+          {
+            "dimension": "access_control",
+            "score": -3,
+            "evidence": "An unprivileged attacker cannot directly trigger settlement or replace the valuation sources in local code: settle() is gated by isAuthorized(KEEPER_ROLE), reserveVault replacement is gated by isAuthorized(GOVERNANCE_ROLE), and the main VAULT address is immutable from construction.",
+            "code_references": [
+              "src/periphery/Authorized.sol:27",
+              "src/periphery/Authorized.sol:29",
+              "src/TrancheController.sol:141",
+              "src/TrancheController.sol:146",
+              "src/TrancheController.sol:220",
+              "src/TrancheController.sol:482"
+            ]
+          },
+          {
+            "dimension": "by_design",
+            "score": -2,
+            "evidence": "Production comments define controller NAV as main-vault convertToAssets(balanceOf(controller)), define settle() PnL from vaultAssets(), and describe the reserve as a same-asset, low-risk, synchronously redeemable 4626 vault. Under those documented dependency assumptions, direct ERC4626 valuation is an intended trust boundary rather than a standalone local exploit.",
+            "code_references": [
+              "src/TrancheController.sol:328",
+              "src/TrancheController.sol:338",
+              "src/TrancheController.sol:344",
+              "src/TrancheController.sol:468",
+              "src/TrancheController.sol:494",
+              "src/interfaces/IReserveVault.sol:4",
+              "src/interfaces/IReserveVault.sol:5"
+            ]
+          },
+          {
+            "dimension": "economic_feasibility",
+            "score": -1,
+            "evidence": "The only locally demonstrated unprivileged way to move the main-vault share price is to donate assets into the vault backing. The Foundry witness donates 10e18 assets and settlement assigns exactly 10e18 total pendingExcess across the configured excess-share recipients, so the path does not amplify value or create profit before gas and operational friction.",
+            "code_references": [
+              ".sc-auditor-work/pocs/hs_tos_001/HS_TOS_001_DonationWitness.t.sol:124",
+              ".sc-auditor-work/pocs/hs_tos_001/HS_TOS_001_DonationWitness.t.sol:126",
+              ".sc-auditor-work/pocs/hs_tos_001/HS_TOS_001_DonationWitness.t.sol:136",
+              ".sc-auditor-work/pocs/hs_tos_001/HS_TOS_001_DonationWitness.t.sol:138"
+            ]
+          },
+          {
+            "dimension": "dry_run",
+            "score": -3,
+            "evidence": "Dry run command passed: forge test --contracts .sc-auditor-work/pocs/hs_tos_001 --match-test test_exploit_HS_TOS_001_donationDoesNotCreateNetProfit -vvv. It confirmed the attacker spent the donation, controller vaultAssets rose by that same amount, and settlement produced no more pendingExcess than the donated amount.",
+            "code_references": [
+              ".sc-auditor-work/pocs/hs_tos_001/HS_TOS_001_DonationWitness.t.sol:111",
+              ".sc-auditor-work/pocs/hs_tos_001/HS_TOS_001_DonationWitness.t.sol:128",
+              ".sc-auditor-work/pocs/hs_tos_001/HS_TOS_001_DonationWitness.t.sol:129",
+              ".sc-auditor-work/pocs/hs_tos_001/HS_TOS_001_DonationWitness.t.sol:131",
+              ".sc-auditor-work/pocs/hs_tos_001/HS_TOS_001_DonationWitness.t.sol:138"
+            ]
+          }
+        ],
+        "da_reasoning": "The static observation is real: ERC4626 share-price reads feed durable settlement accounting. The attack is invalidated as a local exploit because valuation-source selection and settlement are role or constructor constrained, and the only locally reproducible unprivileged price movement requires paying the value later allocated without amplification; remaining risk is dependency failure outside the local controller code."
+      },
+      "da_mitigation": [
+        {
+          "check": "guards",
+          "score": -1,
+          "evidence": "No price-bound guard exists, but immutable main vault and same-asset reserve setter constraints reduce spoofed-source risk."
+        },
+        {
+          "check": "reentrancy_protection",
+          "score": 0,
+          "evidence": "No reentrancy-specific mitigation found; no reentrancy exploit path was needed or proven for this hotspot."
+        },
+        {
+          "check": "access_control",
+          "score": -3,
+          "evidence": "settle() is keeper-gated, reserve replacement is governance-gated, and main VAULT is immutable."
+        },
+        {
+          "check": "by_design",
+          "score": -2,
+          "evidence": "Production comments document trusted Yearn main-vault NAV and low-risk synchronous reserve-vault assumptions."
+        },
+        {
+          "check": "economic_feasibility",
+          "score": -1,
+          "evidence": "The local donation path costs at least the amount later allocated and creates no amplification."
+        },
+        {
+          "check": "dry_run",
+          "score": -3,
+          "evidence": "Foundry witness passed and showed donated value equals total pendingExcess created."
+        }
+      ],
+      "invalidation_reason": "No value-positive local exploit path was proven. The current code directly uses ERC4626 share-price reads, but an attacker must either control/compromise the trusted vault dependency or pay the value that settlement later allocates; the locally tested donation path creates no more entitlement than the donated amount.",
+      "exploit_sketch": null,
+      "proof_type": "none",
+      "independence_count": 0,
+      "benchmark_mode_visible": false,
+      "witness_path": ".sc-auditor-work/pocs/hs_tos_001/HS_TOS_001_DonationWitness.t.sol",
+      "verification_notes": "Source trace covered TrancheController.vaultAssets(), reserveAssets(), and settle(). Foundry invalidation witness command passed: forge test --contracts .sc-auditor-work/pocs/hs_tos_001 --match-test test_exploit_HS_TOS_001_donationDoesNotCreateNetProfit -vvv. Result: 1 test passed; the modeled attacker donation of 10e18 increased reported NAV by 10e18 and created exactly 10e18 total pendingExcess, so the local path is not profitable. An earlier fixture-backed PoC attempt was blocked by missing vyper before test execution and was replaced with this self-contained controller witness."
+    },
+    "verify": {
+      "skeptic_verdict": "refuted",
+      "da_verify": {
+        "da_phase": "verify",
+        "da_verdict": "invalidated",
+        "da_total_score": -7,
+        "da_dimensions": [
+          {
+            "dimension": "guards",
+            "score": 0,
+            "evidence": "No slippage, staleness, smoothing, or bounded-delta guard protects vaultAssets(), reserveAssets(), or settle() from a changed ERC4626 conversion rate. The main vault immutability and reserve-vault asset check are real constraints, but they constrain source selection rather than the valuation read itself.",
+            "code_references": [
+              "src/TrancheController.sol:220",
+              "src/TrancheController.sol:222",
+              "src/TrancheController.sol:329",
+              "src/TrancheController.sol:341",
+              "src/TrancheController.sol:495"
+            ],
+            "attack_da_disagreement": "ATTACK scored guards as -1. VERIFY scores this dimension 0 because the cited constraints do not bound convertToAssets movement at settlement; they are captured under access control and design assumptions instead."
+          },
+          {
+            "dimension": "reentrancy_protection",
+            "score": 0,
+            "evidence": "No nonReentrant modifier or custom mutex was found on the settlement and reserve draw path. The relevant external calls are the ERC4626 conversion reads, reserve redemption, and main-vault deposit during reserve draw. Fresh review did not identify a callback path that converts this price-read hypothesis into an attacker profit path.",
+            "code_references": [
+              "src/TrancheController.sol:482",
+              "src/TrancheController.sol:495",
+              "src/TrancheController.sol:525",
+              "src/TrancheController.sol:527",
+              "src/TrancheController.sol:575",
+              "src/TrancheController.sol:578",
+              "src/TrancheController.sol:583"
+            ],
+            "attack_da_disagreement": null
+          },
+          {
+            "dimension": "access_control",
+            "score": -1,
+            "evidence": "An unprivileged caller cannot directly call settle(), replace reserveVault, or replace the immutable main VAULT. settle() requires KEEPER_ROLE or governance through isAuthorized, setReserveVault() requires GOVERNANCE_ROLE, and VAULT is set only in the constructor. This is a strong timing and source-selection mitigation for transient manipulation, but not a full mitigation for any durable state change that an honest keeper would later settle as normal protocol operation.",
+            "code_references": [
+              "src/periphery/Authorized.sol:28",
+              "src/periphery/Authorized.sol:29",
+              "src/periphery/Authorizer.sol:75",
+              "src/periphery/Authorizer.sol:77",
+              "src/TrancheController.sol:141",
+              "src/TrancheController.sol:146",
+              "src/TrancheController.sol:220",
+              "src/TrancheController.sol:482",
+              "src/periphery/Keeper.sol:19",
+              "src/periphery/Keeper.sol:20"
+            ],
+            "attack_da_disagreement": "ATTACK scored access control as -3. VERIFY treats it as partial because honest keeper settlement is a normal component action under the privilege rule; however, it still prevents attacker-timed same-transaction settlement and attacker-controlled valuation-source replacement."
+          },
+          {
+            "dimension": "by_design",
+            "score": -2,
+            "evidence": "The production comments document the intended accounting model: controller NAV is the main-vault assets attributable to the controller, settlement computes PnL from vaultAssets() against tranche claims, profit becomes pendingExcess until tranche report, and the optional reserve is a same-asset synchronously redeemable 4626 vault. Within those documented trust assumptions, direct ERC4626 valuation is the designed dependency boundary rather than an undocumented local exploit.",
+            "code_references": [
+              "src/TrancheController.sol:27",
+              "src/TrancheController.sol:30",
+              "src/TrancheController.sol:328",
+              "src/TrancheController.sol:344",
+              "src/TrancheController.sol:464",
+              "src/TrancheController.sol:468",
+              "src/TrancheController.sol:471",
+              "src/interfaces/IReserveVault.sol:4",
+              "src/interfaces/IReserveVault.sol:5"
+            ],
+            "attack_da_disagreement": null
+          },
+          {
+            "dimension": "economic_feasibility",
+            "score": -1,
+            "evidence": "For the only local unprivileged price movement visible from current src code, an attacker must add assets to the main vault backing or reserve backing. On the profit path, settle() allocates pendingExcess as excess * excessShareBps / MAX_BPS, and registration/configuration enforces total excessShareBps <= MAX_BPS. A donated amount can therefore create at most the same amount of aggregate pendingExcess, before gas and before pro-rata sharing with other tranche holders.",
+            "code_references": [
+              "src/TrancheController.sol:192",
+              "src/TrancheController.sol:248",
+              "src/TrancheController.sol:495",
+              "src/TrancheController.sol:499",
+              "src/TrancheController.sol:511",
+              "src/TrancheController.sol:513",
+              "src/TrancheController.sol:517",
+              "src/TrancheController.sol:619"
+            ],
+            "attack_da_disagreement": null
+          },
+          {
+            "dimension": "dry_run",
+            "score": -3,
+            "evidence": "Concrete arithmetic dry run from the current settlement code invalidates the local donation-style resurrection. If totalClaim is C and vaultAssets is C, then adding D assets to the main vault backing makes pnl = D at line 495. The profit loop can add sum(D * excessShareBps_i / 10000) to pendingExcess, and the configured sum of excessShareBps is capped at 10000, so aggregate credited excess is <= D. If the attacker owns all entitled shares and total excessShareBps is 10000, the result is break-even before gas; otherwise the attacker receives less. No current src path was found that lets the attacker create a reclaimable false conversion rate and force settlement before it unwinds.",
+            "code_references": [
+              "src/TrancheController.sol:192",
+              "src/TrancheController.sol:248",
+              "src/TrancheController.sol:495",
+              "src/TrancheController.sol:499",
+              "src/TrancheController.sol:511",
+              "src/TrancheController.sol:513",
+              "src/TrancheController.sol:517",
+              "src/periphery/Keeper.sol:19",
+              "src/periphery/Keeper.sol:20"
+            ],
+            "attack_da_disagreement": null
+          }
+        ],
+        "da_reasoning": "VERIFY independently failed to resurrect HS-TOS-001 as a value-positive local exploit. The code really does settle raw ERC4626 conversion-rate changes into durable accounting, but current src boundaries leave only dependency-failure or donation-style paths; the local donation arithmetic is not profitable and attacker-timed transient settlement is blocked by role-gated settlement."
+      },
+      "da_chain_summary": {
+        "attack_da_verdict": "invalidated",
+        "verify_da_verdict": "invalidated",
+        "conflict": false,
+        "resolution": "ATTACK invalidation prevails. VERIFY disagrees with ATTACK only on the strength of the access-control score, but the independent dry run and economic analysis still invalidate a value-positive local exploit under current repository code."
+      },
+      "refutation_attempts": [
+        {
+          "claim": "An unprivileged attacker can directly force settlement or choose a manipulated valuation source.",
+          "evidence": "settle() is gated by isAuthorized(KEEPER_ROLE), setReserveVault() is gated by isAuthorized(GOVERNANCE_ROLE), and VAULT is immutable after construction.",
+          "result": "refuted"
+        },
+        {
+          "claim": "A permissionless asset donation can be converted into more durable pendingExcess than the attacker paid.",
+          "evidence": "Profit settlement uses pnl = vaultAssets() - totalClaim and allocates each share as excess * excessShareBps / MAX_BPS, while total excessShareBps is capped at MAX_BPS.",
+          "result": "refuted"
+        },
+        {
+          "claim": "The ATTACK access-control score fully explains invalidation.",
+          "evidence": "Honest keeper settlement is normal protocol operation, so access control is only a partial mitigation for durable state changes even though it blocks attacker-timed transient settlement.",
+          "result": "survived"
+        },
+        {
+          "claim": "A compromised or nonconforming external ERC4626 source could still make convertToAssets lie and be settled into accounting.",
+          "evidence": "Current src intentionally trusts an immutable Yearn main vault and an optional governance-selected same-asset synchronous reserve vault; no local code path lets an unprivileged attacker install or control those sources.",
+          "result": "survived"
+        }
+      ],
+      "contrastive_precedent": {
+        "confirmed_match": null,
+        "disputed_match": null,
+        "differentiator": "No search_findings tool was available in this worker, and no external precedent was used. The differentiator in current code is that price movement must come from the trusted ERC4626 dependency or from an attacker-funded donation that is not value-amplifying."
+      },
+      "confidence": 0.87,
+      "summary": "HS-TOS-001 remains refuted as a local exploit. The accounting dependency on ERC4626 conversion rates is real and worth documenting as a trust assumption, but fresh VERIFY analysis found no value-positive path in current production src code for an unprivileged attacker to create, settle, realize, and extract false PnL."
+    },
+    "judge": {
+      "judge_verdict": "discarded",
+      "benchmark_mode_visible": false,
+      "needs_reattack": false,
+      "da_chain": {
+        "attack_da_verdict": "invalidated",
+        "verify_da_verdict": "invalidated",
+        "conflict": false,
+        "resolution": "ATTACK and VERIFY both invalidated the finding.",
+        "verify_da_precedence_applied": false
+      },
+      "reasoning": "ATTACK and VERIFY both invalidated the finding.",
+      "confidence": 0.87
+    }
+  },
+  {
+    "id": "HS-TOS-004",
+    "attack": {
+      "hotspot_id": "HS-TOS-004",
+      "title": "Persistent maximum approvals expose all held underlying to immutable external spenders",
+      "severity": "LOW",
+      "confidence": "Possible",
+      "source": "manual",
+      "category": "token_integration",
+      "affected_files": [
+        "src/TrancheController.sol",
+        "src/TrancheStrategy.sol"
+      ],
+      "affected_lines": {
+        "start": 141,
+        "end": 150
+      },
+      "affected_lines_by_file": {
+        "src/TrancheController.sol": {
+          "start": 141,
+          "end": 150
+        },
+        "src/TrancheStrategy.sol": {
+          "start": 60,
+          "end": 69
+        }
+      },
+      "description": "The hotspot claimed that constructor-time type(uint256).max approvals from the controller to the main vault and from each tranche strategy to the controller expose all temporarily held underlying to those external spenders forever. The approvals do exist and the approved spender can use them if it is malicious or separately compromised. However, current yTranche code does not provide an unprivileged path to exercise either allowance: ERC20 transferFrom can only be called successfully by the approved spender, controller routing is onlyTranche-gated, registration is governance-gated, and strategy deploy/free callbacks are reached through Yearn TokenizedStrategy paths rather than arbitrary external pull calls.",
+      "evidence_sources": [],
+      "status": "invalidated_by_attack",
+      "da_attack": {
+        "da_phase": "attack",
+        "da_verdict": "invalidated",
+        "da_total_score": -12,
+        "da_dimensions": [
+          {
+            "dimension": "guards",
+            "score": -3,
+            "evidence": "The concrete drain step requires exercising an ERC20 allowance from the approved spender address. Current yTranche code does not expose a generic call that lets an arbitrary caller act as VAULT or CONTROLLER, and controller asset-routing functions are guarded by onlyTranche.",
+            "code_references": [
+              "src/TrancheController.sol:86",
+              "src/TrancheController.sol:87",
+              "src/TrancheController.sol:391",
+              "src/TrancheController.sol:413",
+              "src/TrancheController.sol:447",
+              "lib/openzeppelin-contracts/contracts/token/ERC20/IERC20.sol:69",
+              "lib/openzeppelin-contracts/contracts/token/ERC20/IERC20.sol:70",
+              "lib/openzeppelin-contracts/contracts/token/ERC20/IERC20.sol:77"
+            ]
+          },
+          {
+            "dimension": "reentrancy_protection",
+            "score": -1,
+            "evidence": "The relevant user-facing Yearn TokenizedStrategy deposit and withdrawal paths are nonReentrant, and BaseStrategy callbacks that reach _deployFunds and _freeFunds require msg.sender == address(this). This is not the primary mitigation for max allowances, but it blocks callback reentry from becoming an alternate public allowance-exercise path.",
+            "code_references": [
+              "lib/tokenized-strategy/src/TokenizedStrategy.sol:301",
+              "lib/tokenized-strategy/src/TokenizedStrategy.sol:521",
+              "lib/tokenized-strategy/src/TokenizedStrategy.sol:603",
+              "lib/tokenized-strategy/src/TokenizedStrategy.sol:655",
+              "lib/tokenized-strategy/src/BaseStrategy.sol:45",
+              "lib/tokenized-strategy/src/BaseStrategy.sol:88",
+              "lib/tokenized-strategy/src/BaseStrategy.sol:389",
+              "lib/tokenized-strategy/src/BaseStrategy.sol:411"
+            ]
+          },
+          {
+            "dimension": "access_control",
+            "score": -3,
+            "evidence": "An arbitrary attacker cannot register itself as a tranche or call controller routing as a registered tranche. Tranche registration is governance-gated, controller routing checks tranches[msg.sender].registered, and strategy callbacks that invoke the controller are internal/yearn-callback paths rather than arbitrary external pull authority.",
+            "code_references": [
+              "src/TrancheController.sol:164",
+              "src/TrancheController.sol:166",
+              "src/TrancheController.sol:188",
+              "src/TrancheController.sol:190",
+              "src/TrancheController.sol:391",
+              "src/TrancheStrategy.sol:89",
+              "src/TrancheStrategy.sol:93",
+              "lib/tokenized-strategy/src/BaseStrategy.sol:389",
+              "lib/tokenized-strategy/src/BaseStrategy.sol:411"
+            ]
+          },
+          {
+            "dimension": "by_design",
+            "score": 0,
+            "evidence": "The one-time max approvals are documented in constructor comments as an intentional gas/integration choice. That remains a dependency blast-radius tradeoff if the immutable approved spender itself is malicious or broken, but no current-code path turns that tradeoff into an unprivileged exploit.",
+            "code_references": [
+              "src/TrancheController.sol:148",
+              "src/TrancheController.sol:149",
+              "src/TrancheController.sol:150",
+              "src/TrancheStrategy.sol:68",
+              "src/TrancheStrategy.sol:69"
+            ]
+          },
+          {
+            "dimension": "economic_feasibility",
+            "score": -2,
+            "evidence": "The attack has full profit only if the attacker controls or compromises an already-approved spender. Without that non-local capability, attacker capital does not help: direct transferFrom has no allowance and direct controller routing reverts before moving assets.",
+            "code_references": [
+              "src/TrancheController.sol:87",
+              "src/TrancheController.sol:400",
+              "src/TrancheStrategy.sol:69",
+              "lib/openzeppelin-contracts/contracts/token/ERC20/IERC20.sol:44",
+              "lib/openzeppelin-contracts/contracts/token/ERC20/IERC20.sol:45",
+              "lib/openzeppelin-contracts/contracts/token/ERC20/IERC20.sol:69",
+              "lib/openzeppelin-contracts/contracts/token/ERC20/IERC20.sol:70"
+            ]
+          },
+          {
+            "dimension": "dry_run",
+            "score": -3,
+            "evidence": "Foundry witness shows: attacker transferFrom(controller, attacker, amount) reverts with zero allowance; attacker depositFromTranche(amount) reverts with !tranche; only the deliberately approved spender can pull the controller balance, confirming the issue is approved-spender trust rather than an unprivileged yTranche exploit.",
+            "code_references": [
+              ".sc-auditor-work/pocs/hs_tos_004/HS_TOS_004_Invalidation.t.sol:28",
+              ".sc-auditor-work/pocs/hs_tos_004/HS_TOS_004_Invalidation.t.sol:46",
+              ".sc-auditor-work/pocs/hs_tos_004/HS_TOS_004_Invalidation.t.sol:59"
+            ]
+          }
+        ],
+        "da_reasoning": "HS-TOS-004 identifies a real infinite-allowance blast radius, but the concrete exploit requires the immutable approved spender itself to act maliciously or expose a separate bug. Under current repository code and good-faith trusted components, no arbitrary attacker can exercise the allowance, so the attack is invalidated."
+      },
+      "da_mitigation": [
+        {
+          "check": "guards",
+          "score": -3,
+          "evidence": "ERC20 allowance semantics and onlyTranche routing prevent arbitrary callers from exercising the approved spender allowance through current yTranche code."
+        },
+        {
+          "check": "reentrancy_protection",
+          "score": -1,
+          "evidence": "TokenizedStrategy nonReentrant write paths and BaseStrategy onlySelf callbacks reduce alternate callback paths, though they are not the primary allowance mitigation."
+        },
+        {
+          "check": "access_control",
+          "score": -3,
+          "evidence": "Governance-gated registration and registered-tranche checks prevent arbitrary callers from using controller pull routes."
+        },
+        {
+          "check": "by_design",
+          "score": 0,
+          "evidence": "One-time max approvals are documented, but they remain a dependency trust tradeoff if the immutable approved spender itself becomes unsafe."
+        },
+        {
+          "check": "economic_feasibility",
+          "score": -2,
+          "evidence": "The attacker needs control of an approved spender or a separate bug in that spender; capital alone cannot trigger the drain."
+        },
+        {
+          "check": "dry_run",
+          "score": -3,
+          "evidence": "Scratchpad Foundry witness passes and demonstrates unprivileged transferFrom/controller-routing attempts fail while the approved spender can use its allowance."
+        }
+      ],
+      "invalidation_reason": "No current-code unprivileged exploit path exists. The max approvals create dependency blast radius only if the immutable approved spender itself is malicious, compromised, or has an out-of-scope bug.",
+      "exploit_sketch": null,
+      "proof_type": "none",
+      "independence_count": 0,
+      "benchmark_mode_visible": false,
+      "witness_path": ".sc-auditor-work/pocs/hs_tos_004/HS_TOS_004_Invalidation.t.sol",
+      "verification_notes": "DA invalidated before exploit proof generation. Scratchpad witness command `forge test --contracts .sc-auditor-work/pocs/hs_tos_004 --match-test test_exploit_HS_TOS_004 -vvv` compiled 33 files and ran 3 tests: 3 passed, 0 failed, 0 skipped. Initial command using `--match-path` compiled but found no tests because the scratchpad path is outside the repo default test roots; this was not used as the final proof outcome. JSON validation command `jq empty .sc-auditor-work/checkpoints/attack-HS-TOS-004-da.json .sc-auditor-work/checkpoints/attack-HS-TOS-004.json` passed.",
+      "static_analysis_noise": "No scanner result was used as proof for this hotspot. The result is based on current-run hunt/map checkpoints, production source review, and the scratchpad Foundry witness."
+    },
+    "verify": {
+      "skeptic_verdict": "refuted",
+      "da_verify": {
+        "da_phase": "verify",
+        "da_verdict": "invalidated",
+        "da_total_score": -12,
+        "da_dimensions": [
+          {
+            "dimension": "guards",
+            "score": -3,
+            "evidence": "The approvals exist, but current src code does not expose a route for an arbitrary caller to exercise them. Controller asset-routing is guarded by onlyTranche, and the fresh counter-proof shows an attacker address has zero allowance from the controller and cannot use the controller-to-vault allowance directly.",
+            "code_references": [
+              "src/TrancheController.sol:86",
+              "src/TrancheController.sol:87",
+              "src/TrancheController.sol:148",
+              "src/TrancheController.sol:150",
+              "src/TrancheController.sol:391",
+              "src/TrancheController.sol:400",
+              ".sc-auditor-work/pocs/verify_hs_tos_004/Verify_HS_TOS_004.t.sol:61",
+              ".sc-auditor-work/pocs/verify_hs_tos_004/Verify_HS_TOS_004.t.sol:67",
+              ".sc-auditor-work/pocs/verify_hs_tos_004/Verify_HS_TOS_004.t.sol:70",
+              ".sc-auditor-work/pocs/verify_hs_tos_004/Verify_HS_TOS_004.t.sol:73"
+            ],
+            "attack_da_disagreement": null
+          },
+          {
+            "dimension": "reentrancy_protection",
+            "score": -1,
+            "evidence": "No src-level nonReentrant modifier is present on the affected routes, so reentrancy is not a full standalone mitigation. However, the affected controller routes apply their registered-tranche gate before any transfer and update tranche accounting before external asset/vault calls, so callback behavior does not create a new public allowance-exercise path in src.",
+            "code_references": [
+              "src/TrancheController.sol:86",
+              "src/TrancheController.sol:87",
+              "src/TrancheController.sol:391",
+              "src/TrancheController.sol:397",
+              "src/TrancheController.sol:400",
+              "src/TrancheController.sol:413",
+              "src/TrancheController.sol:426",
+              "src/TrancheController.sol:433",
+              "src/TrancheController.sol:436"
+            ],
+            "attack_da_disagreement": null
+          },
+          {
+            "dimension": "access_control",
+            "score": -3,
+            "evidence": "An unprivileged caller cannot make itself a registered tranche. Registration is governance-gated, the internal registration helper rejects already-registered addresses, and permissionless factory deployment only records the new strategy in factory-local mappings; it does not write the controller's tranches mapping. Strategy callbacks into the controller are internal functions, not public arbitrary-call surfaces.",
+            "code_references": [
+              "src/TrancheController.sol:164",
+              "src/TrancheController.sol:166",
+              "src/TrancheController.sol:181",
+              "src/TrancheController.sol:183",
+              "src/TrancheController.sol:188",
+              "src/TrancheController.sol:190",
+              "src/TrancheController.sol:391",
+              "src/TrancheController.sol:413",
+              "src/TrancheController.sol:447",
+              "src/TrancheFactory.sol:50",
+              "src/TrancheFactory.sol:58",
+              "src/TrancheFactory.sol:64",
+              "src/TrancheFactory.sol:81",
+              "src/TrancheStrategy.sol:89",
+              "src/TrancheStrategy.sol:94"
+            ],
+            "attack_da_disagreement": null
+          },
+          {
+            "dimension": "by_design",
+            "score": 0,
+            "evidence": "Both persistent approvals are explicitly documented in src comments as one-time integration approvals. This is a real dependency blast-radius tradeoff if the immutable approved spender is malicious, compromised, or has an out-of-scope bug, but current src does not turn that tradeoff into an unprivileged exploit path.",
+            "code_references": [
+              "src/TrancheController.sol:148",
+              "src/TrancheController.sol:149",
+              "src/TrancheController.sol:150",
+              "src/TrancheStrategy.sol:68",
+              "src/TrancheStrategy.sol:69"
+            ],
+            "attack_da_disagreement": null
+          },
+          {
+            "dimension": "economic_feasibility",
+            "score": -2,
+            "evidence": "The profitable drain requires control of the approved spender address or a separate spender-side vulnerability. Attacker capital does not change the result: direct transferFrom lacks allowance, and direct controller routing reverts before any asset movement.",
+            "code_references": [
+              "src/TrancheController.sol:86",
+              "src/TrancheController.sol:87",
+              "src/TrancheController.sol:391",
+              "src/TrancheController.sol:400",
+              "src/TrancheStrategy.sol:68",
+              "src/TrancheStrategy.sol:69",
+              ".sc-auditor-work/pocs/verify_hs_tos_004/Verify_HS_TOS_004.t.sol:62",
+              ".sc-auditor-work/pocs/verify_hs_tos_004/Verify_HS_TOS_004.t.sol:63",
+              ".sc-auditor-work/pocs/verify_hs_tos_004/Verify_HS_TOS_004.t.sol:66",
+              ".sc-auditor-work/pocs/verify_hs_tos_004/Verify_HS_TOS_004.t.sol:72"
+            ],
+            "attack_da_disagreement": null
+          },
+          {
+            "dimension": "dry_run",
+            "score": -3,
+            "evidence": "Fresh verify-only Foundry counter-proof used concrete values: the controller held 100 ether of mock underlying and had max allowance to MAIN_VAULT, but ATTACKER had zero allowance and transferFrom(controller, ATTACKER, 1 ether) reverted; ATTACKER then called depositFromTranche(1 ether) and hit the !tranche guard. Command passed: forge test --contracts .sc-auditor-work/pocs/verify_hs_tos_004 --match-test test_VERIFY_HS_TOS_004 -vvv.",
+            "code_references": [
+              ".sc-auditor-work/pocs/verify_hs_tos_004/Verify_HS_TOS_004.t.sol:55",
+              ".sc-auditor-work/pocs/verify_hs_tos_004/Verify_HS_TOS_004.t.sol:58",
+              ".sc-auditor-work/pocs/verify_hs_tos_004/Verify_HS_TOS_004.t.sol:61",
+              ".sc-auditor-work/pocs/verify_hs_tos_004/Verify_HS_TOS_004.t.sol:67",
+              ".sc-auditor-work/pocs/verify_hs_tos_004/Verify_HS_TOS_004.t.sol:70",
+              ".sc-auditor-work/pocs/verify_hs_tos_004/Verify_HS_TOS_004.t.sol:73"
+            ],
+            "attack_da_disagreement": null
+          }
+        ],
+        "da_reasoning": "The persistent max approvals are a documented dependency-risk tradeoff, but the resurrection attempt does not find a current src path that lets an arbitrary attacker act as the approved vault or controller spender. Fresh static review and a verify-only Foundry counter-proof both support ATTACK's invalidation."
+      },
+      "da_chain_summary": {
+        "attack_da_verdict": "invalidated",
+        "verify_da_verdict": "invalidated",
+        "conflict": false,
+        "resolution": "ATTACK-DA and VERIFY-DA converge. The invalidation prevails because the only profitable drain path requires control of an immutable approved spender or a separate out-of-scope spender bug, while current src gates controller routing to registered tranches."
+      },
+      "refutation_attempts": [
+        {
+          "claim": "Because the controller granted MAIN_VAULT a maximum allowance, any attacker can call transferFrom against the controller balance.",
+          "evidence": "Fresh counter-proof asserted the controller-to-vault allowance is max while the controller-to-attacker allowance is zero, then ATTACKER transferFrom(controller, ATTACKER, 1 ether) reverted with insufficient allowance.",
+          "result": "refuted"
+        },
+        {
+          "claim": "An attacker can route the strategy-pull path through TrancheController.depositFromTranche without being a registered tranche.",
+          "evidence": "depositFromTranche is external but onlyTranche-gated, and the counter-proof ATTACKER call to depositFromTranche(1 ether) reverted with !tranche.",
+          "result": "refuted"
+        },
+        {
+          "claim": "Permissionless factory deployment lets an attacker create a tranche identity that can spend through the controller.",
+          "evidence": "TrancheFactory.newTrancheStrategy and newLockedTrancheStrategy only deploy strategies and set factory-local isDeployed mappings; controller registration remains restricted to isAuthorized(GOVERNANCE_ROLE).",
+          "result": "refuted"
+        },
+        {
+          "claim": "Hook or keeper helper surfaces expose a generic callback or batch path that can instruct the approved spender to pull arbitrary held underlying.",
+          "evidence": "Hook post_deposit/post_withdraw only consume rate-limit buckets keyed by msg.sender, and Keeper.settleAndReport is keeper-authorized and calls settle/report rather than an arbitrary transferFrom target.",
+          "result": "refuted"
+        }
+      ],
+      "contrastive_precedent": {
+        "confirmed_match": null,
+        "disputed_match": null,
+        "differentiator": "No external precedent lookup was used. Locally, this differs from true infinite-approval drains because the approved spender is not attacker-controlled in current src and no generic spender-call or arbitrary transferFrom relay is exposed."
+      },
+      "confidence": 0.93,
+      "summary": "VERIFY attempted to resurrect HS-TOS-004 and failed. The maximum approvals remain a documented trust/blast-radius tradeoff, but current repository production code gives no unprivileged caller a way to exercise the controller-to-vault or strategy-to-controller allowances."
+    },
+    "judge": {
+      "judge_verdict": "discarded",
+      "benchmark_mode_visible": false,
+      "needs_reattack": false,
+      "da_chain": {
+        "attack_da_verdict": "invalidated",
+        "verify_da_verdict": "invalidated",
+        "conflict": false,
+        "resolution": "ATTACK and VERIFY both invalidated the finding.",
+        "verify_da_precedence_applied": false
+      },
+      "reasoning": "ATTACK and VERIFY both invalidated the finding.",
+      "confidence": 0.93
+    }
+  }
+]

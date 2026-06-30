@@ -1,0 +1,262 @@
+[
+  {
+    "id": "HS-AE-001",
+    "lane": "accounting_entitlement",
+    "title": "Pre-settlement withdrawals can bypass junior-first loss waterfall",
+    "priority": "high",
+    "affected_files": [
+      "src/TrancheController.sol",
+      "src/TrancheStrategy.sol",
+      "src/Hook.sol",
+      "src/LockedTrancheStrategy.sol"
+    ],
+    "affected_functions": [
+      "TrancheController.withdrawFromTranche(uint256)",
+      "TrancheController.settle()",
+      "TrancheController.trancheCoverage(address)",
+      "TrancheStrategy.availableWithdrawLimit(address)",
+      "LockedTrancheStrategy.availableWithdrawLimit(address)",
+      "Hook.withdrawCap(address)"
+    ],
+    "related_invariants": [
+      "INV-005",
+      "INV-007",
+      "INV-010"
+    ],
+    "evidence": [
+      {
+        "source": "system_map:protocol_invariants",
+        "detail": "INV-005 states loss settlement should consume reserve assets first, then tranche claims from junior to senior.",
+        "confidence": "high"
+      },
+      {
+        "source": "code_analysis:TrancheController.withdrawFromTranche",
+        "detail": "withdrawFromTranche accrues only the calling tranche, caps the request only to that tranche baselineAssets, debits baselineAssets, then redeems from the main vault; it does not call settle(), backingAssets(), totalClaims(), or trancheCoverage().",
+        "confidence": "high"
+      },
+      {
+        "source": "code_analysis:Hook.withdrawCap",
+        "detail": "The tranche withdrawal cap is min(rateLimitAvailable, CONTROLLER.vaultMaxWithdraw()), so all tranches share the same main-vault liquidity cap instead of a per-priority coverage cap.",
+        "confidence": "high"
+      },
+      {
+        "source": "hard_negative_check",
+        "detail": "No full hard-negative match: this is not consistent internal balance tracking, because the system exposes trancheCoverage() and a junior-first settlement invariant but the withdrawal path uses only live baseline and vault liquidity.",
+        "confidence": "medium"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. Main vault performance or target accrual makes backingAssets lower than total tranche claims before the keeper calls settle().",
+      "2. A junior or equity tranche holder withdraws or redeems before settlement.",
+      "3. Hook.withdrawCap only checks shared main-vault withdrawable liquidity and rate limits, not that tranche's post-waterfall coverage.",
+      "4. TrancheController.withdrawFromTranche debits the withdrawing tranche's baseline and transfers assets from the vault.",
+      "5. A later settle() applies the remaining shortfall to the still-present tranches, shifting losses away from the tranche that should have absorbed them first."
+    ],
+    "root_cause_hypothesis": "The withdrawal entitlement path does not force or simulate settlement before allowing exits, so tranche priority is only enforced during explicit settle() calls and not during user withdrawals."
+  },
+  {
+    "id": "HS-AE-002",
+    "lane": "accounting_entitlement",
+    "title": "Repeated settlement can reallocate unassigned excess profit into tranche pendingExcess",
+    "priority": "medium",
+    "affected_files": [
+      "src/TrancheController.sol",
+      "src/periphery/Keeper.sol"
+    ],
+    "affected_functions": [
+      "TrancheController.settle()",
+      "TrancheController.totalClaims()",
+      "TrancheController.realizeExcess()",
+      "Keeper.settleAndReport()"
+    ],
+    "related_invariants": [
+      "INV-002",
+      "INV-004",
+      "INV-006"
+    ],
+    "evidence": [
+      {
+        "source": "code_analysis:TrancheController.settle",
+        "detail": "On profit, settle() computes excess = vaultAssets() - totalClaim and adds (excess * tranche.excessShareBps) / MAX_BPS to each tranche pendingExcess.",
+        "confidence": "high"
+      },
+      {
+        "source": "code_analysis:TrancheController.settle",
+        "detail": "When total excessShareBps is below MAX_BPS, the remainder stays in the main vault; because totalClaim only increases by the allocated share, another settle() can treat the same remainder as fresh profit and allocate another slice.",
+        "confidence": "high"
+      },
+      {
+        "source": "static_analysis:slither",
+        "detail": "Slither flagged TrancheController.settle() as complex and highlighted accounting branches around loss == 0 and pendingExcess/baselineAssets writes.",
+        "confidence": "medium"
+      },
+      {
+        "source": "hard_negative_check",
+        "detail": "Partial internal-balance-tracking match: pendingExcess is intentionally internal and excluded from liveAssets until report, but there is no checkpoint preventing repeated allocation of the same unassigned vault surplus.",
+        "confidence": "medium"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. The configured sum of tranche excessShareBps is less than MAX_BPS, leaving some profit intentionally unassigned after a profitable settle().",
+      "2. An authorized keeper path calls TrancheController.settle() again before all tranche reports realize the first pendingExcess allocation.",
+      "3. The unassigned remainder is still in the main vault and appears again as positive pnl against totalClaim.",
+      "4. The second settle() allocates another percentage of that same remainder into pendingExcess.",
+      "5. Subsequent reports realize inflated tranche claims, moving value that was intended to remain unassigned into tranche share price."
+    ],
+    "root_cause_hypothesis": "settle() has no per-profit checkpoint or residual bucket, so unassigned excess remains indistinguishable from new profit on later settlement calls."
+  },
+  {
+    "id": "HS-AE-003",
+    "lane": "accounting_entitlement",
+    "title": "Settlement-to-report gap excludes pendingExcess from exits and deposit caps",
+    "priority": "medium",
+    "affected_files": [
+      "src/TrancheController.sol",
+      "src/TrancheStrategy.sol",
+      "src/Hook.sol",
+      "src/periphery/Keeper.sol"
+    ],
+    "affected_functions": [
+      "TrancheController.settle()",
+      "TrancheController.pendingExcess(address)",
+      "TrancheController.realizeExcess()",
+      "TrancheController.liveAssets(address)",
+      "TrancheStrategy._harvestAndReport()",
+      "Hook._vaultDepositLimit(address)",
+      "Keeper.settleAndReport()"
+    ],
+    "related_invariants": [
+      "INV-004",
+      "INV-006",
+      "INV-009"
+    ],
+    "evidence": [
+      {
+        "source": "system_map:protocol_invariants",
+        "detail": "INV-004 says pendingExcess is excluded from liveAssets until a tranche calls realizeExcess during report, then moves into baselineAssets.",
+        "confidence": "high"
+      },
+      {
+        "source": "code_analysis:TrancheController",
+        "detail": "settle() can add pendingExcess, liveAssets() returns only _liveAssetsView(), and realizeExcess() is only called by the tranche during _harvestAndReport().",
+        "confidence": "high"
+      },
+      {
+        "source": "code_analysis:Hook._vaultDepositLimit",
+        "detail": "Deposit headroom is computed against IVault(_target).totalAssets(); for tranche strategies this totalAssets path uses liveAssets and therefore excludes pendingExcess during any non-atomic settle/report gap.",
+        "confidence": "medium"
+      },
+      {
+        "source": "hard_negative_check",
+        "detail": "Partial internal-balance-tracking match: excluding pendingExcess from live NAV is intentional, but the controller exposes settle() separately from the Keeper settleAndReport() wrapper, creating a sequencing gap for withdrawals and deposits.",
+        "confidence": "medium"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. A keeper or integration calls TrancheController.settle(), recording profit as pendingExcess for one or more tranches.",
+      "2. Before the corresponding tranche report runs, a holder exits using withdraw or redeem.",
+      "3. The strategy totalAssets used for share pricing excludes pendingExcess, so the exiting holder does not receive the pending profit allocation.",
+      "4. Alternatively, deposits in the gap see deposit caps based on totalAssets that excludes pendingExcess and can overfill a tranche relative to its intended cap.",
+      "5. Later report() calls realizeExcess into baselineAssets, redistributing the pending amount to whoever remained or entered during the gap."
+    ],
+    "root_cause_hypothesis": "The protocol stages settlement profit outside live tranche NAV, but the standalone settle() surface allows user flows to observe and act during that staged-accounting window."
+  },
+  {
+    "id": "HS-AE-004",
+    "lane": "accounting_entitlement",
+    "title": "Full loose-balance deployment can desynchronize controller baseline from strategy deposit accounting",
+    "priority": "low",
+    "affected_files": [
+      "src/TrancheStrategy.sol",
+      "src/TrancheController.sol",
+      "src/Hook.sol"
+    ],
+    "affected_functions": [
+      "TrancheStrategy._deployFunds(uint256)",
+      "TrancheController.depositFromTranche(uint256)",
+      "Hook._vaultDepositLimit(address)"
+    ],
+    "related_invariants": [
+      "INV-006",
+      "INV-009"
+    ],
+    "evidence": [
+      {
+        "source": "code_analysis:TrancheStrategy._deployFunds",
+        "detail": "The tranche strategy forwards the amount passed by Yearn's deployFunds hook directly to CONTROLLER.depositFromTranche(). Yearn's deposit implementation passes the strategy's full loose asset balance, not only the current user's deposit amount.",
+        "confidence": "medium"
+      },
+      {
+        "source": "code_analysis:TrancheController.depositFromTranche",
+        "detail": "depositFromTranche() accrues and increments baselineAssets by _amount before pulling assets and calling VAULT.deposit(_amount), while the strategy deposit accounting increments its local lastTotalAssets only by the user-supplied deposit assets.",
+        "confidence": "high"
+      },
+      {
+        "source": "static_analysis:aderyn:unchecked-return",
+        "detail": "Aderyn flagged unchecked return values across TrancheController and TrancheStrategy; the controller ignores ERC4626 deposit return values when routing funds into the main vault and reserve vault.",
+        "confidence": "medium"
+      },
+      {
+        "source": "hard_negative_check",
+        "detail": "Partial internal-balance-tracking match: later accrual may reconcile donated loose assets as profit, but same-block controller baseline, strategy totalAssets, and Hook deposit cap calculations can temporarily use different asset totals.",
+        "confidence": "medium"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. Assets are sent directly to a tranche strategy outside the normal deposit path.",
+      "2. A later deposit causes the Yearn base strategy to call _deployFunds with the full loose balance.",
+      "3. TrancheController credits baselineAssets for the full loose balance, while the tranche strategy's deposit accounting mints shares and increments lastTotalAssets only for the explicit deposit assets.",
+      "4. During the same accounting window, Hook deposit caps and share pricing can undercount the controller-credited assets.",
+      "5. The mismatch later appears as profit or cap drift rather than as a clean deposit-linked credit."
+    ],
+    "root_cause_hypothesis": "The controller treats the strategy's deployed loose balance as tranche principal, while the Yearn strategy accounting treats only the explicit deposit assets as the current deposit."
+  },
+  {
+    "id": "HS-AE-005",
+    "lane": "accounting_entitlement",
+    "title": "Cooldown share entitlement can truncate on uint128 downcast",
+    "priority": "low",
+    "affected_files": [
+      "src/LockedTrancheStrategy.sol"
+    ],
+    "affected_functions": [
+      "LockedTrancheStrategy.startCooldown(uint256)",
+      "LockedTrancheStrategy.availableWithdrawLimit(address)",
+      "LockedTrancheStrategy._preTransferHook(address,address,uint256)",
+      "LockedTrancheStrategy._postWithdrawHook(uint256,uint256,address,address,uint256)"
+    ],
+    "related_invariants": [
+      "INV-012"
+    ],
+    "evidence": [
+      {
+        "source": "static_analysis:aderyn:unsafe-casting",
+        "detail": "Aderyn flagged the explicit downcast at LockedTrancheStrategy.sol:167 where _shares is stored as uint128.",
+        "confidence": "high"
+      },
+      {
+        "source": "code_analysis:LockedTrancheStrategy.startCooldown",
+        "detail": "startCooldown checks _shares <= TokenizedStrategy.balanceOf(msg.sender) but does not check _shares <= type(uint128).max before storing shares: uint128(_shares).",
+        "confidence": "high"
+      },
+      {
+        "source": "code_analysis:LockedTrancheStrategy",
+        "detail": "availableWithdrawLimit(), _preTransferHook(), and _postWithdrawHook() all use the stored cooldown.shares value, so truncation changes both withdrawal entitlement and transfer restrictions.",
+        "confidence": "high"
+      },
+      {
+        "source": "hard_negative_check",
+        "detail": "No hard-negative match: this is not intentional rounding or a virtual-share offset; it is an unchecked narrowing conversion on user-supplied share amount.",
+        "confidence": "medium"
+      }
+    ],
+    "candidate_attack_sequence": [
+      "1. A holder with more than type(uint128).max shares calls startCooldown() with an amount above the uint128 limit.",
+      "2. The balance check passes because it compares against the full uint256 balance.",
+      "3. The stored cooldown.shares value silently truncates.",
+      "4. availableWithdrawLimit and transfer gating use the truncated value rather than the requested cooldown amount.",
+      "5. The recorded cooldown entitlement is lower or zero while the emitted event still reports the full requested amount."
+    ],
+    "root_cause_hypothesis": "Locked cooldown state stores shares in uint128 without bounding the uint256 user input before the cast."
+  }
+]

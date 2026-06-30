@@ -1,0 +1,142 @@
+{
+  "skeptic_verdict": "refuted",
+  "da_verify": {
+    "da_phase": "verify",
+    "da_verdict": "invalidated",
+    "da_total_score": -7,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": 0,
+        "evidence": "No slippage, staleness, smoothing, or bounded-delta guard protects vaultAssets(), reserveAssets(), or settle() from a changed ERC4626 conversion rate. The main vault immutability and reserve-vault asset check are real constraints, but they constrain source selection rather than the valuation read itself.",
+        "code_references": [
+          "src/TrancheController.sol:220",
+          "src/TrancheController.sol:222",
+          "src/TrancheController.sol:329",
+          "src/TrancheController.sol:341",
+          "src/TrancheController.sol:495"
+        ],
+        "attack_da_disagreement": "ATTACK scored guards as -1. VERIFY scores this dimension 0 because the cited constraints do not bound convertToAssets movement at settlement; they are captured under access control and design assumptions instead."
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "No nonReentrant modifier or custom mutex was found on the settlement and reserve draw path. The relevant external calls are the ERC4626 conversion reads, reserve redemption, and main-vault deposit during reserve draw. Fresh review did not identify a callback path that converts this price-read hypothesis into an attacker profit path.",
+        "code_references": [
+          "src/TrancheController.sol:482",
+          "src/TrancheController.sol:495",
+          "src/TrancheController.sol:525",
+          "src/TrancheController.sol:527",
+          "src/TrancheController.sol:575",
+          "src/TrancheController.sol:578",
+          "src/TrancheController.sol:583"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "access_control",
+        "score": -1,
+        "evidence": "An unprivileged caller cannot directly call settle(), replace reserveVault, or replace the immutable main VAULT. settle() requires KEEPER_ROLE or governance through isAuthorized, setReserveVault() requires GOVERNANCE_ROLE, and VAULT is set only in the constructor. This is a strong timing and source-selection mitigation for transient manipulation, but not a full mitigation for any durable state change that an honest keeper would later settle as normal protocol operation.",
+        "code_references": [
+          "src/periphery/Authorized.sol:28",
+          "src/periphery/Authorized.sol:29",
+          "src/periphery/Authorizer.sol:75",
+          "src/periphery/Authorizer.sol:77",
+          "src/TrancheController.sol:141",
+          "src/TrancheController.sol:146",
+          "src/TrancheController.sol:220",
+          "src/TrancheController.sol:482",
+          "src/periphery/Keeper.sol:19",
+          "src/periphery/Keeper.sol:20"
+        ],
+        "attack_da_disagreement": "ATTACK scored access control as -3. VERIFY treats it as partial because honest keeper settlement is a normal component action under the privilege rule; however, it still prevents attacker-timed same-transaction settlement and attacker-controlled valuation-source replacement."
+      },
+      {
+        "dimension": "by_design",
+        "score": -2,
+        "evidence": "The production comments document the intended accounting model: controller NAV is the main-vault assets attributable to the controller, settlement computes PnL from vaultAssets() against tranche claims, profit becomes pendingExcess until tranche report, and the optional reserve is a same-asset synchronously redeemable 4626 vault. Within those documented trust assumptions, direct ERC4626 valuation is the designed dependency boundary rather than an undocumented local exploit.",
+        "code_references": [
+          "src/TrancheController.sol:27",
+          "src/TrancheController.sol:30",
+          "src/TrancheController.sol:328",
+          "src/TrancheController.sol:344",
+          "src/TrancheController.sol:464",
+          "src/TrancheController.sol:468",
+          "src/TrancheController.sol:471",
+          "src/interfaces/IReserveVault.sol:4",
+          "src/interfaces/IReserveVault.sol:5"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": -1,
+        "evidence": "For the only local unprivileged price movement visible from current src code, an attacker must add assets to the main vault backing or reserve backing. On the profit path, settle() allocates pendingExcess as excess * excessShareBps / MAX_BPS, and registration/configuration enforces total excessShareBps <= MAX_BPS. A donated amount can therefore create at most the same amount of aggregate pendingExcess, before gas and before pro-rata sharing with other tranche holders.",
+        "code_references": [
+          "src/TrancheController.sol:192",
+          "src/TrancheController.sol:248",
+          "src/TrancheController.sol:495",
+          "src/TrancheController.sol:499",
+          "src/TrancheController.sol:511",
+          "src/TrancheController.sol:513",
+          "src/TrancheController.sol:517",
+          "src/TrancheController.sol:619"
+        ],
+        "attack_da_disagreement": null
+      },
+      {
+        "dimension": "dry_run",
+        "score": -3,
+        "evidence": "Concrete arithmetic dry run from the current settlement code invalidates the local donation-style resurrection. If totalClaim is C and vaultAssets is C, then adding D assets to the main vault backing makes pnl = D at line 495. The profit loop can add sum(D * excessShareBps_i / 10000) to pendingExcess, and the configured sum of excessShareBps is capped at 10000, so aggregate credited excess is <= D. If the attacker owns all entitled shares and total excessShareBps is 10000, the result is break-even before gas; otherwise the attacker receives less. No current src path was found that lets the attacker create a reclaimable false conversion rate and force settlement before it unwinds.",
+        "code_references": [
+          "src/TrancheController.sol:192",
+          "src/TrancheController.sol:248",
+          "src/TrancheController.sol:495",
+          "src/TrancheController.sol:499",
+          "src/TrancheController.sol:511",
+          "src/TrancheController.sol:513",
+          "src/TrancheController.sol:517",
+          "src/periphery/Keeper.sol:19",
+          "src/periphery/Keeper.sol:20"
+        ],
+        "attack_da_disagreement": null
+      }
+    ],
+    "da_reasoning": "VERIFY independently failed to resurrect HS-TOS-001 as a value-positive local exploit. The code really does settle raw ERC4626 conversion-rate changes into durable accounting, but current src boundaries leave only dependency-failure or donation-style paths; the local donation arithmetic is not profitable and attacker-timed transient settlement is blocked by role-gated settlement."
+  },
+  "da_chain_summary": {
+    "attack_da_verdict": "invalidated",
+    "verify_da_verdict": "invalidated",
+    "conflict": false,
+    "resolution": "ATTACK invalidation prevails. VERIFY disagrees with ATTACK only on the strength of the access-control score, but the independent dry run and economic analysis still invalidate a value-positive local exploit under current repository code."
+  },
+  "refutation_attempts": [
+    {
+      "claim": "An unprivileged attacker can directly force settlement or choose a manipulated valuation source.",
+      "evidence": "settle() is gated by isAuthorized(KEEPER_ROLE), setReserveVault() is gated by isAuthorized(GOVERNANCE_ROLE), and VAULT is immutable after construction.",
+      "result": "refuted"
+    },
+    {
+      "claim": "A permissionless asset donation can be converted into more durable pendingExcess than the attacker paid.",
+      "evidence": "Profit settlement uses pnl = vaultAssets() - totalClaim and allocates each share as excess * excessShareBps / MAX_BPS, while total excessShareBps is capped at MAX_BPS.",
+      "result": "refuted"
+    },
+    {
+      "claim": "The ATTACK access-control score fully explains invalidation.",
+      "evidence": "Honest keeper settlement is normal protocol operation, so access control is only a partial mitigation for durable state changes even though it blocks attacker-timed transient settlement.",
+      "result": "survived"
+    },
+    {
+      "claim": "A compromised or nonconforming external ERC4626 source could still make convertToAssets lie and be settled into accounting.",
+      "evidence": "Current src intentionally trusts an immutable Yearn main vault and an optional governance-selected same-asset synchronous reserve vault; no local code path lets an unprivileged attacker install or control those sources.",
+      "result": "survived"
+    }
+  ],
+  "contrastive_precedent": {
+    "confirmed_match": null,
+    "disputed_match": null,
+    "differentiator": "No search_findings tool was available in this worker, and no external precedent was used. The differentiator in current code is that price movement must come from the trusted ERC4626 dependency or from an attacker-funded donation that is not value-amplifying."
+  },
+  "confidence": 0.87,
+  "summary": "HS-TOS-001 remains refuted as a local exploit. The accounting dependency on ERC4626 conversion rates is real and worth documenting as a trust assumption, but fresh VERIFY analysis found no value-positive path in current production src code for an unprivileged attacker to create, settle, realize, and extract false PnL."
+}

@@ -1,0 +1,78 @@
+{
+  "hotspot_id": "HS-AE-002",
+  "da_attack": {
+    "da_phase": "attack",
+    "da_verdict": "sustained",
+    "da_total_score": 0,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": -1,
+        "evidence": "settle() is protected by isAuthorized(KEEPER_ROLE), which blocks arbitrary callers, but the guard does not prevent an authorized keeper/governance path from settling the same residual surplus repeatedly.",
+        "code_references": [
+          "src/TrancheController.sol:482",
+          "src/periphery/Authorized.sol:28",
+          "src/periphery/Authorizer.sol:75"
+        ]
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "No nonReentrant or mutex is present, but the path is a sequential repeated-settlement accounting issue rather than a reentrant callback issue; this neither blocks nor enables the claim.",
+        "code_references": [
+          "src/TrancheController.sol:482",
+          "src/TrancheController.sol:497",
+          "src/TrancheController.sol:511"
+        ]
+      },
+      {
+        "dimension": "access_control",
+        "score": -1,
+        "evidence": "Unprivileged users cannot call settle() directly. However, KEEPER_ROLE or governance can call TrancheController.settle(), and Keeper.settleAndReport() exposes the intended keeper workflow that settles then reports tranches, so honest repeated operation remains reachable.",
+        "code_references": [
+          "src/TrancheController.sol:482",
+          "src/periphery/Keeper.sol:19",
+          "src/periphery/Keeper.sol:20",
+          "src/periphery/Keeper.sol:25",
+          "src/periphery/Authorizer.sol:76"
+        ]
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The controller comments document that any remainder from sum(excessShareBps) < MAX_BPS stays in the main vault and surfaces again on the next settlement. Because that documented behavior can move unassigned surplus into tranche claims over repeated settlements, it is a risky tradeoff rather than safe-by-design.",
+        "code_references": [
+          "src/TrancheController.sol:464",
+          "src/TrancheController.sol:474",
+          "src/TrancheController.sol:517",
+          "src/TrancheController.sol:518"
+        ]
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": 1,
+        "evidence": "Once a positive vault surplus exists and total excessShareBps is below 100%, repeated settlement/report cycles require no new vault profit to increase tranche claims. The PoC shows a 100 asset surplus with a 50% tranche share becoming 75 assets of total claims after two settlements.",
+        "code_references": [
+          "src/TrancheController.sol:511",
+          "src/TrancheController.sol:513",
+          "src/TrancheController.sol:517",
+          ".sc-auditor-work/pocs/hs_ae_002/RepeatedSettlementPoC.t.sol:47",
+          ".sc-auditor-work/pocs/hs_ae_002/RepeatedSettlementPoC.t.sol:60"
+        ]
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "Foundry witness passes: first settle records 50 pendingExcess, realization moves it to baseline, second settle records another 25 pendingExcess while vaultAssets remains 100.",
+        "code_references": [
+          ".sc-auditor-work/pocs/hs_ae_002/RepeatedSettlementPoC.t.sol:50",
+          ".sc-auditor-work/pocs/hs_ae_002/RepeatedSettlementPoC.t.sol:54",
+          ".sc-auditor-work/pocs/hs_ae_002/RepeatedSettlementPoC.t.sol:58",
+          ".sc-auditor-work/pocs/hs_ae_002/RepeatedSettlementPoC.t.sol:61"
+        ]
+      }
+    ],
+    "da_reasoning": "The keeper/gov access guard prevents arbitrary direct triggering but does not block repeated normal settlement. The arithmetic dry run proves the same unassigned remainder can be progressively converted into tranche claims, while the documented remainder behavior keeps this as a risky tradeoff rather than an undocumented surprise."
+  },
+  "da_verdict": "sustained"
+}

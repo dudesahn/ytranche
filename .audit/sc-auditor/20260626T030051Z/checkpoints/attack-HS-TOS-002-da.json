@@ -1,0 +1,80 @@
+{
+  "hotspot_id": "HS-TOS-002",
+  "da_attack": {
+    "da_phase": "attack",
+    "da_verdict": "sustained",
+    "da_total_score": -1,
+    "da_dimensions": [
+      {
+        "dimension": "guards",
+        "score": 0,
+        "evidence": "setReserveVault only requires the new ERC4626 asset to equal ASSET and the previous reserve vault balance to be zero. reserveAssets then counts convertToAssets(balanceOf), while _drawReserveToMain caps shares by maxRedeem/previewWithdraw and allows a smaller actual draw to leave residual loss for the tranche waterfall.",
+        "code_references": [
+          "src/TrancheController.sol:220",
+          "src/TrancheController.sol:225",
+          "src/TrancheController.sol:339",
+          "src/TrancheController.sol:525",
+          "src/TrancheController.sol:574"
+        ]
+      },
+      {
+        "dimension": "reentrancy_protection",
+        "score": 0,
+        "evidence": "The affected path is a semantic liquidity/accounting path rather than a reentrancy path. No nonReentrant-style guard blocks the reserve-vault semantic mismatch, and reserveDepositInProgress only lets the controller deposit drawn reserve assets into the main vault without Hook limits.",
+        "code_references": [
+          "src/TrancheController.sol:574",
+          "src/TrancheController.sol:582",
+          "src/Hook.sol:196",
+          "src/Hook.sol:235"
+        ]
+      },
+      {
+        "dimension": "access_control",
+        "score": -1,
+        "evidence": "setReserveVault is governance-authorized and settle is keeper-authorized, with governance satisfying keeper authorization. This prevents arbitrary users from selecting the reserve or directly settling, but it does not block an honest configuration/keeper path where a same-asset but non-synchronously-redeemable reserve is selected and later settled under loss.",
+        "code_references": [
+          "src/TrancheController.sol:220",
+          "src/TrancheController.sol:482",
+          "src/periphery/Authorized.sol:27",
+          "src/periphery/Authorizer.sol:75"
+        ]
+      },
+      {
+        "dimension": "by_design",
+        "score": 0,
+        "evidence": "The repository documents the intended reserve as synchronously redeemable and disallows async/delayed redemption in IReserveVault, but TrancheController stores IERC4626 and does not enforce that stronger interface or redeemability property. This is a risky integration tradeoff, not a safe-by-design no-impact behavior.",
+        "code_references": [
+          "src/interfaces/IReserveVault.sol:4",
+          "src/interfaces/IReserveVault.sol:5",
+          "src/TrancheController.sol:113",
+          "src/TrancheController.sol:115"
+        ]
+      },
+      {
+        "dimension": "economic_feasibility",
+        "score": -1,
+        "evidence": "The failure requires a funded reserve vault whose same-asset ERC4626 redemption liquidity can be lower than convertToAssets, plus a main-vault loss and an authorized settlement call. There is no direct local profit path for an arbitrary attacker, but the condition can allocate real loss to tranche holders while reserve assets remain counted.",
+        "code_references": [
+          "src/TrancheController.sol:271",
+          "src/TrancheController.sol:339",
+          "src/TrancheController.sol:519",
+          "src/TrancheController.sol:525",
+          "src/TrancheController.sol:546"
+        ]
+      },
+      {
+        "dimension": "dry_run",
+        "score": 1,
+        "evidence": "Foundry witness HS_TOS_002 sets a same-asset reserve vault with convertToAssets(10e18 shares)=10e18 and maxRedeem(controller)=0. After a 10e18 main-vault loss, settle leaves reserveAssets at 10e18 while reducing the tranche live assets from 100e18 to 90e18 and freezing the tranche.",
+        "code_references": [
+          ".sc-auditor-work/pocs/hs_tos_002/HS_TOS_002.t.sol:141",
+          ".sc-auditor-work/pocs/hs_tos_002/HS_TOS_002.t.sol:145",
+          ".sc-auditor-work/pocs/hs_tos_002/HS_TOS_002.t.sol:147",
+          ".sc-auditor-work/pocs/hs_tos_002/HS_TOS_002.t.sol:148"
+        ]
+      }
+    ],
+    "da_reasoning": "Access control and required stress conditions reduce exploitability, but no controller guard enforces the synchronous liquidity semantics that settlement relies on. A local Foundry witness demonstrates that a same-asset ERC4626 can remain counted as reserve backing while the loss waterfall charges a tranche."
+  },
+  "da_verdict": "sustained"
+}
