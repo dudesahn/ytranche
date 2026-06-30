@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+.DS_Store
+.agents/
+.venv/
+.sc-auditor-bin/
+.sc-auditor-work/
+audits/
+cache/
+out/
+broadcast/
+.audit/pip-cache/
+.audit/plamen-venv/
+.audit/plamen-py312-venv/
+.audit/**/cache/
+.audit/**/out/
