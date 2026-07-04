@@ -14,7 +14,6 @@ contract ForceSendETH {
 /// @notice Represents an actor interacting with the system
 contract Actor {
     constructor() payable {
-        
     }
 
     receive() external payable {}
