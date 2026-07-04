@@ -1,0 +1,1403 @@
+[
+  {
+    "name": "Hook",
+    "sourcePath": "src/Hook.sol",
+    "artifactPath": "out/Hook.sol/Hook.json",
+    "constructor": {
+      "inputs": [
+        {
+          "name": "_authorizer",
+          "type": "address",
+          "internalType": "address"
+        },
+        {
+          "name": "_controller",
+          "type": "address",
+          "internalType": "address"
+        }
+      ],
+      "stateMutability": "nonpayable"
+    },
+    "functions": [
+      {
+        "name": "post_deposit",
+        "inputs": [
+          {
+            "name": "_sender",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "_receiver",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "_assets",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "post_withdraw",
+        "inputs": [
+          {
+            "name": "",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "_assets",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "setAllowed",
+        "inputs": [
+          {
+            "name": "_allowee",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "_isAllowed",
+            "type": "bool",
+            "internalType": "bool"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "setDepositLimit",
+        "inputs": [
+          {
+            "name": "_target",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "_newLimit",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "setDepositRateLimit",
+        "inputs": [
+          {
+            "name": "_target",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "_newRateLimit",
+            "type": "uint128",
+            "internalType": "uint128"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "setOpen",
+        "inputs": [
+          {
+            "name": "_open",
+            "type": "bool",
+            "internalType": "bool"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "setRateLimitWindow",
+        "inputs": [
+          {
+            "name": "_newRateLimitWindow",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "setWithdrawRateLimit",
+        "inputs": [
+          {
+            "name": "_target",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "_newRateLimit",
+            "type": "uint128",
+            "internalType": "uint128"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      }
+    ],
+    "hasReceive": false,
+    "hasFallback": false
+  },
+  {
+    "name": "LockedTrancheStrategy",
+    "sourcePath": "src/LockedTrancheStrategy.sol",
+    "artifactPath": "out/LockedTrancheStrategy.sol/LockedTrancheStrategy.json",
+    "constructor": {
+      "inputs": [
+        {
+          "name": "_asset",
+          "type": "address",
+          "internalType": "address"
+        },
+        {
+          "name": "_name",
+          "type": "string",
+          "internalType": "string"
+        },
+        {
+          "name": "_symbol",
+          "type": "string",
+          "internalType": "string"
+        },
+        {
+          "name": "_controller",
+          "type": "address",
+          "internalType": "address"
+        },
+        {
+          "name": "_hook",
+          "type": "address",
+          "internalType": "address"
+        },
+        {
+          "name": "_authorizer",
+          "type": "address",
+          "internalType": "address"
+        },
+        {
+          "name": "_cooldownDuration",
+          "type": "uint256",
+          "internalType": "uint256"
+        },
+        {
+          "name": "_withdrawalWindow",
+          "type": "uint256",
+          "internalType": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable"
+    },
+    "functions": [
+      {
+        "name": "cancelCooldown",
+        "inputs": [],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "deployFunds",
+        "inputs": [
+          {
+            "name": "_amount",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "deposit",
+        "inputs": [
+          {
+            "name": "assets",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "receiver",
+            "type": "address",
+            "internalType": "address"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "freeFunds",
+        "inputs": [
+          {
+            "name": "_amount",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "harvestAndReport",
+        "inputs": [],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "mint",
+        "inputs": [
+          {
+            "name": "shares",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "receiver",
+            "type": "address",
+            "internalType": "address"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "redeem",
+        "inputs": [
+          {
+            "name": "shares",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "receiver",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "owner",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "maxLoss",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "redeem",
+        "inputs": [
+          {
+            "name": "shares",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "receiver",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "owner",
+            "type": "address",
+            "internalType": "address"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "report",
+        "inputs": [],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "setAllowed",
+        "inputs": [
+          {
+            "name": "_depositor",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "_allowed",
+            "type": "bool",
+            "internalType": "bool"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "setCooldownDuration",
+        "inputs": [
+          {
+            "name": "_newCooldownDuration",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "setDoHealthCheck",
+        "inputs": [
+          {
+            "name": "_doHealthCheck",
+            "type": "bool",
+            "internalType": "bool"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "setHook",
+        "inputs": [
+          {
+            "name": "_newHook",
+            "type": "address",
+            "internalType": "address"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "setLossLimitRatio",
+        "inputs": [
+          {
+            "name": "_newLossLimitRatio",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "setOpen",
+        "inputs": [
+          {
+            "name": "_open",
+            "type": "bool",
+            "internalType": "bool"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "setProfitLimitRatio",
+        "inputs": [
+          {
+            "name": "_newProfitLimitRatio",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "setWithdrawalWindow",
+        "inputs": [
+          {
+            "name": "_newWithdrawalWindow",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "shutdownWithdraw",
+        "inputs": [
+          {
+            "name": "_amount",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "startCooldown",
+        "inputs": [
+          {
+            "name": "_shares",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "tendThis",
+        "inputs": [
+          {
+            "name": "_totalIdle",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "transfer",
+        "inputs": [
+          {
+            "name": "to",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "amount",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "transferFrom",
+        "inputs": [
+          {
+            "name": "from",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "to",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "amount",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "withdraw",
+        "inputs": [
+          {
+            "name": "assets",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "receiver",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "owner",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "maxLoss",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "withdraw",
+        "inputs": [
+          {
+            "name": "assets",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "receiver",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "owner",
+            "type": "address",
+            "internalType": "address"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      }
+    ],
+    "hasReceive": false,
+    "hasFallback": true
+  },
+  {
+    "name": "TrancheController",
+    "sourcePath": "src/TrancheController.sol",
+    "artifactPath": "out/TrancheController.sol/TrancheController.json",
+    "constructor": {
+      "inputs": [
+        {
+          "name": "_asset",
+          "type": "address",
+          "internalType": "address"
+        },
+        {
+          "name": "_mainVault",
+          "type": "address",
+          "internalType": "address"
+        },
+        {
+          "name": "_authorizer",
+          "type": "address",
+          "internalType": "address"
+        }
+      ],
+      "stateMutability": "nonpayable"
+    },
+    "functions": [
+      {
+        "name": "depositFromTranche",
+        "inputs": [
+          {
+            "name": "_amount",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "fundReserve",
+        "inputs": [
+          {
+            "name": "_amount",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "realizeExcess",
+        "inputs": [],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "registerTranche",
+        "inputs": [
+          {
+            "name": "_tranche",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "_targetBps",
+            "type": "uint16",
+            "internalType": "uint16"
+          },
+          {
+            "name": "_excessShareBps",
+            "type": "uint16",
+            "internalType": "uint16"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "registerTrancheAt",
+        "inputs": [
+          {
+            "name": "_tranche",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "_targetBps",
+            "type": "uint16",
+            "internalType": "uint16"
+          },
+          {
+            "name": "_excessShareBps",
+            "type": "uint16",
+            "internalType": "uint16"
+          },
+          {
+            "name": "_index",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "resumeAccrual",
+        "inputs": [
+          {
+            "name": "_tranche",
+            "type": "address",
+            "internalType": "address"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "setReserveVault",
+        "inputs": [
+          {
+            "name": "_newReserveVault",
+            "type": "address",
+            "internalType": "address"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "setTrancheExcessShareBps",
+        "inputs": [
+          {
+            "name": "_tranche",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "_newBps",
+            "type": "uint16",
+            "internalType": "uint16"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "setTrancheTargetBps",
+        "inputs": [
+          {
+            "name": "_tranche",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "_newBps",
+            "type": "uint16",
+            "internalType": "uint16"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "settle",
+        "inputs": [],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "sweep",
+        "inputs": [
+          {
+            "name": "_token",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "_amount",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "_receiver",
+            "type": "address",
+            "internalType": "address"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "withdrawFromTranche",
+        "inputs": [
+          {
+            "name": "_amount",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "withdrawReserve",
+        "inputs": [
+          {
+            "name": "_shares",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "_receiver",
+            "type": "address",
+            "internalType": "address"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      }
+    ],
+    "hasReceive": false,
+    "hasFallback": false
+  },
+  {
+    "name": "TrancheFactory",
+    "sourcePath": "src/TrancheFactory.sol",
+    "artifactPath": "out/TrancheFactory.sol/TrancheFactory.json",
+    "constructor": {
+      "inputs": [
+        {
+          "name": "_management",
+          "type": "address",
+          "internalType": "address"
+        },
+        {
+          "name": "_keeper",
+          "type": "address",
+          "internalType": "address"
+        },
+        {
+          "name": "_emergencyAdmin",
+          "type": "address",
+          "internalType": "address"
+        },
+        {
+          "name": "_authorizer",
+          "type": "address",
+          "internalType": "address"
+        }
+      ],
+      "stateMutability": "nonpayable"
+    },
+    "functions": [
+      {
+        "name": "newLockedTrancheStrategy",
+        "inputs": [
+          {
+            "name": "_asset",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "_name",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "_symbol",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "_controller",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "_hook",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "_cooldownDuration",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "_withdrawalWindow",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "newTrancheStrategy",
+        "inputs": [
+          {
+            "name": "_asset",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "_name",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "_symbol",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "_controller",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "_hook",
+            "type": "address",
+            "internalType": "address"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "setAddresses",
+        "inputs": [
+          {
+            "name": "_management",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "_keeper",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "_emergencyAdmin",
+            "type": "address",
+            "internalType": "address"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      }
+    ],
+    "hasReceive": false,
+    "hasFallback": false
+  },
+  {
+    "name": "TrancheStrategy",
+    "sourcePath": "src/TrancheStrategy.sol",
+    "artifactPath": "out/TrancheStrategy.sol/TrancheStrategy.json",
+    "constructor": {
+      "inputs": [
+        {
+          "name": "_asset",
+          "type": "address",
+          "internalType": "address"
+        },
+        {
+          "name": "_name",
+          "type": "string",
+          "internalType": "string"
+        },
+        {
+          "name": "_trancheSymbol",
+          "type": "string",
+          "internalType": "string"
+        },
+        {
+          "name": "_controller",
+          "type": "address",
+          "internalType": "address"
+        },
+        {
+          "name": "_hook",
+          "type": "address",
+          "internalType": "address"
+        },
+        {
+          "name": "_authorizer",
+          "type": "address",
+          "internalType": "address"
+        }
+      ],
+      "stateMutability": "nonpayable"
+    },
+    "functions": [
+      {
+        "name": "deployFunds",
+        "inputs": [
+          {
+            "name": "_amount",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "deposit",
+        "inputs": [
+          {
+            "name": "assets",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "receiver",
+            "type": "address",
+            "internalType": "address"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "freeFunds",
+        "inputs": [
+          {
+            "name": "_amount",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "harvestAndReport",
+        "inputs": [],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "mint",
+        "inputs": [
+          {
+            "name": "shares",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "receiver",
+            "type": "address",
+            "internalType": "address"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "redeem",
+        "inputs": [
+          {
+            "name": "shares",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "receiver",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "owner",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "maxLoss",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "redeem",
+        "inputs": [
+          {
+            "name": "shares",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "receiver",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "owner",
+            "type": "address",
+            "internalType": "address"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "report",
+        "inputs": [],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "setAllowed",
+        "inputs": [
+          {
+            "name": "_depositor",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "_allowed",
+            "type": "bool",
+            "internalType": "bool"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "setDoHealthCheck",
+        "inputs": [
+          {
+            "name": "_doHealthCheck",
+            "type": "bool",
+            "internalType": "bool"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "setHook",
+        "inputs": [
+          {
+            "name": "_newHook",
+            "type": "address",
+            "internalType": "address"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "setLossLimitRatio",
+        "inputs": [
+          {
+            "name": "_newLossLimitRatio",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "setOpen",
+        "inputs": [
+          {
+            "name": "_open",
+            "type": "bool",
+            "internalType": "bool"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "setProfitLimitRatio",
+        "inputs": [
+          {
+            "name": "_newProfitLimitRatio",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "shutdownWithdraw",
+        "inputs": [
+          {
+            "name": "_amount",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "tendThis",
+        "inputs": [
+          {
+            "name": "_totalIdle",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "transfer",
+        "inputs": [
+          {
+            "name": "to",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "amount",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "transferFrom",
+        "inputs": [
+          {
+            "name": "from",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "to",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "amount",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "withdraw",
+        "inputs": [
+          {
+            "name": "assets",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "receiver",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "owner",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "maxLoss",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "withdraw",
+        "inputs": [
+          {
+            "name": "assets",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "receiver",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "owner",
+            "type": "address",
+            "internalType": "address"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      }
+    ],
+    "hasReceive": false,
+    "hasFallback": true
+  },
+  {
+    "name": "Authorizer",
+    "sourcePath": "src/periphery/Authorizer.sol",
+    "artifactPath": "out/Authorizer.sol/Authorizer.json",
+    "constructor": {
+      "inputs": [
+        {
+          "name": "_governance",
+          "type": "address",
+          "internalType": "address"
+        },
+        {
+          "name": "_management",
+          "type": "address",
+          "internalType": "address"
+        }
+      ],
+      "stateMutability": "nonpayable"
+    },
+    "functions": [
+      {
+        "name": "grantRole",
+        "inputs": [
+          {
+            "name": "role",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "account",
+            "type": "address",
+            "internalType": "address"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "revokeRole",
+        "inputs": [
+          {
+            "name": "role",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "account",
+            "type": "address",
+            "internalType": "address"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "setRoleAdmin",
+        "inputs": [
+          {
+            "name": "role",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "adminRole",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      }
+    ],
+    "hasReceive": false,
+    "hasFallback": false
+  },
+  {
+    "name": "EmergencyAdmin",
+    "sourcePath": "src/periphery/EmergencyAdmin.sol",
+    "artifactPath": "out/EmergencyAdmin.sol/EmergencyAdmin.json",
+    "constructor": {
+      "inputs": [
+        {
+          "name": "_authorizer",
+          "type": "address",
+          "internalType": "address"
+        }
+      ],
+      "stateMutability": "nonpayable"
+    },
+    "functions": [
+      {
+        "name": "emergencyWithdraw",
+        "inputs": [
+          {
+            "name": "_strategy",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "_amount",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "pauseVault",
+        "inputs": [
+          {
+            "name": "_target",
+            "type": "address",
+            "internalType": "address"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "shutdownStrategy",
+        "inputs": [
+          {
+            "name": "_strategy",
+            "type": "address",
+            "internalType": "address"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "shutdownVault",
+        "inputs": [
+          {
+            "name": "_vault",
+            "type": "address",
+            "internalType": "address"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      },
+      {
+        "name": "zeroMaxDebtForStrategy",
+        "inputs": [
+          {
+            "name": "_vault",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "_strategy",
+            "type": "address",
+            "internalType": "address"
+          }
+        ],
+        "stateMutability": "nonpayable"
+      }
+    ],
+    "hasReceive": false,
+    "hasFallback": false
+  },
+  {
+    "name": "Keeper",
+    "sourcePath": "src/periphery/Keeper.sol",
+    "artifactPath": "out/Keeper.sol/Keeper.json",
+    "constructor": {
+      "inputs": [
+        {
+          "name": "_authorizer",
+          "type": "address",
+          "internalType": "address"
+        },
+        {
+          "name": "_controller",
+          "type": "address",
+          "internalType": "address"
+        }
+      ],
+      "stateMutability": "nonpayable"
+    },
+    "functions": [
+      {
+        "name": "settleAndReport",
+        "inputs": [],
+        "stateMutability": "nonpayable"
+      }
+    ],
+    "hasReceive": false,
+    "hasFallback": false
+  }
+]

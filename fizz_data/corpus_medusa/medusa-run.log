@@ -1,0 +1,256 @@
+[1m[32m⇾[0m[0m Reading the configuration file at: [1m/Users/dudesahn/Documents/GitHub/codex/review/ytranche/medusa.json[0m
+[1m[32m⇾[0m[0m Compiling targets with [1mcrytic-compile[0m
+[1m[32m⇾[0m[0m Running command:
+/opt/homebrew/bin/crytic-compile . --export-format solc --export-dir fizz_data/crytic-export --foundry-compile-all
+[1m[32m⇾[0m[0m Finished compiling targets in 26s
+[1m[32m⇾[0m[0m [1martifacts: [0mMedusa is running against a [1m[32mnew[0m[0m set of build artifacts
+[1m[32m⇾[0m[0m Running with a timeout of [1m180[0m[1m seconds[0m
+[1m[32m⇾[0m[0m Setting up test chain
+[1m[32m⇾[0m[0m Finished setting up test chain
+[1m[32m⇾[0m[0m Creating corpus...
+[1m[32m⇾[0m[0m Initializing corpus...
+[1m[32m⇾[0m[0m Fuzzing with [1m10[0m workers
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mProperty Test: FuzzTester.property_cooledSharesNeverExceedSupply()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mProperty Test: FuzzTester.property_accrualPausedTrancheDoesNotAccrue()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mProperty Test: FuzzTester.property_liveAssetsGteBaseline()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mProperty Test: FuzzTester.property_coreRolesSingleHolder()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mProperty Test: FuzzTester.property_reserveNeverExceedsFunded()[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m      0s[0m, calls: [1m         0 (     0/sec)[0m, seq/s: [1m     0[0m, branches: [1m  1224[0m, corpus: [1m    0[0m, failures: [1m0/0[0m, gas/s: [1m           0[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mProperty Test: FuzzTester.property_claimsAccountingConsistent()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mProperty Test: FuzzTester.property_excessShareBpsBounded()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mProperty Test: FuzzTester.property_backingAccountingConsistent()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.bTranche()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.controller()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_mint_clamped(uint256,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_secondary(uint8,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.emergencyAdmin()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_transfer(address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.trancheController_fundReserve_clamped(uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_withdraw(uint256,address,address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.vaultFactory()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.aTranche()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.authorizer()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.governance()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_transfer_clamped(address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.targetArtifacts()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.targetContracts()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_redeem(uint256,address,address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.keeper_settleAndReport()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_startCooldown(uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_transferFrom(address,address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.reserveVault()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.setUp()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.trancheController_secondary(uint8,uint256,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_transferFrom_clamped(address,address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_withdraw_clamped(uint256,address,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.eTranche()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.excludeSelectors()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_withdraw_clamped(uint256,address,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.targetInterfaces()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_transfer(address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.excludeSenders()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_redeem(uint256,address,address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_redeem(uint256,address,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_startCooldown_clamped(uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_secondary(uint8,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_withdraw_clamped(uint256,address,address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.management()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_mint(uint256,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.trancheController_settle_clamped()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.hook_secondary(uint8,uint256,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_transferFrom_clamped(address,address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.targetSelectors()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.targetSenders()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_withdraw_clamped(uint256,address,address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.eve()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_cancelCooldown_clamped()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_deposit_clamped(uint256,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_redeem_clamped(uint256,address,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.setCurrentActor(uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_mint(uint256,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_mint_clamped(uint256,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_transferFrom(address,address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.keeper_settleAndReport_clamped()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_withdraw(uint256,address,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.mainVault()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_redeem_clamped(uint256,address,address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_withdraw(uint256,address,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.treasury()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.bob()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.excludeArtifacts()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.excludeContracts()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.hook()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_redeem_clamped(uint256,address,address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.riskyStrategy()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_redeem(uint256,address,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.IS_TEST()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.keeper()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_deposit(uint256,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.targetArtifactSelectors()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_deposit(uint256,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_transfer_clamped(address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.carol()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.failed()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.trancheController_settle()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_cancelCooldown()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_withdraw(uint256,address,address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.trancheController_fundReserve(uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_deposit_clamped(uint256,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_redeem_clamped(uint256,address,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.alice()[0m
+[1m[32m⇾[0m[0m [1m[32m[NOT STARTED] [0m[0m[1mAssertion Test: FuzzTester.asset()[0m
+[1m[32m⇾[0m[0m Finished running call sequences in the corpus in 3s
+[1m[32m⇾[0m[0m [1mcorpus: [0mhealth: [1m85[0m[1m%[0m, sequences: [1m187[0m[1m ([0m[1m160[0m[1m valid, [0m[1m22[0m[1m invalid)[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m      3s[0m, calls: [1m      5914 (  1957/sec)[0m, seq/s: [1m    59[0m, branches: [1m  3699[0m, corpus: [1m  167[0m, failures: [1m0/179[0m, gas/s: [1m   414306178[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m      6s[0m, calls: [1m     12429 (  2169/sec)[0m, seq/s: [1m    21[0m, branches: [1m  3717[0m, corpus: [1m  169[0m, failures: [1m0/243[0m, gas/s: [1m   565521705[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m      9s[0m, calls: [1m     19645 (  2403/sec)[0m, seq/s: [1m    24[0m, branches: [1m  3731[0m, corpus: [1m  172[0m, failures: [1m0/316[0m, gas/s: [1m   576222414[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m     12s[0m, calls: [1m     27783 (  2692/sec)[0m, seq/s: [1m    26[0m, branches: [1m  3731[0m, corpus: [1m  172[0m, failures: [1m0/397[0m, gas/s: [1m   661783016[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m     15s[0m, calls: [1m     35114 (  2435/sec)[0m, seq/s: [1m    24[0m, branches: [1m  3734[0m, corpus: [1m  173[0m, failures: [1m0/471[0m, gas/s: [1m   715686814[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m     18s[0m, calls: [1m     41418 (  2096/sec)[0m, seq/s: [1m    20[0m, branches: [1m  3734[0m, corpus: [1m  173[0m, failures: [1m0/534[0m, gas/s: [1m   667320773[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m     21s[0m, calls: [1m     49070 (  2549/sec)[0m, seq/s: [1m    24[0m, branches: [1m  3734[0m, corpus: [1m  173[0m, failures: [1m0/609[0m, gas/s: [1m   866494551[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m     24s[0m, calls: [1m     56647 (  2525/sec)[0m, seq/s: [1m    25[0m, branches: [1m  3737[0m, corpus: [1m  174[0m, failures: [1m0/686[0m, gas/s: [1m   852400683[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m     27s[0m, calls: [1m     63247 (  2190/sec)[0m, seq/s: [1m    21[0m, branches: [1m  3741[0m, corpus: [1m  175[0m, failures: [1m0/752[0m, gas/s: [1m   758625076[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m     30s[0m, calls: [1m     70274 (  2333/sec)[0m, seq/s: [1m    23[0m, branches: [1m  3741[0m, corpus: [1m  175[0m, failures: [1m0/822[0m, gas/s: [1m   810412179[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m     33s[0m, calls: [1m     77400 (  2371/sec)[0m, seq/s: [1m    23[0m, branches: [1m  3741[0m, corpus: [1m  175[0m, failures: [1m0/894[0m, gas/s: [1m   814826831[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m     36s[0m, calls: [1m     85835 (  2799/sec)[0m, seq/s: [1m    27[0m, branches: [1m  3741[0m, corpus: [1m  175[0m, failures: [1m0/977[0m, gas/s: [1m   877535122[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m     39s[0m, calls: [1m     93532 (  2558/sec)[0m, seq/s: [1m    25[0m, branches: [1m  3741[0m, corpus: [1m  175[0m, failures: [1m0/1054[0m, gas/s: [1m   713474764[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m     42s[0m, calls: [1m    102134 (  2862/sec)[0m, seq/s: [1m    28[0m, branches: [1m  3741[0m, corpus: [1m  175[0m, failures: [1m0/1140[0m, gas/s: [1m   565958234[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m     45s[0m, calls: [1m    110973 (  2943/sec)[0m, seq/s: [1m    29[0m, branches: [1m  3741[0m, corpus: [1m  175[0m, failures: [1m0/1230[0m, gas/s: [1m   610287445[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m     48s[0m, calls: [1m    119942 (  2963/sec)[0m, seq/s: [1m    29[0m, branches: [1m  3741[0m, corpus: [1m  175[0m, failures: [1m0/1320[0m, gas/s: [1m   578043185[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m     51s[0m, calls: [1m    128808 (  2951/sec)[0m, seq/s: [1m    28[0m, branches: [1m  3741[0m, corpus: [1m  175[0m, failures: [1m0/1406[0m, gas/s: [1m   611722663[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m     54s[0m, calls: [1m    137176 (  2781/sec)[0m, seq/s: [1m    28[0m, branches: [1m  3741[0m, corpus: [1m  175[0m, failures: [1m0/1491[0m, gas/s: [1m   593594173[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m     57s[0m, calls: [1m    145029 (  2610/sec)[0m, seq/s: [1m    26[0m, branches: [1m  3741[0m, corpus: [1m  175[0m, failures: [1m0/1570[0m, gas/s: [1m   798069508[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   1m00s[0m, calls: [1m    153660 (  2872/sec)[0m, seq/s: [1m    28[0m, branches: [1m  3741[0m, corpus: [1m  175[0m, failures: [1m0/1656[0m, gas/s: [1m   657672733[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   1m03s[0m, calls: [1m    162518 (  2930/sec)[0m, seq/s: [1m    28[0m, branches: [1m  3741[0m, corpus: [1m  175[0m, failures: [1m0/1743[0m, gas/s: [1m   739025974[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   1m06s[0m, calls: [1m    171230 (  2902/sec)[0m, seq/s: [1m    28[0m, branches: [1m  3741[0m, corpus: [1m  175[0m, failures: [1m0/1830[0m, gas/s: [1m   716062554[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   1m09s[0m, calls: [1m    179073 (  2613/sec)[0m, seq/s: [1m    26[0m, branches: [1m  3743[0m, corpus: [1m  176[0m, failures: [1m0/1911[0m, gas/s: [1m   590032431[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   1m12s[0m, calls: [1m    185485 (  2136/sec)[0m, seq/s: [1m    20[0m, branches: [1m  3743[0m, corpus: [1m  176[0m, failures: [1m0/1974[0m, gas/s: [1m   447434425[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   1m15s[0m, calls: [1m    193858 (  2785/sec)[0m, seq/s: [1m    28[0m, branches: [1m  3743[0m, corpus: [1m  176[0m, failures: [1m0/2059[0m, gas/s: [1m   634655535[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   1m18s[0m, calls: [1m    202165 (  2766/sec)[0m, seq/s: [1m    27[0m, branches: [1m  3743[0m, corpus: [1m  176[0m, failures: [1m0/2141[0m, gas/s: [1m   697453026[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   1m21s[0m, calls: [1m    209695 (  2496/sec)[0m, seq/s: [1m    24[0m, branches: [1m  3747[0m, corpus: [1m  177[0m, failures: [1m0/2216[0m, gas/s: [1m   742759455[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   1m24s[0m, calls: [1m    216724 (  2340/sec)[0m, seq/s: [1m    23[0m, branches: [1m  3747[0m, corpus: [1m  177[0m, failures: [1m0/2288[0m, gas/s: [1m   560501406[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   1m27s[0m, calls: [1m    224494 (  2588/sec)[0m, seq/s: [1m    24[0m, branches: [1m  3747[0m, corpus: [1m  177[0m, failures: [1m0/2363[0m, gas/s: [1m   758903258[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   1m30s[0m, calls: [1m    232875 (  2788/sec)[0m, seq/s: [1m    28[0m, branches: [1m  3747[0m, corpus: [1m  177[0m, failures: [1m0/2448[0m, gas/s: [1m   908064613[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   1m33s[0m, calls: [1m    241215 (  2778/sec)[0m, seq/s: [1m    27[0m, branches: [1m  3747[0m, corpus: [1m  177[0m, failures: [1m0/2532[0m, gas/s: [1m   941042104[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   1m36s[0m, calls: [1m    249681 (  2819/sec)[0m, seq/s: [1m    27[0m, branches: [1m  3747[0m, corpus: [1m  177[0m, failures: [1m0/2616[0m, gas/s: [1m   626153451[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   1m39s[0m, calls: [1m    258690 (  3001/sec)[0m, seq/s: [1m    29[0m, branches: [1m  3747[0m, corpus: [1m  177[0m, failures: [1m0/2706[0m, gas/s: [1m   435264497[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   1m42s[0m, calls: [1m    267316 (  2875/sec)[0m, seq/s: [1m    28[0m, branches: [1m  3747[0m, corpus: [1m  177[0m, failures: [1m0/2793[0m, gas/s: [1m   436763705[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   1m45s[0m, calls: [1m    275811 (  2828/sec)[0m, seq/s: [1m    28[0m, branches: [1m  3747[0m, corpus: [1m  177[0m, failures: [1m0/2878[0m, gas/s: [1m   477441969[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   1m48s[0m, calls: [1m    284721 (  2969/sec)[0m, seq/s: [1m    29[0m, branches: [1m  3748[0m, corpus: [1m  178[0m, failures: [1m0/2967[0m, gas/s: [1m   489154534[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   1m51s[0m, calls: [1m    292135 (  2454/sec)[0m, seq/s: [1m    24[0m, branches: [1m  3748[0m, corpus: [1m  178[0m, failures: [1m0/3041[0m, gas/s: [1m   443842018[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   1m54s[0m, calls: [1m    299214 (  2354/sec)[0m, seq/s: [1m    23[0m, branches: [1m  3748[0m, corpus: [1m  178[0m, failures: [1m0/3111[0m, gas/s: [1m   584647855[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   1m57s[0m, calls: [1m    307649 (  2804/sec)[0m, seq/s: [1m    27[0m, branches: [1m  3748[0m, corpus: [1m  178[0m, failures: [1m0/3195[0m, gas/s: [1m   660642074[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   2m00s[0m, calls: [1m    315619 (  2655/sec)[0m, seq/s: [1m    26[0m, branches: [1m  3748[0m, corpus: [1m  178[0m, failures: [1m0/3275[0m, gas/s: [1m   651028440[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   2m03s[0m, calls: [1m    324340 (  2906/sec)[0m, seq/s: [1m    28[0m, branches: [1m  3748[0m, corpus: [1m  178[0m, failures: [1m0/3361[0m, gas/s: [1m   668346487[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   2m06s[0m, calls: [1m    332904 (  2854/sec)[0m, seq/s: [1m    29[0m, branches: [1m  3748[0m, corpus: [1m  178[0m, failures: [1m0/3449[0m, gas/s: [1m   671508584[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   2m09s[0m, calls: [1m    341483 (  2838/sec)[0m, seq/s: [1m    28[0m, branches: [1m  3748[0m, corpus: [1m  178[0m, failures: [1m0/3534[0m, gas/s: [1m   703107757[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   2m12s[0m, calls: [1m    349921 (  2806/sec)[0m, seq/s: [1m    27[0m, branches: [1m  3748[0m, corpus: [1m  178[0m, failures: [1m0/3617[0m, gas/s: [1m   700489230[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   2m15s[0m, calls: [1m    357828 (  2622/sec)[0m, seq/s: [1m    26[0m, branches: [1m  3748[0m, corpus: [1m  178[0m, failures: [1m0/3698[0m, gas/s: [1m   581480043[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   2m18s[0m, calls: [1m    366649 (  2930/sec)[0m, seq/s: [1m    29[0m, branches: [1m  3748[0m, corpus: [1m  178[0m, failures: [1m0/3786[0m, gas/s: [1m   590995545[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   2m21s[0m, calls: [1m    375358 (  2900/sec)[0m, seq/s: [1m    28[0m, branches: [1m  3748[0m, corpus: [1m  178[0m, failures: [1m0/3872[0m, gas/s: [1m   668051521[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   2m24s[0m, calls: [1m    384188 (  2936/sec)[0m, seq/s: [1m    29[0m, branches: [1m  3748[0m, corpus: [1m  178[0m, failures: [1m0/3961[0m, gas/s: [1m   646879904[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   2m27s[0m, calls: [1m    392550 (  2779/sec)[0m, seq/s: [1m    27[0m, branches: [1m  3748[0m, corpus: [1m  178[0m, failures: [1m0/4045[0m, gas/s: [1m   602341386[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   2m30s[0m, calls: [1m    400701 (  2715/sec)[0m, seq/s: [1m    26[0m, branches: [1m  3748[0m, corpus: [1m  178[0m, failures: [1m0/4126[0m, gas/s: [1m   524882086[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   2m33s[0m, calls: [1m    408973 (  2742/sec)[0m, seq/s: [1m    27[0m, branches: [1m  3748[0m, corpus: [1m  178[0m, failures: [1m0/4208[0m, gas/s: [1m   684822776[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   2m36s[0m, calls: [1m    417689 (  2893/sec)[0m, seq/s: [1m    28[0m, branches: [1m  3748[0m, corpus: [1m  178[0m, failures: [1m0/4294[0m, gas/s: [1m   705508679[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   2m40s[0m, calls: [1m    426324 (  2873/sec)[0m, seq/s: [1m    28[0m, branches: [1m  3748[0m, corpus: [1m  178[0m, failures: [1m0/4381[0m, gas/s: [1m   687221005[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   2m43s[0m, calls: [1m    434998 (  2886/sec)[0m, seq/s: [1m    29[0m, branches: [1m  3748[0m, corpus: [1m  178[0m, failures: [1m0/4469[0m, gas/s: [1m   702647726[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   2m46s[0m, calls: [1m    443367 (  2787/sec)[0m, seq/s: [1m    27[0m, branches: [1m  3748[0m, corpus: [1m  178[0m, failures: [1m0/4552[0m, gas/s: [1m   735484445[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   2m49s[0m, calls: [1m    451065 (  2555/sec)[0m, seq/s: [1m    25[0m, branches: [1m  3748[0m, corpus: [1m  178[0m, failures: [1m0/4630[0m, gas/s: [1m   640039108[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   2m52s[0m, calls: [1m    459925 (  2936/sec)[0m, seq/s: [1m    29[0m, branches: [1m  3748[0m, corpus: [1m  178[0m, failures: [1m0/4718[0m, gas/s: [1m   474772566[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   2m55s[0m, calls: [1m    469075 (  3044/sec)[0m, seq/s: [1m    30[0m, branches: [1m  3748[0m, corpus: [1m  178[0m, failures: [1m0/4810[0m, gas/s: [1m   439632072[0m
+[1m[32m⇾[0m[0m [1mfuzz: [0melapsed: [1m   2m58s[0m, calls: [1m    478229 (  3043/sec)[0m, seq/s: [1m    30[0m, branches: [1m  3748[0m, corpus: [1m  178[0m, failures: [1m0/4901[0m, gas/s: [1m   360080379[0m
+[1m[32m⇾[0m[0m Fuzzer stopped, test results follow below ...
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.IS_TEST()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.aTranche()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.alice()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.asset()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.authorizer()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.bTranche()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.bob()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.carol()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.controller()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.eTranche()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.emergencyAdmin()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.eve()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.excludeArtifacts()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.excludeContracts()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.excludeSelectors()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.excludeSenders()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.failed()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.governance()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.hook()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.hook_secondary(uint8,uint256,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.keeper()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.keeper_settleAndReport()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.keeper_settleAndReport_clamped()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_cancelCooldown()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_cancelCooldown_clamped()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_deposit(uint256,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_deposit_clamped(uint256,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_mint(uint256,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_mint_clamped(uint256,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_redeem(uint256,address,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_redeem(uint256,address,address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_redeem_clamped(uint256,address,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_redeem_clamped(uint256,address,address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_secondary(uint8,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_startCooldown(uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_startCooldown_clamped(uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_transfer(address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_transfer_clamped(address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_transferFrom(address,address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_transferFrom_clamped(address,address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_withdraw(uint256,address,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_withdraw(uint256,address,address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_withdraw_clamped(uint256,address,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.lockedTrancheStrategy_withdraw_clamped(uint256,address,address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.mainVault()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.management()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.reserveVault()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.riskyStrategy()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.setCurrentActor(uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.setUp()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.targetArtifactSelectors()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.targetArtifacts()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.targetContracts()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.targetInterfaces()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.targetSelectors()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.targetSenders()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.trancheController_fundReserve(uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.trancheController_fundReserve_clamped(uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.trancheController_secondary(uint8,uint256,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.trancheController_settle()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.trancheController_settle_clamped()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_deposit(uint256,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_deposit_clamped(uint256,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_mint(uint256,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_mint_clamped(uint256,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_redeem(uint256,address,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_redeem(uint256,address,address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_redeem_clamped(uint256,address,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_redeem_clamped(uint256,address,address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_secondary(uint8,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_transfer(address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_transfer_clamped(address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_transferFrom(address,address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_transferFrom_clamped(address,address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_withdraw(uint256,address,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_withdraw(uint256,address,address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_withdraw_clamped(uint256,address,address)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.trancheStrategy_withdraw_clamped(uint256,address,address,uint256)[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.treasury()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mAssertion Test: FuzzTester.vaultFactory()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mProperty Test: FuzzTester.property_accrualPausedTrancheDoesNotAccrue()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mProperty Test: FuzzTester.property_backingAccountingConsistent()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mProperty Test: FuzzTester.property_claimsAccountingConsistent()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mProperty Test: FuzzTester.property_cooledSharesNeverExceedSupply()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mProperty Test: FuzzTester.property_coreRolesSingleHolder()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mProperty Test: FuzzTester.property_excessShareBpsBounded()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mProperty Test: FuzzTester.property_liveAssetsGteBaseline()[0m
+[1m[32m⇾[0m[0m [1m[32m[PASSED] [0m[0m[1mProperty Test: FuzzTester.property_reserveNeverExceedsFunded()[0m
+[1m[32m⇾[0m[0m Test summary: [1m[32m88[0m[0m test(s) passed, [1m[31m0[0m[0m test(s) failed
+[1m[33mwarn[0m[0m WARNING: Unexpected condition while generating coverage report: positive allLeaveCount does not reset hit count to 0. The coverage report will be inaccurate. Try setting USE_FULL_BYTECODE=1 in your environment and rerunning medusa. If that doesn't make this message go away, you found a bug; please report it at https://github.com/crytic/medusa/issues. Debug info: hit: 0, enterCount: 527573, revertCount: 0, allLeaveCount: 146824, idx: 0, pc: 0, op: PUSH1, isJumpOrReturn: false, len(bytecode): 17868, len(indexToOffset): 11315.
+
+[1m[32m⇾[0m[0m html report(s) saved to: fizz_data/corpus_medusa/coverage/coverage_report.html
+[1m[32m⇾[0m[0m lcov report(s) saved to: fizz_data/corpus_medusa/coverage/lcov.info
