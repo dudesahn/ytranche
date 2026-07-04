@@ -4,6 +4,7 @@ pragma solidity >=0.6.2 <0.9.0;
 import {Test} from "forge-std/Test.sol";
 import {console} from "forge-std/console.sol";
 import {Handlers} from "./handlers/Handlers.sol";
+import {IStrategy} from "@tokenized-strategy/interfaces/IStrategy.sol";
 
 /// @notice Contract to be used for quick testing with Foundry
 contract FoundryTester is Test, Handlers {
@@ -26,4 +27,33 @@ contract FoundryTester is Test, Handlers {
     // Each test_repro_* function below replays a shrunk fuzzer call
     // sequence that violated a property. Run all with:
     //   forge test --match-contract FoundryTester -vvv
+
+    function test_recon_lockedCooldownTruncatesAccumulatedLargeShares() public {
+        uint256 maxWindowDeposit = uint256(type(uint128).max);
+
+        asset.mint(alice, maxWindowDeposit);
+        vm.startPrank(alice);
+        asset.approve(address(bTranche), maxWindowDeposit);
+        IStrategy(address(bTranche)).deposit(maxWindowDeposit, alice);
+        vm.stopPrank();
+
+        skipTime(1 hours + 1);
+
+        asset.mint(bob, maxWindowDeposit);
+        vm.startPrank(bob);
+        asset.approve(address(bTranche), maxWindowDeposit);
+        IStrategy(address(bTranche)).deposit(maxWindowDeposit, bob);
+        IStrategy(address(bTranche)).transfer(alice, IStrategy(address(bTranche)).balanceOf(bob));
+        vm.stopPrank();
+
+        uint256 shares = IStrategy(address(bTranche)).balanceOf(alice);
+        vm.startPrank(alice);
+        bTranche.startCooldown(shares);
+        vm.stopPrank();
+
+        (,, uint256 cooledShares) = bTranche.getCooldownStatus(alice);
+        assertGt(shares, uint256(type(uint128).max), "test did not exceed uint128");
+        assertEq(cooledShares, uint256(uint128(shares)), "cooldown stored as uint128");
+        assertLt(cooledShares, shares, "cooldown shares truncated");
+    }
 }
