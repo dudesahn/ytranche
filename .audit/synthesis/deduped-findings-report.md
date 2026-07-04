@@ -72,6 +72,25 @@ Scoring formula:
 | 11 | Nemesis | 7.2 | Latest-commit/factory-focused regression review | Good for change-focused issues; found hook authority and factory fee defaults with isolated PoCs. |
 | 12 | QuillShield | 4.3 | Rubric coverage, negative lanes, release/ops hygiene | Better as a checklist/rubric layer than as a standalone finding generator. |
 
+Remediated-only ranking:
+
+This table counts only findings currently marked `[REMEDIATED]`: F-01, F-02, F-05, F-16, and F-23. It uses the same base severity points above, but ignores still-open findings and does not apply confidence multipliers. The goal is to answer which tools found issues the protocol later fixed.
+
+| Rank | Tool | Remediated Severity Score | Remediated Findings Count | Remediated Findings | Notes |
+|---:|---|---:|---:|---|---|
+| 1 | Human Pages clean-room | 13 | 3 | F-01, F-02, F-05 | Best remediation-confirmed overlap among fresh/PoC-backed runs. |
+| 2 | Human Pages seeded | 13 | 3 | F-01, F-02, F-05 | Same remediated set as clean-room, but with the seeded-context caveat already noted above. |
+| 3 | Codex Security | 13 | 3 | F-01, F-02, F-05 | Strong authority/factory overlap with issues later fixed. |
+| 4 | solidity-auditor | 13 | 3 | F-01, F-02, F-05 | Hit the remediated authority and factory-fee themes. |
+| 5 | Plamen Core | 10 | 4 | F-01, F-05, F-16, F-23 | Highest remediated finding count, with lower-severity observability/cooldown fixes included. |
+| 6 | Nemesis | 8 | 2 | F-01, F-05 | Focused latest-commit review overlapped with both remediated factory/hook issues. |
+| 7 | Plamen Core forced sonnet/haiku 5.5 | 7 | 3 | F-01, F-16, F-23 | Captured the remediated hook, event, and expired-cooldown items. |
+| 8 | Plamen Light | 6 | 2 | F-01, F-16 | Broad early coverage caught hook authority and profit-path event remediation. |
+| 9 | dot-context | 5 | 1 | F-01 | One High remediated hit. |
+| 10 | ZeroSkills | 5 | 1 | F-02 | One High remediated hit. |
+
+Tools not listed in the remediated-only table currently have zero findings marked `[REMEDIATED]`; this mostly reflects that their strongest confirmed items remain open rather than that they were low-signal overall.
+
 Practical takeaway: use x-ray plus Codex Security threat model as shared orientation, then run the other tools independently for discovery. For final reporting, use the threat model to group findings by trust boundary and x-ray to keep references grounded in code structure.
 
 ## Human Pages Clean-Room Delta
