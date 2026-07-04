@@ -15,3 +15,14 @@ broadcast/
 .audit/plamen-py312-venv/
 .audit/**/cache/
 .audit/**/out/
+
+# Generated fuzz/audit run artifacts.
+fizz_data/crytic-export/
+fizz_data/logs_medusa/
+fizz_data/corpus_medusa/call_sequences/
+fizz_data/corpus_medusa/test_results/
+fizz_data/corpus_medusa/.medusa-artifact-hash
+fizz_data/corpus_medusa/coverage/*.html
+fizz_data/corpus_medusa/coverage/*.txt
+.audit/fizz-xray-5_5/project/
+.audit/recon-fizz-coverage/project/
